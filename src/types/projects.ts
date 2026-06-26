@@ -1,0 +1,21 @@
+export interface ProjectMember {
+  initials: string;
+}
+
+export interface ProjectManager {
+  name: string;
+  initials: string;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  type: string;
+  manager: ProjectManager;
+  team: ProjectMember[];
+  status: "on-track" | "at-risk" | "delayed" | "on-hold" | "completed";
+  progress: number;
+  deadline: string;
+  priority: "high" | "medium" | "low";
+  files: number;
+}

@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-border: #d9dbea;
+  --color-heading: #080d69;
+  --color-body: #5f6799;
+  --color-icon: #030526;
+  --color-bg: #f6f7fb;
+  --color-sidebar: #030526;
+  --color-sidebar-active: rgba(173, 179, 223, 0.21);
+  --color-success: #22c55e;
+  --color-danger: #ef4444;
+  --color-warning: #f59e0b;
+  --color-purple: #8b5cf6;
+}

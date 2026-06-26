@@ -1,0 +1,109 @@
+import {
+  Bell,
+  Building2,
+  Database,
+  FolderKanban,
+  Link,
+  ListChecks,
+  Palette,
+  Settings,
+  Shield,
+  Users,
+} from "lucide-react";
+import type { SettingsCategory } from "@/types/settings";
+import SettingsCard from "./SettingsCard";
+
+const categories: SettingsCategory[] = [
+  {
+    id: "general",
+    title: "General Settings",
+    description:
+      "Configure your workspace name, timezone, and regional preferences.",
+    icon: Settings,
+    route: "/settings/general",
+  },
+  {
+    id: "organization",
+    title: "Organization Settings",
+    description:
+      "Manage your organization details, branding, and workspace structure.",
+    icon: Building2,
+    route: "/settings/organization",
+  },
+  {
+    id: "users",
+    title: "Users & Permissions",
+    description:
+      "Invite team members, manage roles, and control access levels.",
+    icon: Users,
+    route: "/settings/users-permissions",
+  },
+  {
+    id: "projects",
+    title: "Project Settings",
+    description:
+      "Set default project templates, workflows, and automation rules.",
+    icon: FolderKanban,
+    route: "/settings/projects",
+  },
+  {
+    id: "security",
+    title: "Security Settings",
+    description:
+      "Manage authentication, SSO, session policies, and audit logs.",
+    icon: Shield,
+    route: "/settings/security",
+  },
+  {
+    id: "tasks",
+    title: "Task Settings",
+    description:
+      "Configure task statuses, priorities, and default assignee rules.",
+    icon: ListChecks,
+    route: "/settings/tasks",
+  },
+  {
+    id: "notifications",
+    title: "Notification Settings",
+    description: "Control email, in-app, and push notification preferences.",
+    icon: Bell,
+    route: "/settings/notifications",
+  },
+  {
+    id: "branding",
+    title: "Branding & Customization",
+    description: "Customize your workspace with logos, colors, and templates.",
+    icon: Palette,
+    route: "/settings/branding",
+  },
+  {
+    id: "integrations",
+    title: "Integrations",
+    description: "Connect with third-party tools like Slack, GitHub, and Jira.",
+    icon: Link,
+    route: "/settings/integrations",
+  },
+  {
+    id: "data",
+    title: "Data & Backup",
+    description:
+      "Export workspace data, manage backups, and configure retention.",
+    icon: Database,
+    route: "/settings/data",
+  },
+];
+
+export default function SettingsGrid() {
+  return (
+    <div className="mt-6 rounded-xl border border-[#E5E7EB] bg-white p-6">
+      <h2 className="mb-5 text-sm font-semibold text-[#111827]">
+        Settings Categories
+      </h2>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {categories.map((category) => (
+          <SettingsCard key={category.id} category={category} />
+        ))}
+      </div>
+    </div>
+  );
+}

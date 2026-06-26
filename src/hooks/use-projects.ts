@@ -1,0 +1,161 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  deleteProject as deleteProjectApi,
+  getProjects,
+} from "@/services/project.service";
+import type { BackendProject } from "@/types/project";
+import type { Project } from "@/types/projects";
+
+const STATUS_MAP: Record<string, Project["status"]> = {
+  ACTIVE: "on-track",
+  ON_HOLD: "on-hold",
+  DELAYED: "delayed",
+  COMPLETED: "completed",
+};
+
+const STATUS_FILTER_MAP: Record<string, string | undefined> = {
+  All: undefined,
+  Active: "ACTIVE",
+  "On Hold": "ON_HOLD",
+  Delayed: "DELAYED",
+  Completed: "COMPLETED",
+};
+
+function getInitials(name: string): string {
+  return name
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
+}
+
+function mapToFrontend(bp: BackendProject): Project {
+  return {
+    id: bp.id,
+    name: bp.name,
+    type: bp.description || bp.name,
+    manager: {
+      name: bp.manager?.name || "Unknown",
+      initials: getInitials(bp.manager?.name || "UN"),
+    },
+    team: [],
+    status: STATUS_MAP[bp.status] || "on-track",
+    progress: 0,
+    deadline: bp.deadline || "TBD",
+    priority: bp.priority.toLowerCase() as Project["priority"],
+    files: 0,
+  };
+}
+
+function useDebounce<T>(value: T, delay: number): T {
+  const [debouncedValue, setDebouncedValue] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedValue(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return debouncedValue;
+}
+
+export function useProjects(initialLimit = 8) {
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [limit] = useState(initialLimit);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [backendProjects, setBackendProjects] = useState<BackendProject[]>([]);
+
+  const debouncedSearch = useDebounce(search, 500);
+  const statusParam = STATUS_FILTER_MAP[statusFilter];
+
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await getProjects({
+        page,
+        limit,
+        search: debouncedSearch || undefined,
+        status: statusParam,
+      });
+      if (res.data) {
+        setBackendProjects(res.data.projects);
+        setProjects(res.data.projects.map(mapToFrontend));
+        setTotal(res.data.pagination.total);
+        setTotalPages(res.data.pagination.totalPages);
+      }
+    } catch (err: unknown) {
+      console.error("Failed to fetch projects:", err);
+      const apiErr = err as { message?: string };
+      setError(apiErr?.message || "Unable to load projects.");
+    } finally {
+      setLoading(false);
+    }
+  }, [page, limit, debouncedSearch, statusParam]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const activeProjects = backendProjects.filter(
+    (p) => p.status === "ACTIVE",
+  ).length;
+
+  const delayedProjects = backendProjects.filter(
+    (p) => p.status === "DELAYED",
+  ).length;
+
+  const upcomingDeadlines = backendProjects.filter((p) => {
+    if (!p.deadline) return false;
+    const days = Math.ceil(
+      (new Date(p.deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24),
+    );
+    return days >= 0 && days <= 7;
+  }).length;
+
+  const handleDelete = async (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this project?")) {
+      return;
+    }
+    try {
+      await deleteProjectApi(id);
+      await fetchData();
+    } catch (err: unknown) {
+      const apiErr = err as { message?: string };
+      setError(apiErr?.message || "Failed to delete project.");
+    }
+  };
+
+  return {
+    projects,
+    loading,
+    error,
+    page,
+    setPage: (p: number) => {
+      setPage(p);
+    },
+    total,
+    totalPages,
+    search,
+    setSearch: (s: string) => {
+      setSearch(s);
+      setPage(1);
+    },
+    statusFilter,
+    setStatusFilter: (s: string) => {
+      setStatusFilter(s);
+      setPage(1);
+    },
+    activeProjects,
+    delayedProjects,
+    upcomingDeadlines,
+    onDelete: handleDelete,
+    refetch: fetchData,
+  };
+}

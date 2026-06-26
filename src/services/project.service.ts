@@ -1,0 +1,34 @@
+import type { ApiResponse } from "@/lib/api";
+import { BASE_URL, getAuthHeaders } from "@/lib/utils";
+import type { ProjectsListResponse } from "@/types/project";
+
+export async function getProjects(params?: {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: string;
+  priority?: string;
+}): Promise<ApiResponse<ProjectsListResponse>> {
+  const searchParams = new URLSearchParams();
+  if (params?.page) searchParams.set("page", String(params.page));
+  if (params?.limit) searchParams.set("limit", String(params.limit));
+  if (params?.search) searchParams.set("search", params.search);
+  if (params?.status) searchParams.set("status", params.status);
+  if (params?.priority) searchParams.set("priority", params.priority);
+  const qs = searchParams.toString();
+  const url = `${BASE_URL}/projects${qs ? `?${qs}` : ""}`;
+  const res = await fetch(url, { headers: getAuthHeaders() });
+  const json: ApiResponse<ProjectsListResponse> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function deleteProject(id: string): Promise<ApiResponse<null>> {
+  const res = await fetch(`${BASE_URL}/projects/${id}`, {
+    method: "DELETE",
+    headers: getAuthHeaders(),
+  });
+  const json: ApiResponse<null> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}

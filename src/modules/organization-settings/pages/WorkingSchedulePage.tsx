@@ -1,0 +1,69 @@
+"use client";
+
+import { useCallback } from "react";
+import OrganizationSidebar from "../components/OrganizationSidebar";
+import WorkingScheduleCard from "../components/WorkingScheduleCard";
+import { useWorkingDays } from "../hooks/useWorkingDays";
+import { useWorkingSchedule } from "../hooks/useWorkingSchedule";
+import type { WorkingSchedule } from "../types/working-schedule.types";
+
+export default function WorkingSchedulePage() {
+  const wd = useWorkingDays();
+  const ws = useWorkingSchedule();
+
+  const loading = wd.isLoading || ws.isLoading;
+  const error = wd.error || ws.error;
+
+  const handleSave = useCallback(
+    async (data: WorkingSchedule) => {
+      ws.resetSave();
+      try {
+        await ws.save(data);
+      } catch {
+        // error handled via saveError from hook
+      }
+    },
+    [ws],
+  );
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-[16px] font-semibold text-[#111827]">
+          Settings / Organization Settings / Working Schedule
+        </h1>
+        <p className="mt-[4px] text-[12px] text-[#6B7280]">
+          Configure your organization&apos;s working days, shift timings and
+          attendance schedule.
+        </p>
+      </div>
+
+      <div className="flex gap-4">
+        <OrganizationSidebar active="working-schedule" />
+        <WorkingScheduleCard
+          schedule={ws.data ?? null}
+          workingDays={wd.days}
+          loading={loading}
+          error={
+            error
+              ? (error as { message?: string }).message ||
+                "Unable to load working schedule."
+              : null
+          }
+          onRetry={() => {
+            wd.refetch();
+            ws.refetch();
+          }}
+          onSave={handleSave}
+          isSaving={ws.isSaving}
+          saveError={
+            ws.saveError
+              ? (ws.saveError as { message?: string }).message ||
+                "Failed to save working schedule."
+              : null
+          }
+        />
+      </div>
+    </div>
+  );
+}
