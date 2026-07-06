@@ -7,8 +7,12 @@ interface BackendProfile {
   name: string;
   email: string;
   phoneNumber: string | null;
-  role: string;
+  role: string | { id: number; name: string; description: string };
   createdAt: string;
+}
+
+function getRoleString(role: string | { id: number; name: string; description: string }): string {
+  return typeof role === "object" ? role.name : role;
 }
 
 export async function getProfile(): Promise<UserProfile> {
@@ -23,7 +27,7 @@ export async function getProfile(): Promise<UserProfile> {
     fullName: json.data.name,
     email: json.data.email,
     phone: json.data.phoneNumber || undefined,
-    role: json.data.role,
+    role: getRoleString(json.data.role),
     createdAt: json.data.createdAt,
   };
 }
@@ -50,7 +54,7 @@ export async function updateProfile(data: {
     fullName: json.data.name,
     email: json.data.email,
     phone: json.data.phoneNumber || undefined,
-    role: json.data.role,
+    role: getRoleString(json.data.role),
     createdAt: json.data.createdAt,
   };
 }

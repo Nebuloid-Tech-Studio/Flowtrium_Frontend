@@ -60,7 +60,7 @@ export default function AuthPage() {
         localStorage.setItem("accessToken", res.data.accessToken);
         localStorage.setItem("refreshToken", res.data.refreshToken);
       }
-      router.push("/");
+      router.push("/dashboard");
     } catch (err: unknown) {
       const apiErr = err as { message?: string; errors?: string[] };
       setError(apiErr?.errors?.[0] || apiErr?.message || "An error occurred");
