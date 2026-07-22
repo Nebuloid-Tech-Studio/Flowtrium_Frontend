@@ -44,7 +44,7 @@ const categories: SettingsCategory[] = [
     description:
       "Set default project templates, workflows, and automation rules.",
     icon: FolderKanban,
-    route: "/settings/projects",
+    route: "/settings/projects/project-templates",
   },
   {
     id: "security",

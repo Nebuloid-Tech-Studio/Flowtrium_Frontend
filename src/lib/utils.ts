@@ -13,6 +13,23 @@ export function getAccessToken(): string | null {
   return localStorage.getItem("accessToken");
 }
 
+export function decodeAccessToken(): { userId?: number; email?: string; role?: string; orgId?: number } | null {
+  const token = getAccessToken();
+  if (!token) return null;
+  try {
+    const payload = token.split(".")[1];
+    const decoded = JSON.parse(atob(payload));
+    return {
+      userId: decoded.userId,
+      email: decoded.email,
+      role: decoded.role,
+      orgId: decoded.orgId,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function getAuthHeaders(): Record<string, string> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",

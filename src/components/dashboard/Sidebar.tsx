@@ -35,7 +35,7 @@ export default function Sidebar({
     { label: "Dashboard", icon: LayoutDashboard, href: "/dashboard" },
     { label: "Projects", icon: FolderKanban, href: "/projects" },
     { label: "Task", icon: ListChecks, href: "#" },
-    { label: "User Management", icon: Users, href: "#" },
+    { label: "User Management", icon: Users, href: "/user-management/users" },
     { label: "Teams", icon: Building2, href: "#" },
     { label: "Calendar", icon: Calendar, href: "#" },
     { label: "Message", icon: MessageSquare, href: "#" },
