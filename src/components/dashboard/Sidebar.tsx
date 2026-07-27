@@ -7,6 +7,7 @@ import {
   Building2,
   Calendar,
   CheckSquare,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   FileText,
@@ -20,9 +21,52 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import Avatar from "@/components/ui/Avatar";
 import { cn } from "@/lib/utils";
+
+type SubNavItem = {
+  label: string;
+  href: string;
+};
+
+type NavItemData = {
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  href?: string;
+  children?: SubNavItem[];
+};
+
+const mainNavItems: NavItemData[] = [
+  { label: "Dashboard", icon: LayoutDashboard, href: "/dashboard" },
+  { label: "Projects", icon: FolderKanban, href: "/projects" },
+  { label: "Task", icon: ListChecks, href: "#" },
+  {
+    label: "User Management",
+    icon: Users,
+    children: [
+      { label: "Users", href: "/user-management/users" },
+      { label: "Departments", href: "/user-management/departments" },
+    ],
+  },
+  { label: "Teams", icon: Building2, href: "#" },
+  { label: "Calendar", icon: Calendar, href: "#" },
+  { label: "Message", icon: MessageSquare, href: "#" },
+  { label: "Approvals", icon: CheckSquare, href: "#" },
+];
+
+const workspaceNavItems: NavItemData[] = [
+  { label: "File & Assets", icon: FileText, href: "#" },
+  { label: "Activity Logs", icon: Activity, href: "#" },
+  { label: "Reports", icon: BarChart3, href: "#" },
+  { label: "Notifications", icon: Bell, href: "#" },
+];
+
+const systemNavItems: NavItemData[] = [
+  { label: "Settings", icon: Settings, href: "/settings" },
+  { label: "Help & Support", icon: HelpCircle, href: "#" },
+];
 
 export default function Sidebar({
   activePage = "Dashboard",
@@ -30,29 +74,47 @@ export default function Sidebar({
   activePage?: string;
 }) {
   const [collapsed, setCollapsed] = useState(false);
+  const pathname = usePathname();
+  const [openAccordions, setOpenAccordions] = useState<Set<string>>(new Set());
 
-  const mainNav = [
-    { label: "Dashboard", icon: LayoutDashboard, href: "/dashboard" },
-    { label: "Projects", icon: FolderKanban, href: "/projects" },
-    { label: "Task", icon: ListChecks, href: "#" },
-    { label: "User Management", icon: Users, href: "/user-management/users" },
-    { label: "Teams", icon: Building2, href: "#" },
-    { label: "Calendar", icon: Calendar, href: "#" },
-    { label: "Message", icon: MessageSquare, href: "#" },
-    { label: "Approvals", icon: CheckSquare, href: "#" },
-  ].map((item) => ({ ...item, active: item.label === activePage }));
+  useEffect(() => {
+    if (pathname.startsWith("/user-management")) {
+      setOpenAccordions((prev) => new Set(prev).add("User Management"));
+    } else {
+      setOpenAccordions((prev) => {
+        const next = new Set(prev);
+        next.delete("User Management");
+        return next;
+      });
+    }
+  }, [pathname]);
 
-  const workspaceNav = [
-    { label: "File & Assets", icon: FileText, href: "#", active: false },
-    { label: "Activity Logs", icon: Activity, href: "#", active: false },
-    { label: "Reports", icon: BarChart3, href: "#", active: false },
-    { label: "Notifications", icon: Bell, href: "#", active: false },
-  ];
+  const toggleAccordion = (label: string) => {
+    setOpenAccordions((prev) => {
+      const next = new Set(prev);
+      if (next.has(label)) {
+        next.delete(label);
+      } else {
+        next.add(label);
+      }
+      return next;
+    });
+  };
 
-  const systemNav = [
-    { label: "Settings", icon: Settings, href: "/settings" },
-    { label: "Help & Support", icon: HelpCircle, href: "#" },
-  ].map((item) => ({ ...item, active: item.label === activePage }));
+  const mainNav = mainNavItems.map((item) => ({
+    ...item,
+    active: item.label === activePage,
+  }));
+
+  const workspaceNav = workspaceNavItems.map((item) => ({
+    ...item,
+    active: false,
+  }));
+
+  const systemNav = systemNavItems.map((item) => ({
+    ...item,
+    active: item.label === activePage,
+  }));
 
   return (
     <aside
@@ -83,9 +145,22 @@ export default function Sidebar({
 
       <nav className="flex-1 overflow-y-auto px-2 py-4">
         <Section label="MAIN" collapsed={collapsed}>
-          {mainNav.map((item) => (
-            <NavItem key={item.label} {...item} collapsed={collapsed} />
-          ))}
+          {mainNav.map((item) =>
+            item.children ? (
+              <NavAccordionItem
+                key={item.label}
+                label={item.label}
+                icon={item.icon}
+                subItems={item.children}
+                collapsed={collapsed}
+                open={openAccordions.has(item.label)}
+                onToggle={() => toggleAccordion(item.label)}
+                pathname={pathname}
+              />
+            ) : (
+              <NavItem key={item.label} {...item} collapsed={collapsed} />
+            ),
+          )}
         </Section>
 
         <Section label="WORKSPACE" collapsed={collapsed}>
@@ -208,5 +283,90 @@ function NavItem({
         <span className="ml-2 text-[13px] font-medium">{label}</span>
       )}
     </button>
+  );
+}
+
+function NavAccordionItem({
+  label,
+  icon: Icon,
+  subItems,
+  collapsed,
+  open,
+  onToggle,
+  pathname,
+}: {
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  subItems: { label: string; href: string }[];
+  collapsed: boolean;
+  open: boolean;
+  onToggle: () => void;
+  pathname: string;
+}) {
+  const triggerClasses = cn(
+    "flex w-[calc(100%-16px)] items-center rounded-lg transition-colors h-10 mx-auto",
+    "text-gray-400 hover:bg-white/5 hover:text-white",
+    collapsed && "justify-center w-auto mx-0",
+  );
+  const triggerStyle = !collapsed
+    ? { paddingLeft: "14px", paddingRight: "14px" }
+    : undefined;
+
+  return (
+    <div>
+      <button
+        type="button"
+        className={triggerClasses}
+        style={triggerStyle}
+        onClick={onToggle}
+        title={collapsed ? label : undefined}
+      >
+        <Icon className="h-4 w-4 shrink-0" />
+        {!collapsed && (
+          <>
+            <span className="ml-2 text-[13px] font-medium flex-1 text-left">
+              {label}
+            </span>
+            <ChevronDown
+              className={cn(
+                "h-4 w-4 transition-transform duration-200 ease-in-out",
+                open && "rotate-180",
+              )}
+            />
+          </>
+        )}
+      </button>
+      <div
+        className={cn(
+          "overflow-hidden transition-all duration-200 ease-in-out",
+          open ? "max-h-[200px]" : "max-h-0",
+        )}
+      >
+        {subItems.map((subItem) => {
+          const isActive = pathname === subItem.href;
+          return (
+            <Link
+              key={subItem.href}
+              href={subItem.href}
+              className={cn(
+                "flex items-center rounded-lg transition-colors h-9 mx-auto text-[13px] font-medium",
+                isActive
+                  ? "bg-[rgba(173,179,223,0.21)] text-white"
+                  : "text-gray-400 hover:bg-white/5 hover:text-white",
+                collapsed && "justify-center",
+              )}
+              style={
+                !collapsed
+                  ? { paddingLeft: "42px", paddingRight: "14px" }
+                  : undefined
+              }
+              title={collapsed ? subItem.label : undefined}
+            >
+              {!collapsed && <span>{subItem.label}</span>}
+            </Link>
+          );
+        })}
+      </div>
+    </div>
   );
 }
