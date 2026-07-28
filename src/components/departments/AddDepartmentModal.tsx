@@ -7,6 +7,7 @@ import {
   updateDepartment,
   getDepartmentOptions,
   getAvailableUsers,
+  getDepartmentHeadCandidates,
 } from "@/services/department.service";
 import { BASE_URL, getAuthHeaders } from "@/lib/utils";
 
@@ -93,16 +94,19 @@ export default function AddDepartmentModal({
     DepartmentOption[]
   >([]);
   const [userOptions, setUserOptions] = useState<UserOption[]>([]);
+  const [headCandidates, setHeadCandidates] = useState<UserOption[]>([]);
   const [headSearch, setHeadSearch] = useState("");
 
   const loadOptions = useCallback(async () => {
     try {
-      const [depts, users] = await Promise.all([
+      const [depts, users, heads] = await Promise.all([
         getDepartmentOptions(),
         getAvailableUsers(),
+        getDepartmentHeadCandidates(),
       ]);
       if (depts.data) setDepartmentOptions(depts.data);
       if (users.data) setUserOptions(users.data);
+      if (heads.data) setHeadCandidates(heads.data);
     } catch {
       // silently fail
     }
@@ -111,13 +115,13 @@ export default function AddDepartmentModal({
   const loadDepartment = useCallback(async () => {
     if (!departmentId) return;
     try {
-      const res = await fetch(
-        `${BASE_URL}/departments/${departmentId}`,
-        { headers: getAuthHeaders() },
-      );
-      const json = await res.json();
-      if (json.success && json.data) {
-        const d = json.data;
+      const [deptRes, headRes] = await Promise.all([
+        fetch(`${BASE_URL}/departments/${departmentId}`, { headers: getAuthHeaders() }),
+        getDepartmentHeadCandidates(departmentId),
+      ]);
+      const deptJson = await deptRes.json();
+      if (deptJson.success && deptJson.data) {
+        const d = deptJson.data;
         setName(d.name || "");
         setCode(d.code || "");
         setHeadOfDepartmentId(d.headOfDepartment?.id || null);
@@ -135,6 +139,7 @@ export default function AddDepartmentModal({
           setInitialMembers(d.members.map((m: Member) => m.id));
         }
       }
+      if (headRes.data) setHeadCandidates(headRes.data);
     } catch {
       // silently fail
     }
@@ -245,13 +250,13 @@ export default function AddDepartmentModal({
         u.email.toLowerCase().includes(memberSearch.toLowerCase())),
   );
 
-  const filteredHeadUsers = userOptions.filter(
+  const filteredHeadUsers = headCandidates.filter(
     (u) =>
       u.name.toLowerCase().includes(headSearch.toLowerCase()) ||
       u.email.toLowerCase().includes(headSearch.toLowerCase()),
   );
 
-  const selectedHead = userOptions.find((u) => u.id === headOfDepartmentId);
+  const selectedHead = headCandidates.find((u) => u.id === headOfDepartmentId);
   const selectedParent = departmentOptions.find(
     (d) => d.id === parentDepartmentId,
   );
@@ -395,7 +400,7 @@ export default function AddDepartmentModal({
                             {selectedHead.name}
                           </p>
                           <p className="text-[10px] text-[#6B7280]">
-                            {selectedHead.designation || "Team Lead"}
+                            {selectedHead.designation || "No designation"}
                           </p>
                         </div>
                       </div>
@@ -451,7 +456,7 @@ export default function AddDepartmentModal({
                                   {user.name}
                                 </p>
                                 <p className="text-[10px] text-[#6B7280] truncate">
-                                  {user.designation || "Team Lead"}
+                                  {user.designation || "No designation"}
                                 </p>
                               </div>
                             </button>

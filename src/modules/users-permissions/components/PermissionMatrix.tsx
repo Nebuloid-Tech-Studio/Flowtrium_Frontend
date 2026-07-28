@@ -22,16 +22,18 @@ export default function PermissionMatrix({
   loading,
   onEdit,
   onDelete,
-  onSaveModule,
+  onSave,
   onCancelEdit,
+  isSaving,
 }: {
   modules: Module[];
   editingModuleId: string | null;
   loading: boolean;
   onEdit: (moduleId: string) => void;
   onDelete?: (moduleId: string) => void;
-  onSaveModule: (moduleId: string, permissions: UpdatePermission[]) => void;
+  onSave: (moduleId: string, permissions: UpdatePermission[]) => void;
   onCancelEdit: () => void;
+  isSaving?: boolean;
 }) {
   if (loading) {
     return <PermissionAccordionSkeleton />;
@@ -74,8 +76,9 @@ export default function PermissionMatrix({
             editingModuleId={editingModuleId}
             onEdit={onEdit}
             onDelete={onDelete}
-            onSaveModule={onSaveModule}
+            onSave={onSave}
             onCancelEdit={onCancelEdit}
+            isSaving={isSaving}
           />
         ))}
       </div>

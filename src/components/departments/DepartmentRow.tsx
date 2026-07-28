@@ -34,6 +34,7 @@ interface DepartmentRowProps {
   department: Department;
   index: number;
   onEdit?: (dept: Department) => void;
+  onDelete?: (dept: Department) => void;
   canEdit?: boolean;
   canDelete?: boolean;
 }
@@ -42,6 +43,7 @@ export default function DepartmentRow({
   department,
   index,
   onEdit,
+  onDelete,
   canEdit = true,
   canDelete = true,
 }: DepartmentRowProps) {
@@ -245,6 +247,7 @@ export default function DepartmentRow({
           {canDelete && (
             <button
               type="button"
+              onClick={() => onDelete?.(department)}
               className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#F9FAFB] transition-colors"
               title="Delete"
             >

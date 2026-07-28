@@ -26,10 +26,6 @@ export default function UsersPermissionsPage() {
 
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [editingModuleId, setEditingModuleId] = useState<string | null>(null);
-  const [pendingChanges, setPendingChanges] = useState<Record<
-    string,
-    UpdatePermission[]
-  > | null>(null);
 
   useEffect(() => {
     if (roles.length > 0 && !selectedRole) {
@@ -49,7 +45,6 @@ export default function UsersPermissionsPage() {
     save: savePermissions,
     isSaving,
     saveError,
-    saveSuccess,
     resetSave,
   } = useUpdatePermissions(selectedRole?.id ?? null);
 
@@ -74,12 +69,9 @@ export default function UsersPermissionsPage() {
     return null;
   }, [rolesError, permissionsError]);
 
-  const hasChanges = pendingChanges !== null || editingModuleId !== null;
-
   function handleSelectRole(role: Role) {
     setSelectedRole(role);
     setEditingModuleId(null);
-    setPendingChanges(null);
     resetSave();
   }
 
@@ -91,38 +83,13 @@ export default function UsersPermissionsPage() {
     setEditingModuleId(null);
   }
 
-  function handleSaveModule(moduleId: string, perms: UpdatePermission[]) {
-    const originalModule = modules.find((m) => m.id === moduleId);
-    const originalPerms = originalModule?.permissions ?? [];
-
-    const hasActualChanges = perms.some((submitted) => {
-      const original = originalPerms.find(
-        (p) => p.permissionId === submitted.permissionId,
-      );
-      return !original || original.accessLevel !== submitted.accessLevel;
-    });
-
-    setPendingChanges((prev) => {
-      if (!hasActualChanges) {
-        if (!prev) return null;
-        const next = { ...prev };
-        delete next[moduleId];
-        return Object.keys(next).length > 0 ? next : null;
-      }
-      return { ...(prev ?? {}), [moduleId]: perms };
-    });
-    setEditingModuleId(null);
-  }
-
-  async function handleSaveAll() {
-    if (!pendingChanges) return;
+  async function handleSaveModule(moduleId: string, perms: UpdatePermission[]) {
     resetSave();
-    const allPermissions = Object.values(pendingChanges).flat();
     try {
-      await savePermissions({ permissions: allPermissions });
-      setPendingChanges(null);
+      await savePermissions({ permissions: perms });
+      setEditingModuleId(null);
     } catch {
-      // handled via saveError
+      // error handled via saveError
     }
   }
 
@@ -183,14 +150,11 @@ export default function UsersPermissionsPage() {
               (rolesError as { message?: string }).message || "Access Denied"
             }
             editingModuleId={null}
-            hasChanges={false}
             isSaving={false}
-            saveSuccess={false}
             canAddRole={false}
             onRetry={() => refetchRoles()}
-            onSave={() => {}}
             onEdit={() => {}}
-            onSaveModule={() => {}}
+            onSave={() => {}}
             onCancelEdit={() => {}}
           />
         </div>
@@ -225,14 +189,11 @@ export default function UsersPermissionsPage() {
           loading={permissionsLoading}
           error={errorMessage}
           editingModuleId={editingModuleId}
-          hasChanges={hasChanges}
           isSaving={isSaving}
-          saveSuccess={saveSuccess}
           canAddRole={canAddRole}
           onRetry={() => refetchPermissions()}
-          onSave={handleSaveAll}
           onEdit={handleEditModule}
-          onSaveModule={handleSaveModule}
+          onSave={handleSaveModule}
           onCancelEdit={handleCancelEdit}
         />
       </div>

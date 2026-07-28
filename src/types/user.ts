@@ -57,3 +57,14 @@ export interface CreateUserResponse {
   role: { id: number; name: string } | null;
   department: { id: number; name: string } | null;
 }
+
+export interface UpdateUserPayload {
+  name?: string;
+  email?: string;
+  phoneNumber?: string;
+  roleId?: number;
+  departmentId?: number | null;
+  designation?: string;
+  employeeCode?: string;
+  status?: string;
+}

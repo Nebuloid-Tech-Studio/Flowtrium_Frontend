@@ -1,7 +1,13 @@
 import type { ApiResponse } from "@/lib/api";
 import { BASE_URL, getAuthHeaders } from "@/lib/utils";
-import type { CreateUserPayload, CreateUserResponse, UsersListResponse } from "@/types/user";
 import type { DepartmentsResponse } from "@/types/department";
+import type {
+  CreateUserPayload,
+  CreateUserResponse,
+  UpdateUserPayload,
+  User,
+  UsersListResponse,
+} from "@/types/user";
 
 export async function getUsers(params?: {
   page?: number;
@@ -36,6 +42,30 @@ export async function createUser(
     body: JSON.stringify(payload),
   });
   const json: ApiResponse<CreateUserResponse> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function updateUser(
+  id: number,
+  payload: UpdateUserPayload,
+): Promise<ApiResponse<User>> {
+  const res = await fetch(`${BASE_URL}/users/${id}`, {
+    method: "PATCH",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  const json: ApiResponse<User> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function deleteUser(id: number): Promise<ApiResponse<null>> {
+  const res = await fetch(`${BASE_URL}/users/${id}`, {
+    method: "DELETE",
+    headers: getAuthHeaders(),
+  });
+  const json: ApiResponse<null> = await res.json();
   if (!res.ok) throw json;
   return json;
 }

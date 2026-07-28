@@ -10,6 +10,7 @@ import {
   workingScheduleSchema,
 } from "../schemas/working-schedule.schema";
 import type { WorkingSchedule } from "../types/working-schedule.types";
+import { updateWorkingDays } from "../api/updateWorkingDays";
 import AttendanceRulesSection from "./AttendanceRulesSection";
 import ScheduleTableSection from "./ScheduleTableSection";
 import WorkingDaysSection from "./WorkingDaysSection";
@@ -93,14 +94,19 @@ export default function WorkingScheduleForm({
     async (values: WorkingScheduleFormValues) => {
       setLocalSaveSuccess(false);
       try {
-        await onSave(values);
+        const hasScheduleConfig = values.shiftType && values.startTime && values.endTime;
+        if (!schedule && !hasScheduleConfig) {
+          await updateWorkingDays(values.workingDays);
+        } else {
+          await onSave(values);
+        }
         setLocalSaveSuccess(true);
         setTimeout(() => setLocalSaveSuccess(false), 2000);
       } catch {
         // error handled via saveError from parent
       }
     },
-    [onSave],
+    [schedule, onSave],
   );
 
   return (

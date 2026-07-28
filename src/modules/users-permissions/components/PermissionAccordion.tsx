@@ -45,15 +45,17 @@ export default function PermissionAccordion({
   editingModuleId,
   onEdit,
   onDelete,
-  onSaveModule,
+  onSave,
   onCancelEdit,
+  isSaving,
 }: {
   module: Module;
   editingModuleId: string | null;
   onEdit: (moduleId: string) => void;
   onDelete?: (moduleId: string) => void;
-  onSaveModule: (moduleId: string, permissions: UpdatePermission[]) => void;
+  onSave: (moduleId: string, permissions: UpdatePermission[]) => void;
   onCancelEdit: () => void;
+  isSaving?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const isEditing = editingModuleId === module.id;
@@ -141,10 +143,11 @@ export default function PermissionAccordion({
           ) : isEditing ? (
             <PermissionEditPanel
               module={module}
-              onSaveModule={(permissions) =>
-                onSaveModule(module.id, permissions)
+              onSave={(permissions) =>
+                onSave(module.id, permissions)
               }
               onCancel={onCancelEdit}
+              isSaving={isSaving}
             />
           ) : (
             <div>

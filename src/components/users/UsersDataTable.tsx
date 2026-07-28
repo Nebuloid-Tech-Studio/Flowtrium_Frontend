@@ -59,6 +59,8 @@ interface UsersDataTableProps {
   onStatusChange: (status: string) => void;
   onPageChange: (page: number) => void;
   onRetry: () => void;
+  onEdit?: (user: User) => void;
+  onDelete?: (user: User) => void;
   total: number;
 }
 
@@ -76,6 +78,8 @@ export default function UsersDataTable({
   onStatusChange,
   onPageChange,
   onRetry,
+  onEdit,
+  onDelete,
   total,
 }: UsersDataTableProps) {
   function renderBody() {
@@ -254,6 +258,7 @@ export default function UsersDataTable({
               </button>
               <button
                 type="button"
+                onClick={() => onEdit?.(user)}
                 className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#F9FAFB] transition-colors"
                 title="Edit"
               >
@@ -261,6 +266,7 @@ export default function UsersDataTable({
               </button>
               <button
                 type="button"
+                onClick={() => onDelete?.(user)}
                 className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#F9FAFB] transition-colors"
                 title="Delete"
               >

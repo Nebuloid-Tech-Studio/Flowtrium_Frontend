@@ -26,6 +26,7 @@ interface DepartmentTableProps {
   onPageChange: (page: number) => void;
   onRetry: () => void;
   onEdit?: (dept: Department) => void;
+  onDelete?: (dept: Department) => void;
   canEdit?: boolean;
   canDelete?: boolean;
 }
@@ -42,6 +43,7 @@ export default function DepartmentTable({
   onPageChange,
   onRetry,
   onEdit,
+  onDelete,
   canEdit = true,
   canDelete = true,
 }: DepartmentTableProps) {
@@ -77,7 +79,7 @@ export default function DepartmentTable({
     }
 
     return departments.map((dept, index) => (
-      <DepartmentRow key={dept.id} department={dept} index={index} onEdit={onEdit} canEdit={canEdit} canDelete={canDelete} />
+      <DepartmentRow key={dept.id} department={dept} index={index} onEdit={onEdit} onDelete={onDelete} canEdit={canEdit} canDelete={canDelete} />
     ));
   }
 

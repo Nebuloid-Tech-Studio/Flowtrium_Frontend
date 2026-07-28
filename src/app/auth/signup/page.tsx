@@ -41,11 +41,14 @@ export default function SignUpPage() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [companyName, setCompanyName] = useState("");
+  const [businessAddress, setBusinessAddress] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -53,7 +56,7 @@ export default function SignUpPage() {
     e.preventDefault();
     setError("");
 
-    if (!name || !phoneNumber || !email || !password || !confirmPassword) {
+    if (!firstName || !lastName || !phoneNumber || !email || !password || !confirmPassword || !companyName || !businessAddress) {
       setError("All fields are required");
       return;
     }
@@ -65,7 +68,7 @@ export default function SignUpPage() {
 
     setLoading(true);
     try {
-      const res = await signup(name, phoneNumber, email, password);
+      const res = await signup(firstName, lastName, phoneNumber, email, password, companyName, businessAddress);
       if (res.data) {
         localStorage.setItem("accessToken", res.data.accessToken);
         localStorage.setItem("refreshToken", res.data.refreshToken);
@@ -90,14 +93,28 @@ export default function SignUpPage() {
         </div>
 
         <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
-          <Input
-            label="Name"
-            type="text"
-            placeholder="John Doe"
-            autoComplete="name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
+          <div className="flex gap-3">
+            <div className="flex-1">
+              <Input
+                label="First Name"
+                type="text"
+                placeholder="John"
+                autoComplete="given-name"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+              />
+            </div>
+            <div className="flex-1">
+              <Input
+                label="Last Name"
+                type="text"
+                placeholder="Doe"
+                autoComplete="family-name"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+              />
+            </div>
+          </div>
           <Input
             label="Phone Number"
             type="tel"
@@ -151,6 +168,20 @@ export default function SignUpPage() {
                 {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             }
+          />
+          <Input
+            label="Company Name"
+            type="text"
+            placeholder="Acme Inc."
+            value={companyName}
+            onChange={(e) => setCompanyName(e.target.value)}
+          />
+          <Input
+            label="Business Address"
+            type="text"
+            placeholder="123 Main Street, City, Country"
+            value={businessAddress}
+            onChange={(e) => setBusinessAddress(e.target.value)}
           />
           {error && <p className="text-sm text-red-400">{error}</p>}
           <button

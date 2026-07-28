@@ -13,15 +13,12 @@ export default function PermissionCard({
   loading,
   error,
   editingModuleId,
-  hasChanges,
   isSaving,
-  saveSuccess,
   canAddRole,
   onRetry,
-  onSave,
   onEdit,
   onDelete,
-  onSaveModule,
+  onSave,
   onCancelEdit,
   onAddRole,
 }: {
@@ -30,15 +27,12 @@ export default function PermissionCard({
   loading: boolean;
   error: string | null;
   editingModuleId: string | null;
-  hasChanges: boolean;
   isSaving: boolean;
-  saveSuccess: boolean;
   canAddRole: boolean;
   onRetry: () => void;
-  onSave: () => void;
   onEdit: (moduleId: string) => void;
   onDelete?: (moduleId: string) => void;
-  onSaveModule: (moduleId: string, permissions: UpdatePermission[]) => void;
+  onSave: (moduleId: string, permissions: UpdatePermission[]) => void;
   onCancelEdit: () => void;
   onAddRole?: () => void;
 }) {
@@ -128,10 +122,6 @@ export default function PermissionCard({
       <PermissionHeader
         roleName={roleData.name}
         roleDescription={roleData.description}
-        hasChanges={hasChanges}
-        isSaving={isSaving}
-        saveSuccess={saveSuccess}
-        onSave={onSave}
         canAddRole={canAddRole}
         onAddRole={onAddRole}
       />
@@ -141,8 +131,9 @@ export default function PermissionCard({
         loading={false}
         onEdit={onEdit}
         onDelete={onDelete}
-        onSaveModule={onSaveModule}
+        onSave={onSave}
         onCancelEdit={onCancelEdit}
+        isSaving={isSaving}
       />
     </div>
   );

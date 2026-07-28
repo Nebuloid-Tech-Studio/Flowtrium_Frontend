@@ -35,6 +35,22 @@ export async function getDepartmentOptions(): Promise<
   return json;
 }
 
+export async function getDepartmentHeadCandidates(
+  departmentId?: number | null,
+): Promise<
+  ApiResponse<{ id: number; name: string; email: string; designation: string | null }[]>
+> {
+  const params = departmentId ? `?departmentId=${departmentId}` : "";
+  const res = await fetch(`${BASE_URL}/departments/head-candidates${params}`, {
+    headers: getAuthHeaders(),
+  });
+  const json: ApiResponse<
+    { id: number; name: string; email: string; designation: string | null }[]
+  > = await res.json();
+  if (!res.ok) throw { ...json, status: res.status };
+  return json;
+}
+
 export async function getAvailableUsers(): Promise<
   ApiResponse<{ id: number; name: string; email: string; designation: string | null }[]>
 > {

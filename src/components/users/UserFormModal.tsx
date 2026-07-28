@@ -1,18 +1,21 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRoles } from "@/modules/users-permissions/hooks/useRoles";
 import { useDepartments } from "@/hooks/use-departments";
-import { createUser } from "@/services/user.service";
+import { createUser, updateUser } from "@/services/user.service";
+import type { User } from "@/types/user";
 import UserFormInput from "./UserFormInput";
 import UserFormSelect from "./UserFormSelect";
 import SkillsSelector from "./SkillsSelector";
 
-interface AddUserModalProps {
+interface UserFormModalProps {
   open: boolean;
+  mode: "create" | "edit";
+  user?: User | null;
   onClose: () => void;
 }
 
@@ -26,7 +29,33 @@ interface FormErrors {
   designation?: string;
 }
 
-export default function AddUserModal({ open, onClose }: AddUserModalProps) {
+const HARDCODED_DESIGNATIONS = [
+  "Software Engineer",
+  "Senior Software Engineer",
+  "Tech Lead",
+  "Product Manager",
+  "UI/UX Designer",
+  "DevOps Engineer",
+  "QA Engineer",
+  "Data Analyst",
+  "Business Analyst",
+  "Project Manager",
+];
+
+function parseSkills(raw: unknown): string[] {
+  if (Array.isArray(raw)) return raw;
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+export default function UserFormModal({ open, mode, user, onClose }: UserFormModalProps) {
   const queryClient = useQueryClient();
   const { roles, isLoading: rolesLoading } = useRoles();
   const { departments, loading: departmentsLoading } = useDepartments();
@@ -39,11 +68,45 @@ export default function AddUserModal({ open, onClose }: AddUserModalProps) {
   const [departmentId, setDepartmentId] = useState<number | string>("");
   const [designation, setDesignation] = useState("");
   const [skills, setSkills] = useState<string[]>([]);
+  const [employeeCode, setEmployeeCode] = useState("");
+  const [status, setStatus] = useState<string>("ACTIVE");
 
   const [errors, setErrors] = useState<FormErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [successPassword, setSuccessPassword] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setErrors({});
+    setServerError(null);
+    setSuccessPassword(null);
+
+    if (mode === "edit" && user) {
+      const names = (user.name || "").split(" ");
+      setFirstName(user.firstName || names[0] || "");
+      setLastName(user.lastName || names.slice(1).join(" ") || "");
+      setEmail(user.email || "");
+      setPhoneNumber(user.phoneNumber || "");
+      setRoleId(Number(user.role?.id) || "");
+      setDepartmentId(Number(user.department?.id) || "");
+      setDesignation(user.designation || "");
+      setSkills(parseSkills(user.skills));
+      setEmployeeCode(user.employeeCode || "");
+      setStatus(user.status || "ACTIVE");
+    } else {
+      setFirstName("");
+      setLastName("");
+      setEmail("");
+      setPhoneNumber("");
+      setRoleId("");
+      setDepartmentId("");
+      setDesignation("");
+      setSkills([]);
+      setEmployeeCode("");
+      setStatus("ACTIVE");
+    }
+  }, [open, mode, user]);
 
   if (!open) return null;
 
@@ -87,23 +150,37 @@ export default function AddUserModal({ open, onClose }: AddUserModalProps) {
 
     setSaving(true);
     try {
-      const res = await createUser({
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        email: email.trim(),
-        phoneNumber: phoneNumber.trim(),
-        roleId: Number(roleId),
-        departmentId: departmentId ? Number(departmentId) : undefined,
-        designation: designation.trim() || undefined,
-        skills: skills.length > 0 ? skills : undefined,
-      });
-
-      await queryClient.invalidateQueries({ queryKey: ["users"] });
-
-      if (res.data?.temporaryPassword) {
-        setSuccessPassword(res.data.temporaryPassword);
-      } else {
+      if (mode === "edit" && user) {
+        await updateUser(Number(user.id), {
+          name: `${firstName.trim()} ${lastName.trim()}`.trim(),
+          email: email.trim(),
+          phoneNumber: phoneNumber.trim(),
+          roleId: Number(roleId),
+          departmentId: departmentId ? Number(departmentId) : null,
+          designation: designation.trim() || undefined,
+          status,
+        });
+        queryClient.invalidateQueries({ queryKey: ["users"] });
         handleClose();
+      } else {
+        const res = await createUser({
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          email: email.trim(),
+          phoneNumber: phoneNumber.trim(),
+          roleId: Number(roleId),
+          departmentId: departmentId ? Number(departmentId) : undefined,
+          designation: designation.trim() || undefined,
+          skills: skills.length > 0 ? skills : undefined,
+        });
+
+        queryClient.invalidateQueries({ queryKey: ["users"] });
+
+        if (res.data?.temporaryPassword) {
+          setSuccessPassword(res.data.temporaryPassword);
+        } else {
+          handleClose();
+        }
       }
     } catch (err) {
       const apiErr = err as {
@@ -114,13 +191,11 @@ export default function AddUserModal({ open, onClose }: AddUserModalProps) {
       if (apiErr?.status === 403) {
         setServerError("Permission denied. You don't have access to create users.");
       } else if (apiErr?.status === 409) {
-        setServerError(
-          apiErr.message || "User with this email already exists",
-        );
+        setServerError(apiErr.message || "User with this email already exists");
       } else if (apiErr?.errors && apiErr.errors.length > 0) {
         setServerError(apiErr.errors[0]);
       } else {
-        setServerError(apiErr?.message || "Failed to create user.");
+        setServerError(apiErr?.message || "Failed to save user.");
       }
     } finally {
       setSaving(false);
@@ -128,19 +203,18 @@ export default function AddUserModal({ open, onClose }: AddUserModalProps) {
   }
 
   function handleClose() {
-    setFirstName("");
-    setLastName("");
-    setEmail("");
-    setPhoneNumber("");
-    setRoleId("");
-    setDepartmentId("");
-    setDesignation("");
-    setSkills([]);
     setErrors({});
     setServerError(null);
     setSuccessPassword(null);
     onClose();
   }
+
+  const isEdit = mode === "edit";
+
+  const allDesignationOptions =
+    isEdit && user?.designation && !HARDCODED_DESIGNATIONS.includes(user.designation)
+      ? [{ value: user.designation, label: user.designation }, ...HARDCODED_DESIGNATIONS.map((d) => ({ value: d, label: d }))]
+      : HARDCODED_DESIGNATIONS.map((d) => ({ value: d, label: d }));
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
@@ -149,10 +223,12 @@ export default function AddUserModal({ open, onClose }: AddUserModalProps) {
         <div className="mb-5 flex items-start justify-between">
           <div>
             <h2 className="text-[16px] font-semibold text-[#111827]">
-              User Management / Users / Add New User
+              User Management / Users / {isEdit ? "Edit User" : "Add New User"}
             </h2>
             <p className="mt-1 text-[12px] text-[#6B7280]">
-              Create a new user and assign role, department and permissions.
+              {isEdit
+                ? "Update user information, role, department and permissions."
+                : "Create a new user and assign role, department and permissions."}
             </p>
           </div>
           <button
@@ -164,7 +240,7 @@ export default function AddUserModal({ open, onClose }: AddUserModalProps) {
           </button>
         </div>
 
-        {/* Success Password Display */}
+        {/* Success Password Display (create mode only) */}
         {successPassword && (
           <div className="mb-5 rounded-[12px] border border-[#D1FAE5] bg-[#ECFDF5] p-4">
             <p className="text-[13px] font-medium text-[#065F46]">
@@ -247,18 +323,7 @@ export default function AddUserModal({ open, onClose }: AddUserModalProps) {
                     label="Designation"
                     required
                     placeholder="Select Designation"
-                    options={[
-                      { value: "Software Engineer", label: "Software Engineer" },
-                      { value: "Senior Software Engineer", label: "Senior Software Engineer" },
-                      { value: "Tech Lead", label: "Tech Lead" },
-                      { value: "Product Manager", label: "Product Manager" },
-                      { value: "UI/UX Designer", label: "UI/UX Designer" },
-                      { value: "DevOps Engineer", label: "DevOps Engineer" },
-                      { value: "QA Engineer", label: "QA Engineer" },
-                      { value: "Data Analyst", label: "Data Analyst" },
-                      { value: "Business Analyst", label: "Business Analyst" },
-                      { value: "Project Manager", label: "Project Manager" },
-                    ]}
+                    options={allDesignationOptions}
                     value={designation}
                     onChange={(v) => setDesignation(String(v))}
                     error={errors.designation}
@@ -305,12 +370,24 @@ export default function AddUserModal({ open, onClose }: AddUserModalProps) {
                   </div>
                   <UserFormInput
                     label="Employee ID"
-                    placeholder="Auto Generated Employee Id"
-                    value=""
+                    placeholder={isEdit ? employeeCode : "Auto Generated Employee Id"}
+                    value={isEdit ? employeeCode : ""}
                     onChange={() => {}}
                     disabled
                   />
                   <SkillsSelector skills={skills} onChange={setSkills} />
+                  {isEdit && (
+                    <UserFormSelect
+                      label="Status"
+                      placeholder="Select Status"
+                      options={[
+                        { value: "ACTIVE", label: "Active" },
+                        { value: "INACTIVE", label: "Inactive" },
+                      ]}
+                      value={status}
+                      onChange={(v) => setStatus(String(v))}
+                    />
+                  )}
                 </div>
               </div>
             </div>
@@ -346,7 +423,13 @@ export default function AddUserModal({ open, onClose }: AddUserModalProps) {
                 {saving && (
                   <Loader2 className="h-[16px] w-[16px] animate-spin" />
                 )}
-                {saving ? "Creating..." : "Next"}
+                {saving
+                  ? isEdit
+                    ? "Saving..."
+                    : "Creating..."
+                  : isEdit
+                    ? "Save Changes"
+                    : "Next"}
               </button>
             </div>
           </form>

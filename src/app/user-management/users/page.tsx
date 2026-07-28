@@ -1,15 +1,27 @@
 "use client";
 
 import { useState } from "react";
+import UserFormModal from "@/components/users/UserFormModal";
 import UsersAlertBanner from "@/components/users/UsersAlertBanner";
 import UsersDataTable from "@/components/users/UsersDataTable";
 import UsersHeader from "@/components/users/UsersHeader";
 import UsersStatsCards from "@/components/users/UsersStatsCards";
-import AddUserModal from "@/components/users/AddUserModal";
+import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
+import { useDeleteUser } from "@/hooks/use-delete-user";
 import { useUsers } from "@/hooks/use-users";
+import type { User } from "@/types/user";
 
 export default function UsersPage() {
-  const [showAddModal, setShowAddModal] = useState(false);
+  const [showModal, setShowModal] = useState(false);
+  const [modalMode, setModalMode] = useState<"create" | "edit">("create");
+  const [editUser, setEditUser] = useState<User | null>(null);
+  const [deleteUserTarget, setDeleteUserTarget] = useState<User | null>(null);
+  const {
+    remove,
+    isDeleting,
+    error: deleteError,
+    resetError,
+  } = useDeleteUser();
   const {
     users,
     loading,
@@ -34,7 +46,13 @@ export default function UsersPage() {
   if (error === "ACCESS_DENIED") {
     return (
       <div className="space-y-[16px]">
-        <UsersHeader onAddUser={() => setShowAddModal(true)} />
+        <UsersHeader
+          onAddUser={() => {
+            setModalMode("create");
+            setEditUser(null);
+            setShowModal(true);
+          }}
+        />
         <div className="flex h-[400px] items-center justify-center rounded-xl border border-[#E5E7EB] bg-white">
           <div className="flex flex-col items-center gap-3 text-center">
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#FEF2F2]">
@@ -68,7 +86,13 @@ export default function UsersPage() {
 
   return (
     <div className="space-y-[16px]">
-      <UsersHeader onAddUser={() => setShowAddModal(true)} />
+      <UsersHeader
+        onAddUser={() => {
+          setModalMode("create");
+          setEditUser(null);
+          setShowModal(true);
+        }}
+      />
       <UsersAlertBanner />
       <UsersStatsCards
         totalUsers={totalUsers}
@@ -92,14 +116,53 @@ export default function UsersPage() {
         onStatusChange={setStatusFilter}
         onPageChange={setPage}
         onRetry={refetch}
+        onEdit={(user) => {
+          setModalMode("edit");
+          setEditUser(user);
+          setShowModal(true);
+        }}
+        onDelete={(user) => {
+          setDeleteUserTarget(user);
+        }}
         total={totalUsers}
       />
-      <AddUserModal
-        open={showAddModal}
+      <UserFormModal
+        open={showModal}
+        mode={modalMode}
+        user={editUser}
         onClose={() => {
-          setShowAddModal(false);
+          setShowModal(false);
+          setEditUser(null);
           refetch();
         }}
+      />
+      <DeleteConfirmationModal
+        open={deleteUserTarget !== null}
+        title="Delete User?"
+        description={`Are you sure you want to delete this "${deleteUserTarget?.name}"? This action cannot be undone.`}
+        warningItems={[
+          "Remove the user",
+          "Deactivate their account and activity history",
+          "Remove all task's that assigned to this user",
+        ]}
+        confirmText="Delete User"
+        confirmLoadingText="Deleting..."
+        isLoading={isDeleting}
+        error={deleteError}
+        onConfirm={async () => {
+          if (!deleteUserTarget) return;
+          const success = await remove(Number(deleteUserTarget.id));
+          if (success) {
+            setDeleteUserTarget(null);
+            refetch();
+          }
+        }}
+        onCancel={() => {
+          if (!isDeleting) {
+            setDeleteUserTarget(null);
+          }
+        }}
+        onResetError={resetError}
       />
     </div>
   );

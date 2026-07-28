@@ -18,12 +18,14 @@ const LEVELS: { key: AccessLevel; label: string }[] = [
 
 export default function PermissionEditPanel({
   module,
-  onSaveModule,
+  onSave,
   onCancel,
+  isSaving,
 }: {
   module: Module;
-  onSaveModule: (permissions: UpdatePermission[]) => void;
+  onSave: (permissions: UpdatePermission[]) => void;
   onCancel: () => void;
+  isSaving?: boolean;
 }) {
   const [values, setValues] = useState<Record<string, AccessLevel>>(
     Object.fromEntries(
@@ -42,7 +44,7 @@ export default function PermissionEditPanel({
         accessLevel,
       }),
     );
-    onSaveModule(permissions);
+    onSave(permissions);
   }
 
   return (
@@ -97,9 +99,10 @@ export default function PermissionEditPanel({
         <button
           type="button"
           onClick={handleSave}
-          className="inline-flex h-8 items-center rounded-lg bg-[#030526] px-4 text-[12px] font-medium text-white transition-colors duration-150 hover:bg-[#1a1d30] focus:outline-none focus:ring-2 focus:ring-[#4F46E5] focus:ring-offset-1"
+          disabled={isSaving}
+          className="inline-flex h-8 items-center rounded-lg bg-[#030526] px-4 text-[12px] font-medium text-white transition-colors duration-150 hover:bg-[#1a1d30] focus:outline-none focus:ring-2 focus:ring-[#4F46E5] focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Done
+          {isSaving ? "Saving..." : "Save"}
         </button>
       </div>
     </div>

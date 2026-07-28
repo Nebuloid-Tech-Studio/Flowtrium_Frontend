@@ -4,6 +4,7 @@ import type { WorkingSchedule } from "../types/working-schedule.types";
 
 const SHIFT_TYPE_MAP: Record<string, string> = {
   Morning: "MORNING",
+  Afternoon: "AFTERNOON",
   Evening: "EVENING",
   Night: "NIGHT",
   Custom: "CUSTOM",

@@ -36,13 +36,16 @@ export async function signin(email: string, password: string) {
 }
 
 export async function signup(
-  name: string,
+  firstName: string,
+  lastName: string,
   phoneNumber: string,
   email: string,
   password: string,
+  companyName: string,
+  businessAddress: string,
 ) {
   return request<TokenResponse>("/auth/signup", {
     method: "POST",
-    body: JSON.stringify({ name, phoneNumber, email, password }),
+    body: JSON.stringify({ firstName, lastName, phoneNumber, email, password, companyName, businessAddress }),
   });
 }

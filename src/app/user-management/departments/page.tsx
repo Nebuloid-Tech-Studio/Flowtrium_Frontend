@@ -5,14 +5,20 @@ import DepartmentHeader from "@/components/departments/DepartmentHeader";
 import DepartmentStatsCards from "@/components/departments/DepartmentStatsCards";
 import DepartmentTable from "@/components/departments/DepartmentTable";
 import AddDepartmentModal from "@/components/departments/AddDepartmentModal";
+import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 import { useDepartments } from "@/hooks/use-departments";
+import { deleteDepartment } from "@/services/department.service";
 import { useAppSelector } from "@/lib/store/hooks";
 import { decodeAccessToken } from "@/lib/utils";
+import type { Department } from "@/types/department";
 
 export default function DepartmentsPage() {
   const [showModal, setShowModal] = useState(false);
   const [modalMode, setModalMode] = useState<"create" | "edit">("create");
   const [editDepartmentId, setEditDepartmentId] = useState<number | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Department | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const {
     departments,
     loading,
@@ -41,6 +47,27 @@ export default function DepartmentsPage() {
   }, []);
 
   const canCreate = userRole === "OWNER" || userRole === "ADMIN";
+
+  const handleDelete = (dept: Department) => {
+    setDeleteTarget(dept);
+    setDeleteError(null);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteDepartment(deleteTarget.id);
+      setDeleteTarget(null);
+      refetch();
+    } catch (err: unknown) {
+      const apiErr = err as { message?: string };
+      setDeleteError(apiErr?.message || "Failed to delete department.");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   if (error === "ACCESS_DENIED") {
     return (
@@ -118,8 +145,26 @@ export default function DepartmentsPage() {
           setEditDepartmentId(dept.id);
           setShowModal(true);
         }}
+        onDelete={handleDelete}
         canEdit={canCreate}
         canDelete={userRole === "OWNER"}
+      />
+      <DeleteConfirmationModal
+        open={deleteTarget !== null}
+        title="Delete Department?"
+        description={`Are you sure you want to delete the department "${deleteTarget?.name}"? This action cannot be undone.`}
+        warningItems={[
+          "Permanently remove the department",
+          "Remove its organizational structure",
+          "This action is only allowed if the department has no assigned members",
+        ]}
+        confirmText="Delete Department"
+        confirmLoadingText="Deleting..."
+        isLoading={isDeleting}
+        error={deleteError}
+        onConfirm={handleDeleteConfirm}
+        onCancel={() => setDeleteTarget(null)}
+        onResetError={() => setDeleteError(null)}
       />
       <AddDepartmentModal
         open={showModal}
