@@ -3,6 +3,8 @@
 import { useCallback, useEffect } from "react";
 import { useCreateProject } from "@/hooks/use-create-project";
 import { useProjectCreate } from "@/hooks/use-project-create";
+import { useUpdateProject } from "@/hooks/use-update-project";
+import { useProjectById } from "@/hooks/use-project-by-id";
 import CreateProjectError from "./CreateProjectError";
 import CreateProjectForm from "./CreateProjectForm";
 import CreateProjectSkeleton from "./CreateProjectSkeleton";
@@ -11,15 +13,23 @@ interface Props {
   open: boolean;
   onClose: () => void;
   onCreated?: () => void;
+  editingProjectId?: string | null;
 }
 
 export default function CreateProjectModal({
   open,
   onClose,
   onCreated,
+  editingProjectId,
 }: Props) {
-  const { data, isLoading, error, refetch } = useProjectCreate();
+  const { data: seedData, isLoading: seedLoading, error: seedError, refetch: refetchSeed } = useProjectCreate();
+  const { data: projectData, isLoading: projectLoading, error: projectError } = useProjectById(editingProjectId ?? null);
   const { create, isCreating } = useCreateProject();
+  const { update, isUpdating } = useUpdateProject();
+
+  const isEditMode = !!editingProjectId;
+  const isLoading = seedLoading || (isEditMode && projectLoading);
+  const error = seedError || projectError;
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -47,20 +57,24 @@ export default function CreateProjectModal({
     return (
       <CreateProjectError
         error={error as { status?: number; message?: string } | null}
-        onRetry={() => refetch()}
+        onRetry={() => refetchSeed()}
       />
     );
   }
 
-  if (!data) return null;
+  if (!seedData) return null;
 
   return (
     <CreateProjectForm
-      data={data}
+      data={seedData}
       onClose={onClose}
       onCreated={onCreated}
       create={create}
       isCreating={isCreating}
+      update={update}
+      isUpdating={isUpdating}
+      editingProjectId={editingProjectId ?? null}
+      project={projectData ?? null}
     />
   );
 }

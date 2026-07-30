@@ -83,6 +83,7 @@ interface ProjectsDataTableProps {
   onStatusChange: (status: string) => void;
   onPageChange: (page: number) => void;
   onDelete: (id: string) => void;
+  onEdit: (id: string) => void;
 }
 
 export default function ProjectsDataTable({
@@ -97,6 +98,7 @@ export default function ProjectsDataTable({
   onStatusChange,
   onPageChange,
   onDelete,
+  onEdit,
 }: ProjectsDataTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [rowSelection, setRowSelection] = useState({});
@@ -312,6 +314,7 @@ export default function ProjectsDataTable({
                 type="button"
                 className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#F9FAFB] transition-colors"
                 title="Edit"
+                onClick={() => onEdit(project.id)}
               >
                 <Pencil className="h-3.5 w-3.5" />
               </button>
@@ -336,7 +339,7 @@ export default function ProjectsDataTable({
         size: 160,
       },
     ],
-    [onDelete],
+    [onDelete, onEdit],
   );
 
   const table = useReactTable({

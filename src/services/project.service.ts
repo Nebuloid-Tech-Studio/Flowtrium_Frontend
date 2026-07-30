@@ -1,6 +1,7 @@
 import type { ApiResponse } from "@/lib/api";
 import { BASE_URL, getAuthHeaders } from "@/lib/utils";
-import type { ProjectsListResponse } from "@/types/project";
+import type { ProjectCreatePayload } from "@/types/project-create";
+import type { ProjectDetail, ProjectsListResponse } from "@/types/project";
 
 export async function getProjects(params?: {
   page?: number;
@@ -19,6 +20,31 @@ export async function getProjects(params?: {
   const url = `${BASE_URL}/projects${qs ? `?${qs}` : ""}`;
   const res = await fetch(url, { headers: getAuthHeaders() });
   const json: ApiResponse<ProjectsListResponse> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function getProjectById(
+  id: string,
+): Promise<ApiResponse<ProjectDetail>> {
+  const res = await fetch(`${BASE_URL}/projects/${id}`, {
+    headers: getAuthHeaders(),
+  });
+  const json: ApiResponse<ProjectDetail> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function updateProject(
+  id: string,
+  data: ProjectCreatePayload,
+): Promise<ApiResponse<ProjectDetail>> {
+  const res = await fetch(`${BASE_URL}/projects/${id}`, {
+    method: "PATCH",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(data),
+  });
+  const json: ApiResponse<ProjectDetail> = await res.json();
   if (!res.ok) throw json;
   return json;
 }

@@ -1,10 +1,15 @@
 "use client";
 
+import { useState } from "react";
+import CreateProjectModal from "@/components/projects/create/CreateProjectModal";
+import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 import ProjectsAlertBanner from "@/components/projects/ProjectsAlertBanner";
 import ProjectsDataTable from "@/components/projects/ProjectsDataTable";
 import ProjectsHeader from "@/components/projects/ProjectsHeader";
 import ProjectsKPICards from "@/components/projects/ProjectsKPICards";
+import { useDeleteProject } from "@/hooks/use-delete-project";
 import { useProjects } from "@/hooks/use-projects";
+import type { Project } from "@/types/projects";
 
 export default function ProjectsPage() {
   const {
@@ -20,13 +25,54 @@ export default function ProjectsPage() {
     activeProjects,
     delayedProjects,
     upcomingDeadlines,
-    onDelete,
+    onEdit,
+    editingProjectId,
+    clearEditingProject,
+    refetch,
     setPage,
   } = useProjects();
 
+  const { remove: deleteProject, isDeleting, error: deleteError, resetError } = useDeleteProject();
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [deleteProjectTarget, setDeleteProjectTarget] = useState<Project | null>(null);
+
+  const handleNewProject = () => {
+    clearEditingProject();
+    setIsModalOpen(true);
+  };
+
+  const handleEdit = (id: string) => {
+    onEdit(id);
+    setIsModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    clearEditingProject();
+  };
+
+  const handleCreated = () => {
+    refetch();
+  };
+
+  const handleDeleteClick = (id: string) => {
+    const project = projects.find((p) => p.id === id);
+    if (project) setDeleteProjectTarget(project);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteProjectTarget) return;
+    const success = await deleteProject(deleteProjectTarget.id);
+    if (success) {
+      setDeleteProjectTarget(null);
+      refetch();
+    }
+  };
+
   return (
     <div className="space-y-[16px]">
-      <ProjectsHeader />
+      <ProjectsHeader onNewProject={handleNewProject} />
       {delayedProjects > 0 && (
         <ProjectsAlertBanner delayedCount={delayedProjects} />
       )}
@@ -46,7 +92,33 @@ export default function ProjectsPage() {
         onSearchChange={setSearch}
         onStatusChange={setStatusFilter}
         onPageChange={setPage}
-        onDelete={onDelete}
+        onDelete={handleDeleteClick}
+        onEdit={handleEdit}
+      />
+
+      <CreateProjectModal
+        open={isModalOpen}
+        onClose={handleCloseModal}
+        onCreated={handleCreated}
+        editingProjectId={editingProjectId}
+      />
+
+      <DeleteConfirmationModal
+        open={deleteProjectTarget !== null}
+        title="Delete Project?"
+        description={`Are you sure you want to delete "${deleteProjectTarget?.name}"? This action cannot be undone.`}
+        warningItems={[
+          "Permanently remove the project",
+          "Remove all associated tasks and data",
+          "This action cannot be undone",
+        ]}
+        confirmText="Delete Project"
+        confirmLoadingText="Deleting..."
+        isLoading={isDeleting}
+        error={deleteError}
+        onConfirm={handleDeleteConfirm}
+        onCancel={() => setDeleteProjectTarget(null)}
+        onResetError={resetError}
       />
     </div>
   );

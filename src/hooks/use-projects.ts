@@ -70,6 +70,7 @@ export function useProjects(initialLimit = 8) {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [backendProjects, setBackendProjects] = useState<BackendProject[]>([]);
+  const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
 
   const debouncedSearch = useDebounce(search, 500);
   const statusParam = STATUS_FILTER_MAP[statusFilter];
@@ -132,6 +133,14 @@ export function useProjects(initialLimit = 8) {
     }
   };
 
+  const handleEdit = (id: string) => {
+    setEditingProjectId(id);
+  };
+
+  const clearEditingProject = () => {
+    setEditingProjectId(null);
+  };
+
   return {
     projects,
     loading,
@@ -156,6 +165,9 @@ export function useProjects(initialLimit = 8) {
     delayedProjects,
     upcomingDeadlines,
     onDelete: handleDelete,
+    onEdit: handleEdit,
+    editingProjectId,
+    clearEditingProject,
     refetch: fetchData,
   };
 }

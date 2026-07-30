@@ -5,7 +5,8 @@ import { X } from "lucide-react";
 import type { FormEvent } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import type { ProjectCreateData } from "@/types/project-create";
+import type { ProjectCreateData, ProjectCreatePayload } from "@/types/project-create";
+import type { ProjectDetail } from "@/types/project";
 import ProjectAttachmentUpload from "./ProjectAttachmentUpload";
 import ProjectBasicInformation from "./ProjectBasicInformation";
 import ProjectDescription from "./ProjectDescription";
@@ -29,17 +30,12 @@ interface Props {
   data: ProjectCreateData;
   onClose: () => void;
   onCreated?: () => void;
-  create: (values: {
-    name: string;
-    description?: string;
-    managerId: number;
-    priority: string;
-    projectType: string;
-    departmentId: number;
-    startDate: string;
-    endDate: string;
-  }) => Promise<unknown>;
+  create: (values: ProjectCreatePayload) => Promise<unknown>;
   isCreating: boolean;
+  update: (params: { id: string; data: ProjectCreatePayload }) => Promise<unknown>;
+  isUpdating: boolean;
+  editingProjectId: string | null;
+  project: ProjectDetail | null;
 }
 
 export default function CreateProjectForm({
@@ -48,14 +44,27 @@ export default function CreateProjectForm({
   onCreated,
   create,
   isCreating,
+  update,
+  isUpdating,
+  editingProjectId,
+  project,
 }: Props) {
-  const {
-    control,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<ProjectCreateFormValues>({
-    resolver: zodResolver(createProjectSchema),
-    defaultValues: {
+  const isEditMode = !!editingProjectId;
+
+  function getDefaultValues(): ProjectCreateFormValues {
+    if (isEditMode && project) {
+      return {
+        name: project.name,
+        projectType: project.projectType || "",
+        departmentId: project.departmentId ? String(project.departmentId) : "",
+        managerId: String(project.managerId),
+        startDate: project.startDate || "",
+        endDate: project.endDate || "",
+        priority: project.priority,
+        description: project.description || "",
+      };
+    }
+    return {
       name: "",
       projectType: "",
       departmentId: data.defaults.department
@@ -68,27 +77,47 @@ export default function CreateProjectForm({
       endDate: "",
       priority: data.defaults.priority || "MEDIUM",
       description: "",
-    },
+    };
+  }
+
+  const {
+    control,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ProjectCreateFormValues>({
+    resolver: zodResolver(createProjectSchema),
+    defaultValues: getDefaultValues(),
   });
 
   async function onSubmit(values: ProjectCreateFormValues) {
+    const payload: ProjectCreatePayload = {
+      name: values.name,
+      description: values.description || undefined,
+      managerId: Number(values.managerId),
+      priority: values.priority,
+      projectType: values.projectType,
+      departmentId: Number(values.departmentId),
+      startDate: values.startDate,
+      endDate: values.endDate,
+    };
+
     try {
-      await create({
-        name: values.name,
-        description: values.description || undefined,
-        managerId: Number(values.managerId),
-        priority: values.priority,
-        projectType: values.projectType,
-        departmentId: Number(values.departmentId),
-        startDate: values.startDate,
-        endDate: values.endDate,
-      });
+      if (isEditMode && editingProjectId) {
+        await update({ id: editingProjectId, data: payload });
+      } else {
+        await create(payload);
+      }
       onCreated?.();
       onClose();
     } catch {
       // error handled by mutation
     }
   }
+
+  const isSaving = isCreating || isUpdating;
+  const title = isEditMode ? "Projects / Edit Project" : "Projects / Create New Project";
+  const submitLabel = isEditMode ? "Save Changes" : "Next";
+  const submittingLabel = isEditMode ? "Saving..." : "Creating...";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -107,7 +136,7 @@ export default function CreateProjectForm({
         <div className="flex items-start justify-between border-b border-[#E5E7EB] px-6 py-5">
           <div>
             <h2 className="text-[18px] font-semibold text-[#111827]">
-              Projects / Create New Project
+              {title}
             </h2>
             <p className="mt-1 text-[13px] text-[#6B7280]">
               Configure your project, define scope, assign a team, and set
@@ -149,7 +178,12 @@ export default function CreateProjectForm({
               error={errors.description?.message}
             />
           </div>
-          <ProjectFooter onCancel={onClose} isCreating={isCreating} />
+          <ProjectFooter
+            onCancel={onClose}
+            isSaving={isSaving}
+            submitLabel={submitLabel}
+            submittingLabel={submittingLabel}
+          />
         </form>
       </div>
     </div>

@@ -4,10 +4,17 @@ import { Loader2 } from "lucide-react";
 
 interface Props {
   onCancel: () => void;
-  isCreating: boolean;
+  isSaving: boolean;
+  submitLabel?: string;
+  submittingLabel?: string;
 }
 
-export default function ProjectFooter({ onCancel, isCreating }: Props) {
+export default function ProjectFooter({
+  onCancel,
+  isSaving,
+  submitLabel = "Next",
+  submittingLabel = "Creating...",
+}: Props) {
   return (
     <div className="flex items-center justify-between border-t border-[#E5E7EB] px-6 py-4">
       <button
@@ -28,12 +35,12 @@ export default function ProjectFooter({ onCancel, isCreating }: Props) {
         </button>
         <button
           type="submit"
-          disabled={isCreating}
+          disabled={isSaving}
           className="inline-flex h-[42px] items-center gap-2 rounded-[10px] bg-[#5665F8] px-6 text-[13px] font-medium text-white transition-colors hover:bg-[#4F46E5] disabled:opacity-50"
         >
-          {isCreating && <Loader2 className="h-4 w-4 animate-spin" />}
-          {isCreating ? "Creating..." : "Next"}
-          {!isCreating && <span className="ml-1">→</span>}
+          {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
+          {isSaving ? submittingLabel : submitLabel}
+          {!isSaving && <span className="ml-1">→</span>}
         </button>
       </div>
     </div>

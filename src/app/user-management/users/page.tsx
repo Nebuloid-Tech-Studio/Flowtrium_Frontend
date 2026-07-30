@@ -93,7 +93,7 @@ export default function UsersPage() {
           setShowModal(true);
         }}
       />
-      <UsersAlertBanner />
+
       <UsersStatsCards
         totalUsers={totalUsers}
         admins={admins}
