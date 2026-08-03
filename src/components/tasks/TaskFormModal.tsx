@@ -1,0 +1,378 @@
+"use client";
+
+import { ChevronDown, Loader2, X } from "lucide-react";
+import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { useDepartmentById } from "@/hooks/use-department-by-id";
+import { useProjectById } from "@/hooks/use-project-by-id";
+import type { TaskFilterOption } from "@/hooks/use-task-filter-options";
+
+export interface TaskFormData {
+  title: string;
+  description: string;
+  projectId: string;
+  assigneeId: string;
+  priority: string;
+  deadline: string;
+}
+
+interface TaskFormModalProps {
+  open: boolean;
+  mode: "create" | "edit";
+  onClose: () => void;
+  onSubmit: (data: TaskFormData) => Promise<void>;
+  initialValues?: Partial<TaskFormData>;
+  selectedProjectId?: string;
+  projects: TaskFilterOption[];
+}
+
+const priorityOptions = [
+  { id: "URGENT", name: "Urgent" },
+  { id: "HIGH", name: "High" },
+  { id: "MEDIUM", name: "Medium" },
+  { id: "LOW", name: "Low" },
+];
+
+const inputClasses =
+  "h-[42px] w-full rounded-[10px] border border-[#b8bdf8] bg-white px-4 text-[13px] text-[#111827] outline-none placeholder:text-[#9CA3AF] focus:border-[#5665F8] transition-colors";
+
+const selectClasses =
+  "h-[42px] w-full appearance-none rounded-[10px] border border-[#b8bdf8] bg-white px-4 pr-10 text-[13px] text-[#111827] outline-none focus:border-[#5665F8] transition-colors disabled:bg-gray-50 disabled:text-[#9CA3AF]";
+
+function SelectWrapper({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="relative">
+      {children}
+      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
+    </div>
+  );
+}
+
+export default function TaskFormModal({
+  open,
+  mode,
+  onClose,
+  onSubmit,
+  initialValues,
+  selectedProjectId,
+  projects,
+}: TaskFormModalProps) {
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [projectId, setProjectId] = useState("");
+  const [assigneeId, setAssigneeId] = useState("");
+  const [priority, setPriority] = useState("MEDIUM");
+  const [deadline, setDeadline] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const projectDetail = useProjectById(projectId);
+  const departmentId = projectDetail.data?.department?.id ?? null;
+  const department = useDepartmentById(departmentId);
+
+  const assigneeOptions: TaskFilterOption[] = useMemo(
+    () =>
+      (department.data?.members ?? []).map((m) => ({
+        id: String(m.id),
+        name: m.name,
+      })),
+    [department.data],
+  );
+
+  useEffect(() => {
+    if (open) {
+      setTitle(initialValues?.title ?? "");
+      setDescription(initialValues?.description ?? "");
+      setProjectId(selectedProjectId ?? initialValues?.projectId ?? "");
+      setAssigneeId(initialValues?.assigneeId ?? "");
+      setPriority(initialValues?.priority ?? "MEDIUM");
+      setDeadline(initialValues?.deadline ?? "");
+      setErrors({});
+      setFormError(null);
+      setSubmitting(false);
+    }
+  }, [open, initialValues, selectedProjectId]);
+
+  useEffect(() => {
+    const prefillAssigneeId = initialValues?.assigneeId;
+    if (
+      open &&
+      mode === "edit" &&
+      prefillAssigneeId &&
+      !assigneeId &&
+      assigneeOptions.length > 0
+    ) {
+      if (assigneeOptions.some((o) => o.id === prefillAssigneeId)) {
+        setAssigneeId(prefillAssigneeId);
+      }
+    }
+  }, [open, mode, initialValues, assigneeId, assigneeOptions]);
+
+  if (!open) return null;
+
+  const projectLocked = Boolean(selectedProjectId);
+
+  let departmentLabel = "--";
+  if (!projectId) {
+    departmentLabel = "Select a project first";
+  } else if (projectDetail.isLoading) {
+    departmentLabel = "Loading...";
+  } else if (projectDetail.data?.department?.name) {
+    departmentLabel = projectDetail.data.department.name;
+  }
+
+  const assigneeLoading = projectDetail.isLoading || department.isLoading;
+  const assigneeDisabled =
+    !projectId || assigneeLoading || assigneeOptions.length === 0;
+  const assigneePlaceholder = !projectId
+    ? "Select a project first"
+    : assigneeLoading
+      ? "Loading assignees..."
+      : assigneeOptions.length > 0
+        ? "Select assignee"
+        : "No assignees available";
+
+  const canSubmit =
+    Boolean(title.trim()) && Boolean(projectId) && Boolean(assigneeId);
+
+  function validate(): boolean {
+    const next: Record<string, string> = {};
+    if (!title.trim()) next.title = "Task name is required";
+    if (!projectId) next.projectId = "Project is required";
+    if (!assigneeId) next.assigneeId = "Assignee is required";
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  }
+
+  function handleProjectChange(value: string) {
+    setProjectId(value);
+    setAssigneeId("");
+    setErrors((prev) => ({ ...prev, projectId: "", assigneeId: "" }));
+  }
+
+  async function handleSubmit(e?: FormEvent) {
+    e?.preventDefault();
+    if (!validate()) return;
+    setSubmitting(true);
+    setFormError(null);
+    try {
+      await onSubmit({
+        title: title.trim(),
+        description: description.trim(),
+        projectId,
+        assigneeId,
+        priority,
+        deadline,
+      });
+    } catch (err) {
+      setFormError(
+        (err as { message?: string })?.message || "Failed to create task.",
+      );
+      setSubmitting(false);
+      return;
+    }
+    setSubmitting(false);
+    onClose();
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div
+        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+        onClick={onClose}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") onClose();
+        }}
+        role="button"
+        tabIndex={0}
+        aria-label="Close modal"
+      />
+
+      <div className="relative flex w-[640px] max-h-[90vh] flex-col rounded-2xl bg-white shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+        {/* Header */}
+        <div className="flex items-start justify-between border-b border-[#E5E7EB] px-6 py-5">
+          <div>
+            <h2 className="text-[18px] font-semibold text-[#111827]">
+              {mode === "create" ? "Create New Task" : "Edit Task"}
+            </h2>
+            <p className="mt-1 text-[13px] text-[#6B7280]">
+              {mode === "create"
+                ? "Fill in the details to create a new task."
+                : "Update task information below."}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#6B7280] hover:bg-gray-100 transition-colors"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Body */}
+        <form
+          onSubmit={handleSubmit}
+          className="flex-1 overflow-y-auto px-6 py-5 space-y-5"
+        >
+          {/* Task Name */}
+          <div>
+            <label className="mb-[6px] block text-[13px] font-medium text-[#374151]">
+              Task Name <span className="text-[#EF4444]">*</span>
+            </label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Enter task name"
+              className={`${inputClasses} ${errors.title ? "border-[#EF4444]" : ""}`}
+            />
+            {errors.title && (
+              <p className="mt-1 text-[11px] text-[#EF4444]">{errors.title}</p>
+            )}
+          </div>
+
+          {/* Description */}
+          <div>
+            <label className="mb-[6px] block text-[13px] font-medium text-[#374151]">
+              Description
+            </label>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Describe the task..."
+              rows={3}
+              className="w-full rounded-[10px] border border-[#b8bdf8] bg-white px-4 py-3 text-[13px] text-[#111827] outline-none placeholder:text-[#9CA3AF] focus:border-[#5665F8] transition-colors resize-none"
+            />
+          </div>
+
+          {/* Project + Department row */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="mb-[6px] block text-[13px] font-medium text-[#374151]">
+                Project <span className="text-[#EF4444]">*</span>
+              </label>
+              <SelectWrapper>
+                <select
+                  value={projectId}
+                  onChange={(e) => handleProjectChange(e.target.value)}
+                  disabled={projectLocked}
+                  className={`${selectClasses} ${errors.projectId ? "border-[#EF4444]" : ""} ${projectLocked ? "bg-gray-50 opacity-60" : ""}`}
+                >
+                  <option value="">Select project</option>
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </SelectWrapper>
+              {errors.projectId && (
+                <p className="mt-1 text-[11px] text-[#EF4444]">
+                  {errors.projectId}
+                </p>
+              )}
+            </div>
+            <div>
+              <label className="mb-[6px] block text-[13px] font-medium text-[#374151]">
+                Department
+              </label>
+              <div className="flex h-[42px] w-full items-center rounded-[10px] border border-[#b8bdf8] bg-gray-50 px-4 text-[13px] text-[#6B7280]">
+                {departmentLabel}
+              </div>
+            </div>
+          </div>
+
+          {/* Assignee + Priority row */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="mb-[6px] block text-[13px] font-medium text-[#374151]">
+                Assignee <span className="text-[#EF4444]">*</span>
+              </label>
+              <SelectWrapper>
+                <select
+                  value={assigneeId}
+                  onChange={(e) => {
+                    setAssigneeId(e.target.value);
+                    setErrors((prev) => ({ ...prev, assigneeId: "" }));
+                  }}
+                  disabled={assigneeDisabled}
+                  className={`${selectClasses} ${errors.assigneeId ? "border-[#EF4444]" : ""}`}
+                >
+                  <option value="">{assigneePlaceholder}</option>
+                  {assigneeOptions.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+              </SelectWrapper>
+              {errors.assigneeId && (
+                <p className="mt-1 text-[11px] text-[#EF4444]">
+                  {errors.assigneeId}
+                </p>
+              )}
+            </div>
+            <div>
+              <label className="mb-[6px] block text-[13px] font-medium text-[#374151]">
+                Priority
+              </label>
+              <SelectWrapper>
+                <select
+                  value={priority}
+                  onChange={(e) => setPriority(e.target.value)}
+                  className={selectClasses}
+                >
+                  {priorityOptions.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </SelectWrapper>
+            </div>
+          </div>
+
+          {/* Deadline */}
+          <div>
+            <label className="mb-[6px] block text-[13px] font-medium text-[#374151]">
+              Deadline
+            </label>
+            <input
+              type="date"
+              value={deadline}
+              onChange={(e) => setDeadline(e.target.value)}
+              className={inputClasses}
+            />
+          </div>
+
+          {formError && (
+            <div className="rounded-[10px] border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-[13px] text-[#B91C1C]">
+              {formError}
+            </div>
+          )}
+        </form>
+
+        {/* Footer */}
+        <div className="flex items-center justify-end gap-3 border-t border-[#E5E7EB] px-6 py-4">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-[38px] rounded-lg border border-[#E5E7EB] bg-white px-5 text-[13px] font-medium text-[#374151] hover:bg-gray-50 transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSubmit()}
+            disabled={submitting || !canSubmit}
+            className="inline-flex h-[38px] items-center gap-2 rounded-lg bg-[#030526] px-5 text-[13px] font-medium text-white hover:bg-[#0a0f3a] disabled:opacity-50 transition-colors"
+          >
+            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+            {mode === "create" ? "Create Task" : "Save Changes"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

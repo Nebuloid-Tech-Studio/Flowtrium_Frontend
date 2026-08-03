@@ -2,7 +2,11 @@
 
 import type { ApiResponse } from "@/lib/api";
 import { BASE_URL, getAuthHeaders } from "@/lib/utils";
-import type { Department, DepartmentsResponse } from "@/types/department";
+import type {
+  Department,
+  DepartmentDetail,
+  DepartmentsResponse,
+} from "@/types/department";
 
 export async function getDepartments(params?: {
   page?: number;
@@ -31,6 +35,17 @@ export async function getDepartmentOptions(): Promise<
   });
   const json: ApiResponse<{ id: number; name: string; code: string }[]> =
     await res.json();
+  if (!res.ok) throw { ...json, status: res.status };
+  return json;
+}
+
+export async function getDepartmentById(
+  id: number,
+): Promise<ApiResponse<DepartmentDetail>> {
+  const res = await fetch(`${BASE_URL}/departments/${id}`, {
+    headers: getAuthHeaders(),
+  });
+  const json: ApiResponse<DepartmentDetail> = await res.json();
   if (!res.ok) throw { ...json, status: res.status };
   return json;
 }

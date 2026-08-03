@@ -24,6 +24,19 @@ export interface Department {
   createdAt: string;
 }
 
+export interface DepartmentMember {
+  id: number;
+  name: string;
+  email: string;
+  designation: string | null;
+  avatar: string | null;
+  role?: { id: string; name: string } | null;
+}
+
+export interface DepartmentDetail extends Department {
+  members: DepartmentMember[];
+}
+
 export interface DepartmentsResponse {
   departments: Department[];
   meta: {

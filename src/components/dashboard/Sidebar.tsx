@@ -21,8 +21,8 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
 import { cn } from "@/lib/utils";
 
@@ -41,7 +41,7 @@ type NavItemData = {
 const mainNavItems: NavItemData[] = [
   { label: "Dashboard", icon: LayoutDashboard, href: "/dashboard" },
   { label: "Projects", icon: FolderKanban, href: "/projects" },
-  { label: "Task", icon: ListChecks, href: "#" },
+  { label: "Task", icon: ListChecks, href: "/tasks" },
   {
     label: "User Management",
     icon: Users,
