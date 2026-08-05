@@ -2,8 +2,10 @@ import type { ApiResponse } from "@/lib/api";
 import { BASE_URL, getAuthHeaders } from "@/lib/utils";
 import type {
   CreateTaskPayload,
+  TaskDetail,
   TaskListItem,
   TasksListResponse,
+  UpdateTaskPayload,
 } from "@/types/task";
 
 export interface TaskListParams {
@@ -53,6 +55,41 @@ export async function createTask(
     body: JSON.stringify(payload),
   });
   const json: ApiResponse<TaskListItem> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function getTaskById(
+  taskId: string,
+): Promise<ApiResponse<TaskDetail>> {
+  const res = await fetch(`${BASE_URL}/tasks/${taskId}`, {
+    headers: getAuthHeaders(),
+  });
+  const json: ApiResponse<TaskDetail> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function updateTask(
+  taskId: string,
+  payload: UpdateTaskPayload,
+): Promise<ApiResponse<TaskDetail>> {
+  const res = await fetch(`${BASE_URL}/tasks/${taskId}`, {
+    method: "PATCH",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  const json: ApiResponse<TaskDetail> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function deleteTask(taskId: string): Promise<ApiResponse<null>> {
+  const res = await fetch(`${BASE_URL}/tasks/${taskId}`, {
+    method: "DELETE",
+    headers: getAuthHeaders(),
+  });
+  const json: ApiResponse<null> = await res.json();
   if (!res.ok) throw json;
   return json;
 }

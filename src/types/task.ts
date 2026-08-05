@@ -84,3 +84,57 @@ export interface CreateTaskPayload {
   deadline?: string | null;
   assigneeId?: number | null;
 }
+
+export interface UpdateTaskPayload {
+  title?: string;
+  description?: string | null;
+  priority?: string;
+  deadline?: string | null;
+  assigneeId?: number | null;
+  statusId?: string;
+}
+
+export interface TaskDetail {
+  id: string;
+  title: string;
+  description: string | null;
+  priority: TaskPriority;
+  progress: number;
+  deadline: string | null;
+  estimatedHours: number | null;
+  actualHours: number | null;
+  statusId: string;
+  projectId: string;
+  departmentId: number | null;
+  assigneeId: number | null;
+  assignee: TaskUser | null;
+  department: TaskDepartment | null;
+  taskStatus: TaskStatusInfo;
+  creator: TaskUser | null;
+  updater: TaskUser | null;
+  createdBy: number;
+  updatedBy: number | null;
+  subtasks: {
+    id: string;
+    title: string;
+    completed: boolean;
+    sortOrder: number;
+  }[];
+  taskMembers: {
+    id: string;
+    userId: number;
+    joinedAt: string;
+    user?: TaskUser;
+  }[];
+  summary: {
+    subtaskCount: number;
+    completedSubtasks: number;
+    commentsCount: number;
+    attachmentsCount: number;
+    activityCount: number;
+    memberCount: number;
+  };
+  permissions: TaskPermissions;
+  createdAt: string;
+  updatedAt: string;
+}

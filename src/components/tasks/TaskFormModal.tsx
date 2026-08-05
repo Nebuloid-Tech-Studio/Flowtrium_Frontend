@@ -13,6 +13,7 @@ export interface TaskFormData {
   assigneeId: string;
   priority: string;
   deadline: string;
+  statusId?: string;
 }
 
 interface TaskFormModalProps {
@@ -23,6 +24,7 @@ interface TaskFormModalProps {
   initialValues?: Partial<TaskFormData>;
   selectedProjectId?: string;
   projects: TaskFilterOption[];
+  statuses: TaskFilterOption[];
 }
 
 const priorityOptions = [
@@ -55,6 +57,7 @@ export default function TaskFormModal({
   initialValues,
   selectedProjectId,
   projects,
+  statuses,
 }: TaskFormModalProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -62,6 +65,7 @@ export default function TaskFormModal({
   const [assigneeId, setAssigneeId] = useState("");
   const [priority, setPriority] = useState("MEDIUM");
   const [deadline, setDeadline] = useState("");
+  const [statusId, setStatusId] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -87,6 +91,7 @@ export default function TaskFormModal({
       setAssigneeId(initialValues?.assigneeId ?? "");
       setPriority(initialValues?.priority ?? "MEDIUM");
       setDeadline(initialValues?.deadline ?? "");
+      setStatusId(initialValues?.statusId ?? "");
       setErrors({});
       setFormError(null);
       setSubmitting(false);
@@ -110,7 +115,7 @@ export default function TaskFormModal({
 
   if (!open) return null;
 
-  const projectLocked = Boolean(selectedProjectId);
+  const projectLocked = mode === "edit" || Boolean(selectedProjectId);
 
   let departmentLabel = "--";
   if (!projectId) {
@@ -133,13 +138,17 @@ export default function TaskFormModal({
         : "No assignees available";
 
   const canSubmit =
-    Boolean(title.trim()) && Boolean(projectId) && Boolean(assigneeId);
+    Boolean(title.trim()) &&
+    Boolean(projectId) &&
+    Boolean(assigneeId) &&
+    (mode === "create" || Boolean(statusId));
 
   function validate(): boolean {
     const next: Record<string, string> = {};
     if (!title.trim()) next.title = "Task name is required";
     if (!projectId) next.projectId = "Project is required";
     if (!assigneeId) next.assigneeId = "Assignee is required";
+    if (mode === "edit" && !statusId) next.statusId = "Status is required";
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -163,10 +172,14 @@ export default function TaskFormModal({
         assigneeId,
         priority,
         deadline,
+        statusId,
       });
     } catch (err) {
       setFormError(
-        (err as { message?: string })?.message || "Failed to create task.",
+        (err as { message?: string })?.message ||
+          (mode === "edit"
+            ? "Failed to update task."
+            : "Failed to create task."),
       );
       setSubmitting(false);
       return;
@@ -345,6 +358,36 @@ export default function TaskFormModal({
               className={inputClasses}
             />
           </div>
+
+          {mode === "edit" && (
+            <div>
+              <label className="mb-[6px] block text-[13px] font-medium text-[#374151]">
+                Status <span className="text-[#EF4444]">*</span>
+              </label>
+              <SelectWrapper>
+                <select
+                  value={statusId}
+                  onChange={(e) => {
+                    setStatusId(e.target.value);
+                    setErrors((prev) => ({ ...prev, statusId: "" }));
+                  }}
+                  className={`${selectClasses} ${errors.statusId ? "border-[#EF4444]" : ""}`}
+                >
+                  <option value="">Select status</option>
+                  {statuses.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </SelectWrapper>
+              {errors.statusId && (
+                <p className="mt-1 text-[11px] text-[#EF4444]">
+                  {errors.statusId}
+                </p>
+              )}
+            </div>
+          )}
 
           {formError && (
             <div className="rounded-[10px] border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-[13px] text-[#B91C1C]">

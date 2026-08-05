@@ -1,16 +1,25 @@
 "use client";
 
 import { CheckCircle2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 import TaskDataTable from "@/components/tasks/TaskDataTable";
 import type { TaskFormData } from "@/components/tasks/TaskFormModal";
 import TaskFormModal from "@/components/tasks/TaskFormModal";
 import TaskHeader from "@/components/tasks/TaskHeader";
 import TaskSummaryCards from "@/components/tasks/TaskSummaryCards";
 import { useCreateTask } from "@/hooks/use-create-task";
+import { useDeleteTask } from "@/hooks/use-delete-task";
+import { useTaskById } from "@/hooks/use-task-by-id";
 import { useTaskFilterOptions } from "@/hooks/use-task-filter-options";
 import { useTasks } from "@/hooks/use-tasks";
+import { useUpdateTask } from "@/hooks/use-update-task";
 import { decodeAccessToken } from "@/lib/utils";
+
+type TaskModalState =
+  | { mode: "create" }
+  | { mode: "edit"; taskId: string }
+  | null;
 
 export default function TasksPage() {
   const {
@@ -40,10 +49,18 @@ export default function TasksPage() {
 
   const { projects, departments, assignees } = useTaskFilterOptions();
   const { create } = useCreateTask();
+  const { update } = useUpdateTask();
+  const {
+    remove: removeTask,
+    isDeleting,
+    error: deleteError,
+    resetError,
+  } = useDeleteTask();
 
   const [tokenRole, setTokenRole] = useState<string | undefined>(undefined);
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [createSuccess, setCreateSuccess] = useState(false);
+  const [modal, setModal] = useState<TaskModalState>(null);
+  const [deleteTaskId, setDeleteTaskId] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     const decoded = decodeAccessToken();
@@ -52,7 +69,73 @@ export default function TasksPage() {
 
   const canCreate = tokenRole === "OWNER" || tokenRole === "ADMIN";
 
-  async function handleCreateTask(data: TaskFormData) {
+  const mode = modal?.mode ?? "create";
+  const modalOpen = modal !== null;
+  const editTaskId = modal?.mode === "edit" ? modal.taskId : null;
+  const isEdit = mode === "edit";
+
+  const deleteTaskName = tasks.find((t) => t.id === deleteTaskId)?.title ?? "";
+
+  const { data: editTask } = useTaskById(editTaskId);
+
+  const initialValues = useMemo(() => {
+    if (!isEdit || !editTask) return undefined;
+    return {
+      title: editTask.title,
+      description: editTask.description ?? "",
+      projectId: editTask.projectId,
+      assigneeId: editTask.assigneeId ? String(editTask.assigneeId) : "",
+      priority: editTask.priority,
+      deadline: editTask.deadline ?? "",
+      statusId: editTask.statusId,
+    };
+  }, [isEdit, editTask]);
+
+  const modalProjects = useMemo(() => {
+    if (!isEdit || !editTask) return projects;
+    const current = tasks.find((t) => t.id === editTask.id);
+    const currentProject = current?.project;
+    if (currentProject && !projects.some((p) => p.id === currentProject.id)) {
+      return [
+        ...projects,
+        { id: currentProject.id, name: currentProject.name },
+      ];
+    }
+    return projects;
+  }, [isEdit, editTask, tasks, projects]);
+
+  const modalStatuses = useMemo(() => {
+    const list = allStatuses.map((s) => ({ id: s.id, name: s.name }));
+    if (isEdit && editTask) {
+      if (!list.some((s) => s.id === editTask.statusId)) {
+        list.push({ id: editTask.statusId, name: editTask.taskStatus.name });
+      }
+    }
+    return list;
+  }, [allStatuses, isEdit, editTask]);
+
+  function showToast(message: string) {
+    setToast(message);
+    window.setTimeout(() => setToast(null), 3000);
+  }
+
+  async function handleSubmit(data: TaskFormData) {
+    if (isEdit && editTaskId) {
+      await update({
+        taskId: editTaskId,
+        payload: {
+          title: data.title,
+          description: data.description || null,
+          priority: data.priority,
+          deadline: data.deadline || null,
+          assigneeId: data.assigneeId ? Number(data.assigneeId) : null,
+          statusId: data.statusId,
+        },
+      });
+      refetch();
+      showToast("Task updated successfully");
+      return;
+    }
     await create({
       projectId: data.projectId,
       payload: {
@@ -64,15 +147,14 @@ export default function TasksPage() {
       },
     });
     refetch();
-    setCreateSuccess(true);
-    window.setTimeout(() => setCreateSuccess(false), 3000);
+    showToast("Task created successfully");
   }
 
   return (
     <div className="space-y-[16px]">
       <TaskHeader
         canCreate={canCreate}
-        onAddTask={() => setShowCreateModal(true)}
+        onAddTask={() => setModal({ mode: "create" })}
       />
       <TaskSummaryCards
         totalTasks={summary.totalTasks}
@@ -106,24 +188,56 @@ export default function TasksPage() {
         onAssigneeChange={setAssigneeFilter}
         onPageChange={setPage}
         onDelete={(id) => {
-          console.log("Delete task:", id);
+          setDeleteTaskId(id);
         }}
         onEdit={(id) => {
-          console.log("Edit task:", id);
+          setModal({ mode: "edit", taskId: id });
         }}
-        onAddTask={() => setShowCreateModal(true)}
+        onAddTask={() => setModal({ mode: "create" })}
       />
       <TaskFormModal
-        open={showCreateModal}
-        mode="create"
-        onClose={() => setShowCreateModal(false)}
-        onSubmit={handleCreateTask}
-        projects={projects}
+        open={modalOpen}
+        mode={mode}
+        onClose={() => setModal(null)}
+        onSubmit={handleSubmit}
+        initialValues={initialValues}
+        projects={modalProjects}
+        statuses={modalStatuses}
       />
-      {createSuccess && (
+      <DeleteConfirmationModal
+        open={deleteTaskId !== null}
+        title="Delete Task?"
+        description={`Are you sure you want to delete "${deleteTaskName}"? This action cannot be undone.`}
+        warningItems={[
+          "Remove this task permanently",
+          "Delete all subtasks",
+          "Delete task comments",
+          "Delete task attachments metadata",
+          "Delete task activity history",
+        ]}
+        confirmText="Delete Task"
+        confirmLoadingText="Deleting..."
+        isLoading={isDeleting}
+        error={deleteError}
+        onConfirm={async () => {
+          if (!deleteTaskId) return;
+          const success = await removeTask(deleteTaskId);
+          if (success) {
+            setDeleteTaskId(null);
+            refetch();
+          }
+        }}
+        onCancel={() => {
+          if (!isDeleting) {
+            setDeleteTaskId(null);
+          }
+        }}
+        onResetError={resetError}
+      />
+      {toast && (
         <div className="fixed right-5 top-5 z-[60] flex items-center gap-2 rounded-lg bg-[#030526] px-4 py-3 text-[13px] font-medium text-white shadow-lg animate-in slide-in-from-top-2 duration-150">
           <CheckCircle2 className="h-4 w-4 text-green-400" />
-          Task created successfully
+          {toast}
         </div>
       )}
     </div>
