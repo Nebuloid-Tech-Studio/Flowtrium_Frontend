@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircle2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 import TaskDataTable from "@/components/tasks/TaskDataTable";
@@ -22,6 +23,7 @@ type TaskModalState =
   | null;
 
 export default function TasksPage() {
+  const router = useRouter();
   const {
     tasks,
     allStatuses,
@@ -192,6 +194,9 @@ export default function TasksPage() {
         }}
         onEdit={(id) => {
           setModal({ mode: "edit", taskId: id });
+        }}
+        onView={(id) => {
+          router.push(`/tasks/${id}`);
         }}
         onAddTask={() => setModal({ mode: "create" })}
       />

@@ -138,3 +138,122 @@ export interface TaskDetail {
   createdAt: string;
   updatedAt: string;
 }
+
+export type AttachmentType = "FILE" | "DESIGN" | "LINK";
+
+export interface TaskSubtask {
+  id: string;
+  title: string;
+  completed: boolean;
+  sortOrder: number;
+}
+
+export interface ReviewTimelineStep {
+  title: string;
+  completed: boolean;
+  completedAt: string | null;
+  user: TaskUser | null;
+}
+
+export interface ApprovalInfo {
+  approvalRequired: boolean;
+  canApprove: boolean;
+  canReject: boolean;
+  currentStage: "manager" | "owner" | null;
+  waitingFor: string | null;
+}
+
+export interface TaskReviewPermissions extends TaskPermissions {
+  canSubmitReview: boolean;
+  canApprove: boolean;
+  canReject: boolean;
+}
+
+export interface TaskComment {
+  id: string;
+  comment: string;
+  editedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  user: TaskUser | null;
+}
+
+export interface TaskAttachmentItem {
+  id: string;
+  organizationId: string;
+  taskId: string;
+  originalName: string;
+  fileName: string;
+  storageKey: string;
+  mimeType: string;
+  fileSize: number;
+  uploadedBy: number;
+  url: string | null;
+  attachmentType: AttachmentType;
+  createdAt: string;
+  updatedAt: string;
+  uploader?: TaskUser | null;
+}
+
+export interface TaskActivityLog {
+  id: string;
+  actor: TaskUser | null;
+  action: string;
+  details: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+export interface TaskMemberInfo {
+  id: string;
+  userId: number;
+  joinedAt: string;
+  user?: TaskUser | null;
+}
+
+export interface TaskReviewDetail {
+  id: string;
+  title: string;
+  description: string | null;
+  priority: TaskPriority;
+  progress: number;
+  deadline: string | null;
+  estimatedHours: number | null;
+  actualHours: number | null;
+  statusId: string;
+  projectId: string;
+  departmentId: number | null;
+  assigneeId: number | null;
+  createdBy: number;
+  updatedBy: number | null;
+  createdAt: string;
+  updatedAt: string;
+  project: TaskProject | null;
+  department: TaskDepartment | null;
+  assignee: TaskUser | null;
+  status: TaskStatusInfo;
+  taskStatus: TaskStatusInfo;
+  creator: TaskUser | null;
+  updater: TaskUser | null;
+  members: TaskMemberInfo[];
+  subtasks: TaskSubtask[];
+  comments: TaskComment[];
+  attachments: TaskAttachmentItem[];
+  activityTimeline: TaskActivityLog[];
+  reviewTimeline: ReviewTimelineStep[];
+  approval: ApprovalInfo;
+  permissions: TaskReviewPermissions;
+  summary: {
+    subtaskCount: number;
+    completedSubtasks: number;
+    commentsCount: number;
+    attachmentsCount: number;
+    activityCount: number;
+    memberCount: number;
+  };
+  taskMembers: {
+    id: string;
+    userId: number;
+    joinedAt: string;
+    user?: TaskUser;
+  }[];
+}

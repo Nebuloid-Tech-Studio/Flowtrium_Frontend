@@ -61,6 +61,7 @@ interface TaskDataTableProps {
   onPageChange: (page: number) => void;
   onDelete: (id: string) => void;
   onEdit: (id: string) => void;
+  onView: (id: string) => void;
   onAddTask: () => void;
 }
 
@@ -173,6 +174,7 @@ export default function TaskDataTable({
   onPageChange,
   onDelete,
   onEdit,
+  onView,
   onAddTask,
 }: TaskDataTableProps) {
   const [sorting] = useState([]);
@@ -341,6 +343,7 @@ export default function TaskDataTable({
                 type="button"
                 className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#F9FAFB] transition-colors"
                 title="View"
+                onClick={() => onView(task.id)}
               >
                 <Eye className="h-3.5 w-3.5" />
               </button>

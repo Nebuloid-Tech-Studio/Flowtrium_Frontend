@@ -1,9 +1,15 @@
 import type { ApiResponse } from "@/lib/api";
 import { BASE_URL, getAuthHeaders } from "@/lib/utils";
 import type {
+  AttachmentType,
   CreateTaskPayload,
+  TaskActivityLog,
+  TaskAttachmentItem,
+  TaskComment,
   TaskDetail,
   TaskListItem,
+  TaskReviewDetail,
+  TaskSubtask,
   TasksListResponse,
   UpdateTaskPayload,
 } from "@/types/task";
@@ -61,11 +67,11 @@ export async function createTask(
 
 export async function getTaskById(
   taskId: string,
-): Promise<ApiResponse<TaskDetail>> {
+): Promise<ApiResponse<TaskReviewDetail>> {
   const res = await fetch(`${BASE_URL}/tasks/${taskId}`, {
     headers: getAuthHeaders(),
   });
-  const json: ApiResponse<TaskDetail> = await res.json();
+  const json: ApiResponse<TaskReviewDetail> = await res.json();
   if (!res.ok) throw json;
   return json;
 }
@@ -86,6 +92,218 @@ export async function updateTask(
 
 export async function deleteTask(taskId: string): Promise<ApiResponse<null>> {
   const res = await fetch(`${BASE_URL}/tasks/${taskId}`, {
+    method: "DELETE",
+    headers: getAuthHeaders(),
+  });
+  const json: ApiResponse<null> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function getTaskComments(
+  taskId: string,
+): Promise<ApiResponse<TaskComment[]>> {
+  const res = await fetch(`${BASE_URL}/tasks/${taskId}/comments`, {
+    headers: getAuthHeaders(),
+  });
+  const json: ApiResponse<TaskComment[]> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function addTaskComment(
+  taskId: string,
+  comment: string,
+): Promise<ApiResponse<TaskComment>> {
+  const res = await fetch(`${BASE_URL}/tasks/${taskId}/comments`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ comment }),
+  });
+  const json: ApiResponse<TaskComment> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function updateTaskComment(
+  taskId: string,
+  commentId: string,
+  comment: string,
+): Promise<ApiResponse<TaskComment>> {
+  const res = await fetch(`${BASE_URL}/tasks/${taskId}/comments/${commentId}`, {
+    method: "PATCH",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ comment }),
+  });
+  const json: ApiResponse<TaskComment> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function deleteTaskComment(
+  taskId: string,
+  commentId: string,
+): Promise<ApiResponse<null>> {
+  const res = await fetch(`${BASE_URL}/tasks/${taskId}/comments/${commentId}`, {
+    method: "DELETE",
+    headers: getAuthHeaders(),
+  });
+  const json: ApiResponse<null> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function getTaskAttachments(
+  taskId: string,
+): Promise<ApiResponse<TaskAttachmentItem[]>> {
+  const res = await fetch(`${BASE_URL}/tasks/${taskId}/attachments`, {
+    headers: getAuthHeaders(),
+  });
+  const json: ApiResponse<TaskAttachmentItem[]> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function uploadTaskAttachment(
+  taskId: string,
+  file: File,
+  attachmentType: AttachmentType = "FILE",
+): Promise<ApiResponse<TaskAttachmentItem>> {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("attachmentType", attachmentType);
+  const headers = getAuthHeaders();
+  delete headers["Content-Type"];
+  const res = await fetch(`${BASE_URL}/tasks/${taskId}/attachments`, {
+    method: "POST",
+    headers,
+    body: formData,
+  });
+  const json: ApiResponse<TaskAttachmentItem> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function deleteTaskAttachment(
+  taskId: string,
+  attachmentId: string,
+): Promise<ApiResponse<null>> {
+  const res = await fetch(
+    `${BASE_URL}/tasks/${taskId}/attachments/${attachmentId}`,
+    {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+    },
+  );
+  const json: ApiResponse<null> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function createTaskLink(
+  taskId: string,
+  title: string,
+  url: string,
+): Promise<ApiResponse<TaskAttachmentItem>> {
+  const res = await fetch(`${BASE_URL}/tasks/${taskId}/attachments/link`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ title, url }),
+  });
+  const json: ApiResponse<TaskAttachmentItem> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function getTaskActivity(
+  taskId: string,
+): Promise<ApiResponse<TaskActivityLog[]>> {
+  const res = await fetch(`${BASE_URL}/tasks/${taskId}/activity`, {
+    headers: getAuthHeaders(),
+  });
+  const json: ApiResponse<TaskActivityLog[]> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function submitTaskForReview(
+  taskId: string,
+): Promise<ApiResponse<TaskReviewDetail>> {
+  const res = await fetch(`${BASE_URL}/tasks/${taskId}/review`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+  });
+  const json: ApiResponse<TaskReviewDetail> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function approveTask(
+  taskId: string,
+): Promise<ApiResponse<TaskReviewDetail>> {
+  const res = await fetch(`${BASE_URL}/tasks/${taskId}/approve`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+  });
+  const json: ApiResponse<TaskReviewDetail> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function rejectTask(
+  taskId: string,
+  reason: string,
+): Promise<ApiResponse<TaskReviewDetail>> {
+  const res = await fetch(`${BASE_URL}/tasks/${taskId}/reject`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ reason }),
+  });
+  const json: ApiResponse<TaskReviewDetail> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function createSubtask(
+  taskId: string,
+  title: string,
+): Promise<ApiResponse<TaskSubtask>> {
+  const res = await fetch(`${BASE_URL}/tasks/${taskId}/subtasks`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ title }),
+  });
+  const json: ApiResponse<TaskSubtask> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export interface SubtaskUpdatePayload {
+  title?: string;
+  completed?: boolean;
+  sortOrder?: number;
+}
+
+export async function updateSubtask(
+  taskId: string,
+  subtaskId: string,
+  payload: SubtaskUpdatePayload,
+): Promise<ApiResponse<TaskSubtask>> {
+  const res = await fetch(`${BASE_URL}/tasks/${taskId}/subtasks/${subtaskId}`, {
+    method: "PATCH",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  const json: ApiResponse<TaskSubtask> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function deleteSubtask(
+  taskId: string,
+  subtaskId: string,
+): Promise<ApiResponse<null>> {
+  const res = await fetch(`${BASE_URL}/tasks/${taskId}/subtasks/${subtaskId}`, {
     method: "DELETE",
     headers: getAuthHeaders(),
   });
