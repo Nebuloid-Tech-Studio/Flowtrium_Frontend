@@ -141,6 +141,7 @@ export function useSubmitForReview(taskId: string) {
     mutationFn: () => submitTaskForReview(taskId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["task", taskId] });
+      qc.invalidateQueries({ queryKey: ["task-review", taskId] });
     },
   });
 }
@@ -151,6 +152,7 @@ export function useApproveTask(taskId: string) {
     mutationFn: () => approveTask(taskId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["task", taskId] });
+      qc.invalidateQueries({ queryKey: ["task-review", taskId] });
     },
   });
 }
@@ -161,6 +163,7 @@ export function useRejectTask(taskId: string) {
     mutationFn: (reason: string) => rejectTask(taskId, reason),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["task", taskId] });
+      qc.invalidateQueries({ queryKey: ["task-review", taskId] });
     },
   });
 }

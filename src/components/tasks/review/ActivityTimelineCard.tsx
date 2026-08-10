@@ -1,8 +1,8 @@
 "use client";
 
-import { formatDistanceToNow } from "@/lib/date-format";
 import Avatar from "@/components/ui/Avatar";
 import Card from "@/components/ui/Card";
+import { formatDistanceToNow } from "@/lib/date-format";
 import type { TaskActivityLog } from "@/types/task";
 
 function getInitials(name: string): string {
@@ -22,6 +22,9 @@ function formatAction(log: TaskActivityLog): string {
     case "UPDATED":
       return `${actor} updated this task`;
     case "STATUS_CHANGED":
+      if (log.details?.transition === "REJECTED") {
+        return `${actor} rejected this task.`;
+      }
       return `${actor} changed the status`;
     case "ASSIGNED":
       return `${actor} assigned this task`;
@@ -44,6 +47,11 @@ function formatAction(log: TaskActivityLog): string {
   }
 }
 
+function getRejectReason(log: TaskActivityLog): string | null {
+  const reason = log.details?.reason;
+  return typeof reason === "string" && reason.trim() ? reason : null;
+}
+
 export default function ActivityTimelineCard({
   logs,
 }: {
@@ -60,14 +68,19 @@ export default function ActivityTimelineCard({
         )}
         {logs.map((log) => (
           <div key={log.id} className="flex items-start gap-3">
-            <Avatar
-              initials={getInitials(log.actor?.name || "?")}
-              size="sm"
-            />
+            <Avatar initials={getInitials(log.actor?.name || "?")} size="sm" />
             <div className="flex-1 min-w-0">
-              <p className="text-[12px] text-[#374151]">
-                {formatAction(log)}
-              </p>
+              <p className="text-[12px] text-[#374151]">{formatAction(log)}</p>
+              {getRejectReason(log) && (
+                <div className="mt-1 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2">
+                  <p className="text-[11px] font-medium text-[#B45309]">
+                    Reason
+                  </p>
+                  <p className="mt-0.5 text-[12px] text-[#6B7280]">
+                    &ldquo;{getRejectReason(log)}&rdquo;
+                  </p>
+                </div>
+              )}
               <p className="mt-0.5 text-[10px] text-[#9CA3AF]">
                 {formatDistanceToNow(log.createdAt)}
               </p>

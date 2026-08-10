@@ -14,6 +14,7 @@ export interface TaskStatusInfo {
   id: string;
   name: string;
   color: string;
+  isCompleted?: boolean;
 }
 
 export interface TaskProject {

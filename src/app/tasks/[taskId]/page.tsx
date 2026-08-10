@@ -68,7 +68,10 @@ export default function TaskReviewPage() {
           <ReviewActionsCard
             taskId={taskId}
             permissions={task.permissions}
-            approval={task.approval}
+            assigneeId={task.assigneeId}
+            statusName={task.status?.name}
+            isCompleted={task.status?.isCompleted === true}
+            waitingFor={task.approval?.waitingFor ?? null}
           />
           <AssignedUserCard assignee={task.assignee} />
           <TeamMembersCard

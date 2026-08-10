@@ -1,28 +1,37 @@
 "use client";
 
+import { CheckCircle2, Clock, Loader2, Send, X } from "lucide-react";
 import { useState } from "react";
-import { CheckCircle2, Loader2, Send, X, XCircle } from "lucide-react";
 import Card from "@/components/ui/Card";
 import {
-  useSubmitForReview,
   useApproveTask,
   useRejectTask,
+  useSubmitForReview,
 } from "@/hooks/use-task-review";
-import type { ApprovalInfo, TaskReviewPermissions } from "@/types/task";
+import { decodeAccessToken } from "@/lib/utils";
+import type { TaskReviewPermissions } from "@/types/task";
 
 function getErrorMessage(err: unknown): string {
   const e = err as { message?: string; errors?: string[] } | null;
-  return e?.message || e?.errors?.[0] || "Something went wrong. Please try again.";
+  return (
+    e?.message || e?.errors?.[0] || "Something went wrong. Please try again."
+  );
 }
 
 export default function ReviewActionsCard({
   taskId,
   permissions,
-  approval,
+  assigneeId,
+  statusName,
+  isCompleted,
+  waitingFor,
 }: {
   taskId: string;
   permissions: TaskReviewPermissions;
-  approval: ApprovalInfo;
+  assigneeId: number | null;
+  statusName: string | null | undefined;
+  isCompleted: boolean;
+  waitingFor: string | null;
 }) {
   const submitMutation = useSubmitForReview(taskId);
   const approveMutation = useApproveTask(taskId);
@@ -32,9 +41,20 @@ export default function ReviewActionsCard({
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const canDoAny =
-    permissions.canSubmitReview || permissions.canApprove || permissions.canReject;
-  if (!canDoAny) return null;
+  const currentUser = decodeAccessToken();
+  const isAssignee = !!currentUser?.userId && currentUser.userId === assigneeId;
+  const isUnderReview = (statusName || "").toLowerCase() === "under review";
+
+  // Assignee variant.
+  const showSubmit =
+    isAssignee && permissions.canSubmitReview && !isCompleted && !isUnderReview;
+  const showWaiting = isAssignee && isUnderReview;
+  // Manager / Owner / Admin variant. Never shown to the assignee themselves.
+  const showApprove = !isAssignee && permissions.canApprove;
+  const showReject = !isAssignee && permissions.canReject;
+
+  const hasContent = showSubmit || showWaiting || showApprove || showReject;
+  if (!hasContent) return null;
 
   function openReject() {
     setReason("");
@@ -65,24 +85,27 @@ export default function ReviewActionsCard({
 
   return (
     <>
-      <Card className="p-5">
-        <h3 className="mb-3 text-sm font-semibold text-[#080D69]">
+      <Card className="border-[#E5E7EB] p-5">
+        <h3 className="mb-4 text-[16px] font-semibold text-[#111827]">
           Review Actions
         </h3>
-        {approval?.approvalRequired && (
-          <p className="mb-3 text-[12px] text-[#5F6799]">
-            {approval.currentStage
-              ? `Awaiting approval from ${approval.waitingFor}.`
-              : "No approval currently pending."}
-          </p>
-        )}
         <div className="space-y-2">
-          {permissions.canSubmitReview && (
+          {showWaiting && (
+            <div className="flex items-center gap-2 rounded-lg border border-[#F59E0B]/30 bg-[#FEF3C7] px-3 py-2.5 text-[12px] font-medium text-[#B45309]">
+              <Clock className="h-4 w-4 shrink-0" />
+              Waiting for {waitingFor ?? "Project Manager"} Review
+            </div>
+          )}
+          {showSubmit && (
             <button
               type="button"
-              onClick={() => submitMutation.mutate()}
+              onClick={() =>
+                submitMutation.mutate(undefined, {
+                  onError: (err) => setError(getErrorMessage(err)),
+                })
+              }
               disabled={submitMutation.isPending}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#5665F8] px-3 py-2 text-[12px] font-medium text-white hover:bg-[#4754e6] disabled:opacity-50 transition-colors"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#5665F8] px-3 py-2 text-[12px] font-medium text-white hover:bg-[#4754e6] transition-colors disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitMutation.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -92,37 +115,50 @@ export default function ReviewActionsCard({
               {submitMutation.isPending ? "Submitting..." : "Submit For Review"}
             </button>
           )}
-          {permissions.canApprove && (
-            <button
-              type="button"
-              onClick={() => approveMutation.mutate()}
-              disabled={approveMutation.isPending}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#22C55E] px-3 py-2 text-[12px] font-medium text-white hover:bg-[#16a34a] disabled:opacity-50 transition-colors"
-            >
-              {approveMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <CheckCircle2 className="h-4 w-4" />
+          {(showApprove || showReject) && (
+            <div className="flex flex-wrap items-center gap-4">
+              {showApprove && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    approveMutation.mutate(undefined, {
+                      onError: (err) => setError(getErrorMessage(err)),
+                    })
+                  }
+                  disabled={approveMutation.isPending}
+                  className="flex h-[42px] w-[140px] items-center justify-center gap-2 rounded-[12px] bg-[#111827] text-[14px] font-medium text-white transition-all duration-150 hover:bg-[#1F2937] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5665F8] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {approveMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="h-4 w-4" />
+                  )}
+                  {approveMutation.isPending ? "Approving..." : "Approve"}
+                </button>
               )}
-              {approveMutation.isPending ? "Approving..." : "Approve"}
-            </button>
-          )}
-          {permissions.canReject && (
-            <button
-              type="button"
-              onClick={openReject}
-              disabled={rejectMutation.isPending}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#EF4444] px-3 py-2 text-[12px] font-medium text-white hover:bg-[#DC2626] disabled:opacity-50 transition-colors"
-            >
-              {rejectMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <XCircle className="h-4 w-4" />
+              {showReject && (
+                <button
+                  type="button"
+                  onClick={openReject}
+                  disabled={rejectMutation.isPending}
+                  className="flex h-[42px] w-[140px] items-center justify-center gap-2 rounded-[12px] bg-[#4F5EF7] text-[14px] font-medium text-white transition-all duration-150 hover:bg-[#4453EE] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5665F8] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {rejectMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <X className="h-4 w-4" />
+                  )}
+                  {rejectMutation.isPending ? "Rejecting..." : "Reject"}
+                </button>
               )}
-              {rejectMutation.isPending ? "Rejecting..." : "Reject"}
-            </button>
+            </div>
           )}
         </div>
+        {error && (
+          <div className="mt-3 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] font-medium text-[#DC2626]">
+            {error}
+          </div>
+        )}
       </Card>
 
       {rejectOpen && (
@@ -150,10 +186,14 @@ export default function ReviewActionsCard({
               </button>
             </div>
             <div className="px-6 py-5">
-              <label className="mb-1 block text-[13px] font-medium text-[#374151]">
+              <label
+                htmlFor="reject-reason"
+                className="mb-1 block text-[13px] font-medium text-[#374151]"
+              >
                 Reason for rejection
               </label>
               <textarea
+                id="reject-reason"
                 rows={4}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
