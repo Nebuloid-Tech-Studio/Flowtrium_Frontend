@@ -24,6 +24,8 @@ export interface TaskProject {
 
 export type TaskPriority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
 
+export type TaskType = "TASK" | "SUBTASK";
+
 export interface TaskPermissions {
   canEdit: boolean;
   canDelete: boolean;
@@ -46,6 +48,8 @@ export interface TaskListItem {
   actualHours: number | null;
   statusId: string;
   projectId: string;
+  taskType: TaskType;
+  parentTaskId: string | null;
   project: TaskProject | null;
   assignee: TaskUser | null;
   department: TaskDepartment | null;
@@ -106,6 +110,8 @@ export interface TaskDetail {
   actualHours: number | null;
   statusId: string;
   projectId: string;
+  taskType: TaskType;
+  parentTaskId: string | null;
   departmentId: number | null;
   assigneeId: number | null;
   assignee: TaskUser | null;
@@ -144,9 +150,43 @@ export type AttachmentType = "FILE" | "DESIGN" | "LINK";
 
 export interface TaskSubtask {
   id: string;
+  taskId: string;
   title: string;
   completed: boolean;
   sortOrder: number;
+  assignee?: TaskUser | null;
+  status?: TaskStatusInfo | null;
+  progress?: number;
+  deadline?: string | null;
+}
+
+export interface CreateSubtaskPayload {
+  title: string;
+  description?: string;
+  priority?: TaskPriority;
+  deadline?: string | null;
+  assigneeId?: number | null;
+  statusId?: string;
+  estimatedHours?: number | null;
+  sortOrder?: number;
+}
+
+export interface SubtaskUpdatePayload {
+  title?: string;
+  description?: string | null;
+  priority?: TaskPriority;
+  deadline?: string | null;
+  assigneeId?: number | null;
+  statusId?: string;
+  progress?: number;
+  estimatedHours?: number | null;
+  actualHours?: number | null;
+  completed?: boolean;
+  sortOrder?: number;
+}
+
+export interface SubtaskListResponse {
+  subtasks: TaskSubtask[];
 }
 
 export interface ReviewTimelineStep {
@@ -222,6 +262,8 @@ export interface TaskReviewDetail {
   actualHours: number | null;
   statusId: string;
   projectId: string;
+  taskType: TaskType;
+  parentTaskId: string | null;
   departmentId: number | null;
   assigneeId: number | null;
   createdBy: number;

@@ -9,17 +9,23 @@ import {
   deleteSubtask,
   deleteTaskAttachment,
   deleteTaskComment,
+  getSubtaskById,
   getTaskById,
   getTaskComments,
+  listSubtasks,
   rejectTask,
-  type SubtaskUpdatePayload,
   submitTaskForReview,
   updateSubtask,
   updateTask,
   updateTaskComment,
   uploadTaskAttachment,
 } from "@/services/task.service";
-import type { AttachmentType, UpdateTaskPayload } from "@/types/task";
+import type {
+  AttachmentType,
+  CreateSubtaskPayload,
+  SubtaskUpdatePayload,
+  UpdateTaskPayload,
+} from "@/types/task";
 
 export function useTaskReview(taskId: string | null) {
   return useQuery({
@@ -171,10 +177,42 @@ export function useRejectTask(taskId: string) {
 export function useCreateSubtask(taskId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (title: string) => createSubtask(taskId, title),
+    mutationFn: (payload: CreateSubtaskPayload) =>
+      createSubtask(taskId, payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["task", taskId] });
+      qc.invalidateQueries({ queryKey: ["subtasks", taskId] });
+      qc.invalidateQueries({ queryKey: ["tasks"] });
     },
+  });
+}
+
+export function useSubtaskList(taskId: string | null) {
+  return useQuery({
+    queryKey: ["subtasks", taskId],
+    queryFn: async () => {
+      if (!taskId) throw new Error("Task ID is required");
+      return listSubtasks(taskId);
+    },
+    enabled: !!taskId,
+    retry: 1,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useSubtaskById(
+  taskId: string | null,
+  subtaskId: string | null,
+) {
+  return useQuery({
+    queryKey: ["subtask", taskId, subtaskId],
+    queryFn: async () => {
+      if (!taskId || !subtaskId) throw new Error("Task ID is required");
+      return getSubtaskById(taskId, subtaskId);
+    },
+    enabled: !!taskId && !!subtaskId,
+    retry: 1,
+    staleTime: 5 * 60 * 1000,
   });
 }
 
@@ -188,8 +226,13 @@ export function useUpdateSubtask(taskId: string) {
       subtaskId: string;
       payload: SubtaskUpdatePayload;
     }) => updateSubtask(taskId, subtaskId, payload),
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: ["task", taskId] });
+      qc.invalidateQueries({ queryKey: ["subtasks", taskId] });
+      qc.invalidateQueries({
+        queryKey: ["subtask", taskId, variables.subtaskId],
+      });
+      qc.invalidateQueries({ queryKey: ["tasks"] });
     },
   });
 }
@@ -200,6 +243,8 @@ export function useDeleteSubtask(taskId: string) {
     mutationFn: (subtaskId: string) => deleteSubtask(taskId, subtaskId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["task", taskId] });
+      qc.invalidateQueries({ queryKey: ["subtasks", taskId] });
+      qc.invalidateQueries({ queryKey: ["tasks"] });
     },
   });
 }

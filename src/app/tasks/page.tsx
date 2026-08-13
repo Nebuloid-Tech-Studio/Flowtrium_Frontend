@@ -16,6 +16,7 @@ import { useTaskFilterOptions } from "@/hooks/use-task-filter-options";
 import { useTasks } from "@/hooks/use-tasks";
 import { useUpdateTask } from "@/hooks/use-update-task";
 import { decodeAccessToken } from "@/lib/utils";
+import type { TaskListItem } from "@/types/task";
 
 type TaskModalState =
   | { mode: "create" }
@@ -45,6 +46,8 @@ export default function TasksPage() {
     setDepartmentFilter,
     assigneeFilter,
     setAssigneeFilter,
+    typeFilter,
+    setTypeFilter,
     setPage,
     refetch,
   } = useTasks();
@@ -76,7 +79,9 @@ export default function TasksPage() {
   const editTaskId = modal?.mode === "edit" ? modal.taskId : null;
   const isEdit = mode === "edit";
 
-  const deleteTaskName = tasks.find((t) => t.id === deleteTaskId)?.title ?? "";
+  const deleteTask = tasks.find((t) => t.id === deleteTaskId);
+  const deleteTaskName = deleteTask?.title ?? "";
+  const isDeletingSubtask = deleteTask?.taskType === "SUBTASK";
 
   const { data: editTask } = useTaskById(editTaskId);
 
@@ -181,6 +186,7 @@ export default function TasksPage() {
         departmentFilter={departmentFilter}
         priorityFilter={priorityFilter}
         assigneeFilter={assigneeFilter}
+        typeFilter={typeFilter}
         canCreate={canCreate}
         onSearchChange={setSearch}
         onStatusChange={setStatusFilter}
@@ -188,6 +194,7 @@ export default function TasksPage() {
         onDepartmentChange={setDepartmentFilter}
         onPriorityChange={setPriorityFilter}
         onAssigneeChange={setAssigneeFilter}
+        onTypeChange={setTypeFilter}
         onPageChange={setPage}
         onDelete={(id) => {
           setDeleteTaskId(id);
@@ -195,8 +202,12 @@ export default function TasksPage() {
         onEdit={(id) => {
           setModal({ mode: "edit", taskId: id });
         }}
-        onView={(id) => {
-          router.push(`/tasks/${id}`);
+        onView={(task: TaskListItem) => {
+          if (task.taskType === "SUBTASK" && task.parentTaskId) {
+            router.push(`/tasks/${task.parentTaskId}/subtasks/${task.id}`);
+          } else {
+            router.push(`/tasks/${task.id}`);
+          }
         }}
         onAddTask={() => setModal({ mode: "create" })}
       />
@@ -211,16 +222,25 @@ export default function TasksPage() {
       />
       <DeleteConfirmationModal
         open={deleteTaskId !== null}
-        title="Delete Task?"
+        title={isDeletingSubtask ? "Delete Subtask?" : "Delete Task?"}
         description={`Are you sure you want to delete "${deleteTaskName}"? This action cannot be undone.`}
-        warningItems={[
-          "Remove this task permanently",
-          "Delete all subtasks",
-          "Delete task comments",
-          "Delete task attachments metadata",
-          "Delete task activity history",
-        ]}
-        confirmText="Delete Task"
+        warningItems={
+          isDeletingSubtask
+            ? [
+                "Remove this subtask permanently",
+                "Delete subtask comments",
+                "Delete subtask attachments metadata",
+                "Delete subtask activity history",
+              ]
+            : [
+                "Remove this task permanently",
+                "Delete all subtasks",
+                "Delete task comments",
+                "Delete task attachments metadata",
+                "Delete task activity history",
+              ]
+        }
+        confirmText={isDeletingSubtask ? "Delete Subtask" : "Delete Task"}
         confirmLoadingText="Deleting..."
         isLoading={isDeleting}
         error={deleteError}

@@ -15,7 +15,6 @@ import TaskDescriptionCard from "@/components/tasks/review/TaskDescriptionCard";
 import TaskReviewError from "@/components/tasks/review/TaskReviewError";
 import TaskReviewHeader from "@/components/tasks/review/TaskReviewHeader";
 import TaskReviewSkeleton from "@/components/tasks/review/TaskReviewSkeleton";
-import TeamMembersCard from "@/components/tasks/review/TeamMembersCard";
 import { useTaskReview } from "@/hooks/use-task-review";
 import type { TaskAttachmentItem } from "@/types/task";
 
@@ -49,7 +48,12 @@ export default function TaskReviewPage() {
         {/* Left column */}
         <div className="space-y-6 lg:col-span-2">
           <TaskDescriptionCard task={task} />
-          <SubtasksCard taskId={taskId} subtasks={task.subtasks || []} />
+          <SubtasksCard
+            taskId={taskId}
+            parentProjectId={task.projectId}
+            parentProjectName={task.project?.name ?? ""}
+            permissions={task.permissions}
+          />
           <ActivityTimelineCard logs={task.activityTimeline || []} />
           <DesignPreviewCard
             attachments={designs}
@@ -74,10 +78,6 @@ export default function TaskReviewPage() {
             waitingFor={task.approval?.waitingFor ?? null}
           />
           <AssignedUserCard assignee={task.assignee} />
-          <TeamMembersCard
-            members={task.members || []}
-            permissions={task.permissions}
-          />
           <DeadlineCard deadline={task.deadline} />
           <AttachmentsCard
             attachments={files}

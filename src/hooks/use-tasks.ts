@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getTasks } from "@/services/task.service";
-import type { TaskListItem, TaskStatusInfo, TaskSummary } from "@/types/task";
+import type {
+  TaskListItem,
+  TaskStatusInfo,
+  TaskSummary,
+  TaskType,
+} from "@/types/task";
 
 function useDebounce<T>(value: T, delay: number): T {
   const [debouncedValue, setDebouncedValue] = useState(value);
@@ -28,6 +33,7 @@ export function useTasks(initialLimit = 20) {
   const [limit] = useState(initialLimit);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [typeFilter, setTypeFilter] = useState<TaskType | "ALL">("TASK");
   const [priorityFilter, setPriorityFilter] = useState("");
   const [projectFilter, setProjectFilter] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("");
@@ -45,6 +51,7 @@ export function useTasks(initialLimit = 20) {
         page,
         limit,
         search: debouncedSearch || undefined,
+        type: typeFilter,
         statusId: statusFilter === "All" ? undefined : statusFilter,
         priority: priorityFilter || undefined,
         projectId: projectFilter || undefined,
@@ -80,6 +87,7 @@ export function useTasks(initialLimit = 20) {
     limit,
     debouncedSearch,
     statusFilter,
+    typeFilter,
     priorityFilter,
     projectFilter,
     departmentFilter,
@@ -138,6 +146,11 @@ export function useTasks(initialLimit = 20) {
     setSearch: resetPage(setSearch),
     statusFilter,
     setStatusFilter: resetPage(setStatusFilter),
+    typeFilter,
+    setTypeFilter: (value: TaskType | "ALL") => {
+      setTypeFilter(value);
+      setPage(1);
+    },
     priorityFilter,
     setPriorityFilter: resetPage(setPriorityFilter),
     projectFilter,

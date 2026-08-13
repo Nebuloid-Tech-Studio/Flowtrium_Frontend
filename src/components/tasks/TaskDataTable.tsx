@@ -23,7 +23,7 @@ import { useMemo, useState } from "react";
 import ProjectsPagination from "@/components/projects/ProjectsPagination";
 import Avatar from "@/components/ui/Avatar";
 import type { TaskFilterOption } from "@/hooks/use-task-filter-options";
-import type { TaskListItem } from "@/types/task";
+import type { TaskListItem, TaskType } from "@/types/task";
 import TaskFilterTabs from "./TaskFilterTabs";
 import TaskProgressBar from "./TaskProgressBar";
 
@@ -32,6 +32,12 @@ const priorityOptions: TaskFilterOption[] = [
   { id: "HIGH", name: "High" },
   { id: "MEDIUM", name: "Medium" },
   { id: "LOW", name: "Low" },
+];
+
+const typeOptions: { id: TaskType | "ALL"; name: string }[] = [
+  { id: "TASK", name: "Tasks" },
+  { id: "SUBTASK", name: "Subtasks" },
+  { id: "ALL", name: "All" },
 ];
 
 interface TaskDataTableProps {
@@ -51,6 +57,7 @@ interface TaskDataTableProps {
   departmentFilter: string;
   priorityFilter: string;
   assigneeFilter: string;
+  typeFilter: TaskType | "ALL";
   canCreate: boolean;
   onSearchChange: (search: string) => void;
   onStatusChange: (status: string) => void;
@@ -58,10 +65,11 @@ interface TaskDataTableProps {
   onDepartmentChange: (value: string) => void;
   onPriorityChange: (value: string) => void;
   onAssigneeChange: (value: string) => void;
+  onTypeChange: (value: TaskType | "ALL") => void;
   onPageChange: (page: number) => void;
   onDelete: (id: string) => void;
   onEdit: (id: string) => void;
-  onView: (id: string) => void;
+  onView: (task: TaskListItem) => void;
   onAddTask: () => void;
 }
 
@@ -164,6 +172,7 @@ export default function TaskDataTable({
   departmentFilter,
   priorityFilter,
   assigneeFilter,
+  typeFilter,
   canCreate,
   onSearchChange,
   onStatusChange,
@@ -171,6 +180,7 @@ export default function TaskDataTable({
   onDepartmentChange,
   onPriorityChange,
   onAssigneeChange,
+  onTypeChange,
   onPageChange,
   onDelete,
   onEdit,
@@ -230,9 +240,7 @@ export default function TaskDataTable({
           if (!project) {
             return <span className="text-xs text-[#9CA3AF] italic">None</span>;
           }
-          return (
-            <span className="text-sm text-[#374151]">{project.name}</span>
-          );
+          return <span className="text-sm text-[#374151]">{project.name}</span>;
         },
         size: 140,
       },
@@ -343,7 +351,7 @@ export default function TaskDataTable({
                 type="button"
                 className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#F9FAFB] transition-colors"
                 title="View"
-                onClick={() => onView(task.id)}
+                onClick={() => onView(task)}
               >
                 <Eye className="h-3.5 w-3.5" />
               </button>
@@ -380,7 +388,7 @@ export default function TaskDataTable({
         size: 140,
       },
     ],
-    [onDelete, onEdit],
+    [onDelete, onEdit, onView],
   );
 
   const table = useReactTable({
@@ -520,7 +528,22 @@ export default function TaskDataTable({
       <div className="flex h-[52px] items-center justify-between gap-3 border-b border-[#E5E7EB] px-5">
         <div className="flex items-center gap-2">
           <div className="text-xs text-[#6B7280]">
-            {!loading && `${tasks.length} tasks`}
+            {!loading &&
+              `${tasks.length} ${typeFilter === "SUBTASK" ? "subtasks" : "tasks"}`}
+          </div>
+          <div className="relative">
+            <select
+              value={typeFilter}
+              onChange={(e) => onTypeChange(e.target.value as TaskType | "ALL")}
+              className="h-8 appearance-none rounded-md border border-[#E5E7EB] bg-white pl-3 pr-8 text-xs font-medium text-[#374151] outline-none hover:bg-gray-50 transition-colors"
+            >
+              {typeOptions.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
           </div>
           <FilterSelect
             value={projectFilter}

@@ -2,7 +2,9 @@ import type { ApiResponse } from "@/lib/api";
 import { BASE_URL, getAuthHeaders } from "@/lib/utils";
 import type {
   AttachmentType,
+  CreateSubtaskPayload,
   CreateTaskPayload,
+  SubtaskUpdatePayload,
   TaskActivityLog,
   TaskAttachmentItem,
   TaskComment,
@@ -11,6 +13,7 @@ import type {
   TaskReviewDetail,
   TaskSubtask,
   TasksListResponse,
+  TaskType,
   UpdateTaskPayload,
 } from "@/types/task";
 
@@ -25,6 +28,7 @@ export interface TaskListParams {
   assigneeId?: number;
   dueDate?: string;
   overdue?: boolean;
+  type?: TaskType | "ALL";
 }
 
 export async function getTasks(
@@ -43,6 +47,7 @@ export async function getTasks(
     searchParams.set("assigneeId", String(params.assigneeId));
   if (params?.dueDate) searchParams.set("dueDate", params.dueDate);
   if (params?.overdue) searchParams.set("overdue", "true");
+  if (params?.type) searchParams.set("type", params.type);
   const qs = searchParams.toString();
   const url = `${BASE_URL}/tasks${qs ? `?${qs}` : ""}`;
   const res = await fetch(url, { headers: getAuthHeaders() });
@@ -264,24 +269,41 @@ export async function rejectTask(
   return json;
 }
 
-export async function createSubtask(
+export async function listSubtasks(
   taskId: string,
-  title: string,
-): Promise<ApiResponse<TaskSubtask>> {
+): Promise<ApiResponse<TaskSubtask[]>> {
   const res = await fetch(`${BASE_URL}/tasks/${taskId}/subtasks`, {
-    method: "POST",
     headers: getAuthHeaders(),
-    body: JSON.stringify({ title }),
   });
-  const json: ApiResponse<TaskSubtask> = await res.json();
+  const json: ApiResponse<TaskSubtask[]> = await res.json();
   if (!res.ok) throw json;
   return json;
 }
 
-export interface SubtaskUpdatePayload {
-  title?: string;
-  completed?: boolean;
-  sortOrder?: number;
+export async function getSubtaskById(
+  taskId: string,
+  subtaskId: string,
+): Promise<ApiResponse<TaskReviewDetail>> {
+  const res = await fetch(`${BASE_URL}/tasks/${taskId}/subtasks/${subtaskId}`, {
+    headers: getAuthHeaders(),
+  });
+  const json: ApiResponse<TaskReviewDetail> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+export async function createSubtask(
+  taskId: string,
+  payload: CreateSubtaskPayload,
+): Promise<ApiResponse<TaskSubtask>> {
+  const res = await fetch(`${BASE_URL}/tasks/${taskId}/subtasks`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  const json: ApiResponse<TaskSubtask> = await res.json();
+  if (!res.ok) throw json;
+  return json;
 }
 
 export async function updateSubtask(

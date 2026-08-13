@@ -22,10 +22,15 @@ function formatDate(d: string | null): string {
 
 export default function TaskReviewHeader({
   task,
+  kind = "task",
+  parentTask,
 }: {
   task: TaskReviewDetail;
+  kind?: "task" | "subtask";
+  parentTask?: { id: string; title: string } | null;
 }) {
   const router = useRouter();
+  const isSubtask = kind === "subtask";
 
   return (
     <div className="space-y-4">
@@ -37,10 +42,25 @@ export default function TaskReviewHeader({
               onClick={() => router.push("/tasks")}
               className="flex items-center gap-1 hover:text-[#030526] transition-colors"
             >
-              Task
+              {isSubtask ? "Tasks" : "Task"}
             </button>
+            {isSubtask && parentTask && (
+              <>
+                <span>/</span>
+                <button
+                  type="button"
+                  onClick={() => router.push(`/tasks/${parentTask.id}`)}
+                  className="flex max-w-[220px] items-center gap-1 truncate hover:text-[#030526] transition-colors"
+                  title={parentTask.title}
+                >
+                  {parentTask.title}
+                </button>
+              </>
+            )}
             <span>/</span>
-            <span className="text-[#030526] font-medium">Task Review</span>
+            <span className="text-[#030526] font-medium">
+              {isSubtask ? "Subtask Review" : "Task Review"}
+            </span>
           </div>
           <h1 className="text-2xl font-semibold text-[#080D69]">
             {task.title}

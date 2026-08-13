@@ -1,7 +1,10 @@
 import type { ApiResponse } from "@/lib/api";
 import { BASE_URL, getAuthHeaders } from "@/lib/utils";
+import type {
+  ProjectDetail,
+  ProjectsListResponse,
+} from "@/types/project";
 import type { ProjectCreatePayload } from "@/types/project-create";
-import type { ProjectDetail, ProjectsListResponse } from "@/types/project";
 
 export async function getProjects(params?: {
   page?: number;

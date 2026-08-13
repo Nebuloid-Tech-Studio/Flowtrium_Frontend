@@ -2,7 +2,7 @@
 
 import { ChevronDown, Loader2, X } from "lucide-react";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
-import { useDepartmentById } from "@/hooks/use-department-by-id";
+import { useActiveUsers } from "@/hooks/use-active-users";
 import { useProjectById } from "@/hooks/use-project-by-id";
 import type { TaskFilterOption } from "@/hooks/use-task-filter-options";
 
@@ -19,6 +19,7 @@ export interface TaskFormData {
 interface TaskFormModalProps {
   open: boolean;
   mode: "create" | "edit";
+  type?: "task" | "subtask";
   onClose: () => void;
   onSubmit: (data: TaskFormData) => Promise<void>;
   initialValues?: Partial<TaskFormData>;
@@ -52,6 +53,7 @@ function SelectWrapper({ children }: { children: React.ReactNode }) {
 export default function TaskFormModal({
   open,
   mode,
+  type = "task",
   onClose,
   onSubmit,
   initialValues,
@@ -71,16 +73,16 @@ export default function TaskFormModal({
   const [submitting, setSubmitting] = useState(false);
 
   const projectDetail = useProjectById(projectId);
-  const departmentId = projectDetail.data?.department?.id ?? null;
-  const department = useDepartmentById(departmentId);
+  const isSubtask = type === "subtask";
+  const { users: activeUsers, loading: activeUsersLoading } = useActiveUsers();
 
   const assigneeOptions: TaskFilterOption[] = useMemo(
     () =>
-      (department.data?.members ?? []).map((m) => ({
-        id: String(m.id),
-        name: m.name,
+      activeUsers.map((u) => ({
+        id: String(u.id),
+        name: u.name,
       })),
-    [department.data],
+    [activeUsers],
   );
 
   useEffect(() => {
@@ -126,7 +128,7 @@ export default function TaskFormModal({
     departmentLabel = projectDetail.data.department.name;
   }
 
-  const assigneeLoading = projectDetail.isLoading || department.isLoading;
+  const assigneeLoading = projectDetail.isLoading || activeUsersLoading;
   const assigneeDisabled =
     !projectId || assigneeLoading || assigneeOptions.length === 0;
   const assigneePlaceholder = !projectId
@@ -140,14 +142,14 @@ export default function TaskFormModal({
   const canSubmit =
     Boolean(title.trim()) &&
     Boolean(projectId) &&
-    Boolean(assigneeId) &&
+    (isSubtask || Boolean(assigneeId)) &&
     (mode === "create" || Boolean(statusId));
 
   function validate(): boolean {
     const next: Record<string, string> = {};
     if (!title.trim()) next.title = "Task name is required";
     if (!projectId) next.projectId = "Project is required";
-    if (!assigneeId) next.assigneeId = "Assignee is required";
+    if (!isSubtask && !assigneeId) next.assigneeId = "Assignee is required";
     if (mode === "edit" && !statusId) next.statusId = "Status is required";
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -179,7 +181,9 @@ export default function TaskFormModal({
         (err as { message?: string })?.message ||
           (mode === "edit"
             ? "Failed to update task."
-            : "Failed to create task."),
+            : isSubtask
+              ? "Failed to add subtask."
+              : "Failed to create task."),
       );
       setSubmitting(false);
       return;
@@ -206,11 +210,19 @@ export default function TaskFormModal({
         <div className="flex items-start justify-between border-b border-[#E5E7EB] px-6 py-5">
           <div>
             <h2 className="text-[18px] font-semibold text-[#111827]">
-              {mode === "create" ? "Create New Task" : "Edit Task"}
+              {mode === "create"
+                ? isSubtask
+                  ? "Add Subtask"
+                  : "Create New Task"
+                : isSubtask
+                  ? "Edit Subtask"
+                  : "Edit Task"}
             </h2>
             <p className="mt-1 text-[13px] text-[#6B7280]">
               {mode === "create"
-                ? "Fill in the details to create a new task."
+                ? isSubtask
+                  ? "Fill in the details to add a subtask to this task."
+                  : "Fill in the details to create a new task."
                 : "Update task information below."}
             </p>
           </div>
@@ -237,7 +249,7 @@ export default function TaskFormModal({
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Enter task name"
+              placeholder={isSubtask ? "Enter subtask name" : "Enter task name"}
               className={`${inputClasses} ${errors.title ? "border-[#EF4444]" : ""}`}
             />
             {errors.title && (
@@ -300,7 +312,8 @@ export default function TaskFormModal({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="mb-[6px] block text-[13px] font-medium text-[#374151]">
-                Assignee <span className="text-[#EF4444]">*</span>
+                Assignee
+                {!isSubtask && <span className="text-[#EF4444]"> *</span>}
               </label>
               <SelectWrapper>
                 <select
@@ -312,7 +325,10 @@ export default function TaskFormModal({
                   disabled={assigneeDisabled}
                   className={`${selectClasses} ${errors.assigneeId ? "border-[#EF4444]" : ""}`}
                 >
-                  <option value="">{assigneePlaceholder}</option>
+                  {isSubtask && <option value="">No assignee</option>}
+                  {!isSubtask && (
+                    <option value="">{assigneePlaceholder}</option>
+                  )}
                   {assigneeOptions.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name}
@@ -320,6 +336,11 @@ export default function TaskFormModal({
                   ))}
                 </select>
               </SelectWrapper>
+              {!assigneeLoading && assigneeOptions.length === 0 && (
+                <p className="mt-1 text-[11px] text-[#9CA3AF]">
+                  No active users available in your organization.
+                </p>
+              )}
               {errors.assigneeId && (
                 <p className="mt-1 text-[11px] text-[#EF4444]">
                   {errors.assigneeId}
@@ -412,7 +433,11 @@ export default function TaskFormModal({
             className="inline-flex h-[38px] items-center gap-2 rounded-lg bg-[#030526] px-5 text-[13px] font-medium text-white hover:bg-[#0a0f3a] disabled:opacity-50 transition-colors"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            {mode === "create" ? "Create Task" : "Save Changes"}
+            {mode === "create"
+              ? isSubtask
+                ? "Add Subtask"
+                : "Create Task"
+              : "Save Changes"}
           </button>
         </div>
       </div>
