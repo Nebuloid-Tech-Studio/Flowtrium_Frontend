@@ -53,7 +53,7 @@ const mainNavItems: NavItemData[] = [
   { label: "Teams", icon: Building2, href: "#" },
   { label: "Calendar", icon: Calendar, href: "#" },
   { label: "Message", icon: MessageSquare, href: "#" },
-  { label: "Approvals", icon: CheckSquare, href: "#" },
+  { label: "Approvals", icon: CheckSquare, href: "/approvals" },
 ];
 
 const workspaceNavItems: NavItemData[] = [
