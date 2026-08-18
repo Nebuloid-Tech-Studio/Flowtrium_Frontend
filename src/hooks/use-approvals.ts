@@ -51,6 +51,7 @@ export function useApprovals(limit = 20) {
         limit,
         status: statusFilter,
         search: debouncedSearch,
+        deliveryType: "DESIGN",
       });
       setItems(res.data?.items || []);
       setTotalPages(res.data?.pagination?.totalPages || 0);

@@ -3,6 +3,7 @@ import { BASE_URL, getAuthHeaders } from "@/lib/utils";
 import type {
   ApprovalsListResponse,
   DeliverableApprovalState,
+  DeliveryType,
 } from "@/types/deliverable";
 import type { TaskPriority } from "@/types/task";
 
@@ -13,6 +14,7 @@ export interface ApprovalsQueryParams {
   status?: "ALL" | DeliverableApprovalState;
   projectId?: string;
   priority?: TaskPriority;
+  deliveryType?: DeliveryType;
 }
 
 export async function getApprovals(
@@ -25,6 +27,7 @@ export async function getApprovals(
   if (params?.status) searchParams.set("status", params.status);
   if (params?.projectId) searchParams.set("projectId", params.projectId);
   if (params?.priority) searchParams.set("priority", params.priority);
+  if (params?.deliveryType) searchParams.set("deliveryType", params.deliveryType);
   const qs = searchParams.toString();
   const url = `${BASE_URL}/approvals${qs ? `?${qs}` : ""}`;
   const res = await fetch(url, { headers: getAuthHeaders() });

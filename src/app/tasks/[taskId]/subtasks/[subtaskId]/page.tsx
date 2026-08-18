@@ -41,7 +41,6 @@ export default function SubtaskReviewPage() {
     : null;
 
   const attachments: TaskAttachmentItem[] = task.attachments || [];
-  const designs = attachments.filter((a) => a.attachmentType === "DESIGN");
   const links = attachments.filter((a) => a.attachmentType === "LINK");
   const files = attachments.filter((a) => a.attachmentType === "FILE");
 
@@ -57,7 +56,6 @@ export default function SubtaskReviewPage() {
           <TaskDescriptionCard task={task} />
           <ActivityTimelineCard logs={task.activityTimeline || []} />
           <DesignPreviewCard
-            attachments={designs}
             taskId={subtaskId}
             permissions={task.permissions}
           />

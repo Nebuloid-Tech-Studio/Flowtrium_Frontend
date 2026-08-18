@@ -6,8 +6,9 @@ import {
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Calendar, CheckCircle2, ExternalLink, FileImage, FileText, Link, XCircle } from "lucide-react";
+import { Calendar, CheckCircle2, ExternalLink, FileImage, XCircle } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import ProjectsPagination from "@/components/projects/ProjectsPagination";
 import Avatar from "@/components/ui/Avatar";
 import type { ApprovalListItem, DeliverableApprovalState } from "@/types/deliverable";
@@ -77,9 +78,8 @@ function PriorityBadge({ priority }: { priority: string }) {
 
 function FileThumbnail({ item }: { item: ApprovalListItem }) {
   const url = item.latestVersion?.url;
-  const type = item.deliveryType;
 
-  if (type === "DESIGN" && url) {
+  if (url) {
     return (
       <div className="h-10 w-10 overflow-hidden rounded-lg border border-[#E5E7EB] bg-[#F6F7FB]">
         <img
@@ -91,18 +91,9 @@ function FileThumbnail({ item }: { item: ApprovalListItem }) {
     );
   }
 
-  const icon =
-    type === "LINK" ? (
-      <Link className="h-5 w-5 text-[#5665F8]" />
-    ) : type === "DESIGN" ? (
-      <FileImage className="h-5 w-5 text-[#8B5CF6]" />
-    ) : (
-      <FileText className="h-5 w-5 text-[#6B7280]" />
-    );
-
   return (
     <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#E5E7EB] bg-[#F6F7FB]">
-      {icon}
+      <FileImage className="h-5 w-5 text-[#8B5CF6]" />
     </div>
   );
 }
@@ -144,6 +135,7 @@ export default function ApprovalsDataTable({
   onPageChange,
 }: ApprovalsDataTableProps) {
   const [rowSelection, setRowSelection] = useState({});
+  const router = useRouter();
 
   const columns: ColumnDef<ApprovalListItem>[] = useMemo(() => {
     const base: ColumnDef<ApprovalListItem>[] = [
@@ -225,7 +217,7 @@ export default function ApprovalsDataTable({
               <div>
                 <p className="text-sm text-[#374151]">{user.name}</p>
                 <p className="text-[11px] text-[#6B7280]">
-                  {row.original.task.project ? "Manager" : "Owner"}
+                  {user.email}
                 </p>
               </div>
             </div>
@@ -264,7 +256,9 @@ export default function ApprovalsDataTable({
               <Avatar initials={getInitials(user.name)} size="sm" />
               <div>
                 <p className="text-sm text-[#374151]">{user.name}</p>
-                <p className="text-[11px] text-[#6B7280]">UI Design Task</p>
+                <p className="text-[11px] text-[#6B7280]">
+                  {row.original.task.description || row.original.task.title}
+                </p>
               </div>
             </div>
           );
@@ -328,6 +322,11 @@ export default function ApprovalsDataTable({
         cell: ({ row }) => (
           <button
             type="button"
+            onClick={() =>
+              router.push(
+                `/approvals/${row.original.taskId}/${row.original.deliverableId}`,
+              )
+            }
             className="inline-flex h-7 items-center gap-1 rounded-md bg-[#5665F8] px-3 text-[11px] font-medium text-white hover:bg-[#4754e6] transition-colors"
           >
             Review
@@ -372,7 +371,7 @@ export default function ApprovalsDataTable({
   if (items.length === 0) {
     return (
       <div className="rounded-xl border border-[#E5E7EB] bg-white p-12 text-center">
-        <FileText className="mx-auto mb-3 h-10 w-10 text-[#D9DBEA]" />
+        <FileImage className="mx-auto mb-3 h-10 w-10 text-[#D9DBEA]" />
         <p className="text-sm font-medium text-[#374151]">No approvals found</p>
         <p className="mt-1 text-xs text-[#6B7280]">
           There are no approval items matching your current filters.

@@ -1,22 +1,29 @@
 "use client";
 
 import {
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
   Loader2,
   Plus,
-  Trash2,
   Upload,
   X,
+  XCircle,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import Card from "@/components/ui/Card";
 import {
-  useDeleteAttachment,
-  useUploadAttachment,
-} from "@/hooks/use-task-review";
-import type { TaskAttachmentItem, TaskReviewPermissions } from "@/types/task";
+  useCreateDesignDeliverable,
+  useDesignDeliverables,
+  useUploadDesignVersion,
+} from "@/hooks/use-deliverables";
+import type {
+  DeliverableApprovalState,
+  DeliverableListItem,
+} from "@/types/deliverable";
+import type { TaskReviewPermissions } from "@/types/task";
 
 function getErrorMessage(err: unknown): string {
   const e = err as { message?: string; errors?: string[] } | null;
@@ -25,7 +32,8 @@ function getErrorMessage(err: unknown): string {
   );
 }
 
-function formatDate(d: string): string {
+function formatDate(d: string | null | undefined): string {
+  if (!d) return "—";
   return new Date(d).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
@@ -33,24 +41,66 @@ function formatDate(d: string): string {
   });
 }
 
+const STATUS_CONFIG: Record<
+  DeliverableApprovalState,
+  { label: string; color: string; bg: string }
+> = {
+  DRAFT: { label: "Draft", color: "#6B7280", bg: "#6B72801A" },
+  PENDING_APPROVAL: { label: "Pending Review", color: "#F59E0B", bg: "#F59E0B1A" },
+  CHANGES_REQUESTED: { label: "Changes Requested", color: "#F97316", bg: "#F973161A" },
+  APPROVED: { label: "Approved", color: "#22C55E", bg: "#22C55E1A" },
+  REJECTED: { label: "Rejected", color: "#EF4444", bg: "#EF44441A" },
+};
+
+function StatusChip({ status }: { status: DeliverableApprovalState | null }) {
+  if (!status) return null;
+  const c = STATUS_CONFIG[status];
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
+      style={{ backgroundColor: c.bg, color: c.color }}
+    >
+      {status === "APPROVED" && <CheckCircle2 className="h-2.5 w-2.5" />}
+      {status === "REJECTED" && <XCircle className="h-2.5 w-2.5" />}
+      {c.label}
+    </span>
+  );
+}
+
+function canUploadVersion(status: DeliverableApprovalState | null): boolean {
+  return (
+    status === null ||
+    status === "DRAFT" ||
+    status === "CHANGES_REQUESTED" ||
+    status === "REJECTED"
+  );
+}
+
+type ModalTarget =
+  | { mode: "create" }
+  | { mode: "version"; deliverable: DeliverableListItem };
+
 export default function DesignPreviewCard({
-  attachments,
   taskId,
   permissions,
 }: {
-  attachments: TaskAttachmentItem[];
   taskId: string;
   permissions: TaskReviewPermissions;
 }) {
-  const uploadMutation = useUploadAttachment(taskId);
-  const deleteMutation = useDeleteAttachment(taskId);
-  const [modalOpen, setModalOpen] = useState(false);
+  const router = useRouter();
+  const { data: deliverables, isLoading, error } = useDesignDeliverables(taskId);
+  const createMutation = useCreateDesignDeliverable(taskId);
+  const uploadMutation = useUploadDesignVersion(taskId);
+
+  const [modalTarget, setModalTarget] = useState<ModalTarget | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-  const previewable = attachments.filter(
-    (a) => a.url && a.mimeType?.startsWith("image/"),
+  const items = deliverables || [];
+
+  const previewable = items.filter(
+    (d) => d.latestVersion?.url && d.latestVersion.mimeType?.startsWith("image/"),
   );
 
   const stepLightbox = useCallback(
@@ -75,37 +125,53 @@ export default function DesignPreviewCard({
     return () => document.removeEventListener("keydown", onKey);
   }, [lightboxIndex, stepLightbox]);
 
-  function openModal() {
+  function openModal(target: ModalTarget) {
     setSelectedFile(null);
-    setError(null);
-    setModalOpen(true);
+    setModalError(null);
+    setModalTarget(target);
   }
 
   function closeModal() {
-    if (uploadMutation.isPending) return;
-    setModalOpen(false);
-    setError(null);
+    if (createMutation.isPending || uploadMutation.isPending) return;
+    setModalTarget(null);
+    setModalError(null);
   }
 
   function upload() {
     if (!selectedFile) {
-      setError("Please choose an image to upload.");
+      setModalError("Please choose an image to upload.");
       return;
     }
-    setError(null);
-    uploadMutation.mutate(
-      { file: selectedFile, attachmentType: "DESIGN" },
-      {
-        onSuccess: () => {
-          setModalOpen(false);
-          setSelectedFile(null);
+    setModalError(null);
+    if (modalTarget?.mode === "version") {
+      uploadMutation.mutate(
+        { deliverableId: modalTarget.deliverable.id, file: selectedFile },
+        {
+          onSuccess: () => {
+            setModalTarget(null);
+            setSelectedFile(null);
+          },
+          onError: (err) => setModalError(getErrorMessage(err)),
         },
-        onError: (err) => setError(getErrorMessage(err)),
+      );
+      return;
+    }
+    createMutation.mutate(selectedFile, {
+      onSuccess: () => {
+        setModalTarget(null);
+        setSelectedFile(null);
       },
-    );
+      onError: (err) => setModalError(getErrorMessage(err)),
+    });
   }
 
-  const active = lightboxIndex !== null ? previewable[lightboxIndex] : null;
+  const mutationPending =
+    createMutation.isPending || uploadMutation.isPending;
+
+  const active =
+    lightboxIndex !== null ? previewable[lightboxIndex] : null;
+  const modalTitle =
+    modalTarget?.mode === "version" ? "Upload New Version" : "Add Design";
 
   return (
     <>
@@ -117,7 +183,7 @@ export default function DesignPreviewCard({
           {permissions.canUpload && (
             <button
               type="button"
-              onClick={openModal}
+              onClick={() => openModal({ mode: "create" })}
               className="flex items-center gap-1 rounded-lg bg-[#5665F8] px-3 py-1.5 text-[11px] font-medium text-white hover:bg-[#4754e6] transition-colors"
             >
               <Plus className="h-3 w-3" />
@@ -127,74 +193,87 @@ export default function DesignPreviewCard({
         </div>
         {error && (
           <div className="mb-3 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] font-medium text-[#DC2626]">
-            {error}
+            {getErrorMessage(error)}
           </div>
         )}
-        {attachments.length === 0 ? (
+        {isLoading ? (
+          <div className="flex items-center justify-center py-10">
+            <Loader2 className="h-5 w-5 animate-spin text-[#5665F8]" />
+          </div>
+        ) : items.length === 0 ? (
           <p className="text-xs text-[#9CA3AF]">No design previews yet.</p>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {attachments.map((att) => {
+            {items.map((d) => {
+              const version = d.latestVersion;
+              const isPreviewable =
+                !!version?.url && version.mimeType?.startsWith("image/");
               return (
                 <div
-                  key={att.id}
-                  className="group relative overflow-hidden rounded-lg border border-[#E5E7EB]"
+                  key={d.id}
+                  className="group flex flex-col overflow-hidden rounded-lg border border-[#E5E7EB]"
                 >
-                  {att.url && att.mimeType?.startsWith("image/") ? (
+                  {isPreviewable ? (
                     <button
                       type="button"
                       onClick={() =>
                         setLightboxIndex(
-                          previewable.findIndex((p) => p.id === att.id),
+                          previewable.findIndex((p) => p.id === d.id),
                         )
                       }
                       className="block aspect-video w-full bg-[#F6F7FB]"
                     >
                       {/* biome-ignore lint/performance/noImgElement: images are served from the backend as ambient URLs, not Next-managed assets */}
                       <img
-                        src={att.url}
-                        alt={att.originalName}
+                        src={version!.url!}
+                        alt={d.name}
                         className="h-full w-full object-cover"
                       />
                     </button>
                   ) : (
                     <div className="aspect-video flex items-center justify-center bg-[#F6F7FB]">
                       <span className="text-xs text-[#9CA3AF]">
-                        {att.originalName}
+                        {version?.originalName || d.name}
                       </span>
                     </div>
                   )}
-                  <div className="flex items-center justify-between px-3 py-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[11px] font-medium text-[#374151]">
-                        {att.originalName}
-                      </p>
-                      <p className="text-[10px] text-[#9CA3AF]">
-                        {formatDate(att.createdAt)}
-                      </p>
+                  <div className="flex flex-1 flex-col px-3 py-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[11px] font-medium text-[#374151]">
+                          {d.name}
+                        </p>
+                        <p className="text-[10px] text-[#9CA3AF]">
+                          {version
+                            ? `v${version.versionNumber} • ${formatDate(version.createdAt)}`
+                            : "No version yet"}
+                        </p>
+                      </div>
+                      <StatusChip status={version?.approvalStatus || d.approvalStatus} />
                     </div>
-                    {att.url && (
-                      <a
-                        href={att.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title="Open"
-                        className="flex h-7 w-7 items-center justify-center rounded-md text-[#5F6799] hover:bg-gray-100 transition-colors"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
-                    )}
-                    {permissions.canUpload && (
-                      <button
-                        type="button"
-                        onClick={() => deleteMutation.mutate(att.id)}
-                        disabled={deleteMutation.isPending}
-                        title="Delete design"
-                        className="flex h-7 w-7 items-center justify-center rounded-md text-[#EF4444] hover:bg-red-50 disabled:opacity-50 transition-colors"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
+                    <div className="mt-2 flex items-center gap-1.5">
+                      {d.requiresApproval && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            router.push(`/approvals/${taskId}/${d.id}`)
+                          }
+                          className="inline-flex h-7 flex-1 items-center justify-center gap-1 rounded-md bg-[#5665F8] px-2 text-[11px] font-medium text-white hover:bg-[#4754e6] transition-colors"
+                        >
+                          Review
+                        </button>
+                      )}
+                      {permissions.canUpload && canUploadVersion(version?.approvalStatus || d.approvalStatus) && (
+                        <button
+                          type="button"
+                          onClick={() => openModal({ mode: "version", deliverable: d })}
+                          className="inline-flex h-7 items-center justify-center gap-1 rounded-md border border-[#D8DCE8] bg-white px-2 text-[11px] font-medium text-[#5F6799] hover:bg-gray-50 transition-colors"
+                        >
+                          <Upload className="h-3 w-3" />
+                          New Version
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               );
@@ -203,7 +282,7 @@ export default function DesignPreviewCard({
         )}
       </Card>
 
-      {modalOpen && (
+      {modalTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <button
             type="button"
@@ -217,11 +296,11 @@ export default function DesignPreviewCard({
             className="relative flex w-[480px] flex-col rounded-2xl bg-white shadow-2xl animate-in fade-in zoom-in-95 duration-150"
           >
             <div className="flex items-center justify-between px-6 pt-6">
-              <h3 className="text-lg font-bold text-[#111827]">Add Design</h3>
+              <h3 className="text-lg font-bold text-[#111827]">{modalTitle}</h3>
               <button
                 type="button"
                 onClick={closeModal}
-                disabled={uploadMutation.isPending}
+                disabled={mutationPending}
                 className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#6B7280] transition-colors hover:bg-gray-50 disabled:opacity-50"
               >
                 <X className="h-4 w-4" />
@@ -241,9 +320,9 @@ export default function DesignPreviewCard({
                   onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
                 />
               </label>
-              {error && (
+              {modalError && (
                 <div className="mt-3 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-[13px] font-medium text-[#DC2626]">
-                  {error}
+                  {modalError}
                 </div>
               )}
             </div>
@@ -251,7 +330,7 @@ export default function DesignPreviewCard({
               <button
                 type="button"
                 onClick={closeModal}
-                disabled={uploadMutation.isPending}
+                disabled={mutationPending}
                 className="inline-flex h-10 items-center rounded-[10px] border border-[#D8DCE8] bg-white px-[18px] text-[14px] font-medium text-[#5F6799] transition-colors hover:bg-gray-50 disabled:opacity-50"
               >
                 Cancel
@@ -259,13 +338,13 @@ export default function DesignPreviewCard({
               <button
                 type="button"
                 onClick={upload}
-                disabled={uploadMutation.isPending || !selectedFile}
+                disabled={mutationPending || !selectedFile}
                 className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#5665F8] px-[18px] text-[14px] font-medium text-white transition-colors hover:bg-[#4754e6] disabled:opacity-50"
               >
-                {uploadMutation.isPending && (
+                {mutationPending && (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 )}
-                {uploadMutation.isPending ? "Uploading..." : "Upload"}
+                {mutationPending ? "Uploading..." : "Upload"}
               </button>
             </div>
           </div>
@@ -307,16 +386,28 @@ export default function DesignPreviewCard({
             <ChevronRight className="h-6 w-6" />
           </button>
           <figure className="relative z-[5] max-h-[85vh] max-w-[90vw]">
-            {active.url && (
+            {active.latestVersion?.url && (
               // biome-ignore lint/performance/noImgElement: lightbox renders ambient backend images
               <img
-                src={active.url}
-                alt={active.originalName}
+                src={active.latestVersion.url}
+                alt={active.name}
                 className="max-h-[85vh] max-w-[90vw] rounded-lg object-contain"
               />
             )}
-            <figcaption className="mt-2 text-center text-[13px] text-white">
-              {active.originalName} ({lightboxIndex + 1}/{previewable.length})
+            <figcaption className="mt-2 flex items-center justify-center gap-2 text-center text-[13px] text-white">
+              <span>
+                {active.name} ({lightboxIndex + 1}/{previewable.length})
+              </span>
+              {active.latestVersion?.url && (
+                <a
+                  href={active.latestVersion.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-white/60 hover:text-white transition-colors"
+                >
+                  <ExternalLink className="h-4 w-4" />
+                </a>
+              )}
             </figcaption>
           </figure>
         </div>

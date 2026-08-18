@@ -34,7 +34,6 @@ export default function TaskReviewPage() {
   if (!task) return <TaskReviewError error={{ status: 404 }} />;
 
   const attachments: TaskAttachmentItem[] = task.attachments || [];
-  const designs = attachments.filter((a) => a.attachmentType === "DESIGN");
   const links = attachments.filter((a) => a.attachmentType === "LINK");
   const files = attachments.filter((a) => a.attachmentType === "FILE");
 
@@ -56,7 +55,6 @@ export default function TaskReviewPage() {
           />
           <ActivityTimelineCard logs={task.activityTimeline || []} />
           <DesignPreviewCard
-            attachments={designs}
             taskId={taskId}
             permissions={task.permissions}
           />

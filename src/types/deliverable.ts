@@ -39,6 +39,24 @@ export interface DeliverableVersion {
   updatedAt: string;
 }
 
+export interface DeliverableAnnotation {
+  id: string;
+  versionId: string;
+  userId: number;
+  user: DeliverableUser | null;
+  x: number;
+  y: number;
+  comment: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateDeliverableAnnotationPayload {
+  x: number;
+  y: number;
+  comment: string;
+}
+
 export interface DeliverableListItem {
   id: string;
   taskId: string;
