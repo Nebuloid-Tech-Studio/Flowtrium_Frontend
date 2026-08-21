@@ -7,13 +7,13 @@ export default function TasksLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen bg-[#F6F7FB]">
-      <Sidebar activePage="Task" />
-      <main className="flex-1 overflow-auto">
-        <div className="mx-auto w-full max-w-[1750px] p-5">
-          <TasksProviders>{children}</TasksProviders>
-        </div>
-      </main>
-    </div>
+    <TasksProviders>
+      <div className="flex h-screen overflow-hidden bg-[#F6F7FB]">
+        <Sidebar activePage="Task" />
+        <main className="flex-1 overflow-auto">
+          <div className="mx-auto w-full max-w-[1750px] p-5">{children}</div>
+        </main>
+      </div>
+    </TasksProviders>
   );
 }

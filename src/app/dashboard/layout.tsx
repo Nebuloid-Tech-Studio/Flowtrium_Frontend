@@ -1,4 +1,5 @@
 import Sidebar from "@/components/dashboard/Sidebar";
+import DashboardProviders from "./DashboardProviders";
 
 export default function DashboardLayout({
   children,
@@ -6,11 +7,13 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen bg-[#F6F7FB]">
-      <Sidebar />
-      <main className="flex-1 overflow-auto">
-        <div className="mx-auto w-full max-w-[1750px] p-5">{children}</div>
-      </main>
-    </div>
+    <DashboardProviders>
+      <div className="flex h-screen overflow-hidden bg-[#F6F7FB]">
+        <Sidebar />
+        <main className="flex-1 overflow-auto">
+          <div className="mx-auto w-full max-w-[1750px] p-5">{children}</div>
+        </main>
+      </div>
+    </DashboardProviders>
   );
 }

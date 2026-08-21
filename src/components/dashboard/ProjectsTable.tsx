@@ -4,72 +4,81 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye,
-  Pencil,
   Search,
-  Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
 import Badge from "@/components/ui/Badge";
 import Card from "@/components/ui/Card";
 import Progress from "@/components/ui/Progress";
-import { projects } from "@/data/dashboard";
+import type {
+  DashboardProject,
+  DashboardProjectStatus,
+} from "@/types/dashboard";
 
-const statusBadge: Record<string, "success" | "warning" | "danger" | "info"> = {
-  "on-track": "success",
-  "at-risk": "warning",
-  delayed: "danger",
-  "on-hold": "info",
+type BadgeVariant = "success" | "warning" | "danger" | "info";
+
+const statusBadge: Record<DashboardProjectStatus, BadgeVariant> = {
+  ACTIVE: "success",
+  ON_HOLD: "info",
+  DELAYED: "danger",
+  COMPLETED: "success",
 };
 
-const statusLabel: Record<string, string> = {
-  "on-track": "On Track",
-  "at-risk": "At Risk",
-  delayed: "Delayed",
-  "on-hold": "On Hold",
+const statusLabel: Record<DashboardProjectStatus, string> = {
+  ACTIVE: "On Track",
+  ON_HOLD: "On Hold",
+  DELAYED: "Delayed",
+  COMPLETED: "Completed",
 };
+
+const filters = [
+  { label: "All", status: "ALL" },
+  { label: "Active", status: "ACTIVE" },
+  { label: "On Hold", status: "ON_HOLD" },
+  { label: "Delayed", status: "DELAYED" },
+  { label: "Completed", status: "COMPLETED" },
+] as const;
 
 const priorityBadge: Record<string, "high" | "medium" | "low"> = {
-  high: "high",
-  medium: "medium",
-  low: "low",
+  HIGH: "high",
+  URGENT: "high",
+  MEDIUM: "medium",
+  LOW: "low",
 };
 
-const filters = ["All", "Active", "On Hold", "Delayed", "Completed"];
+const priorityLabel: Record<string, string> = {
+  HIGH: "High",
+  URGENT: "Urgent",
+  MEDIUM: "Medium",
+  LOW: "Low",
+};
 
-export default function ProjectsTable() {
-  const [activeFilter, setActiveFilter] = useState("All");
+export default function ProjectsTable({
+  projects,
+}: {
+  projects: DashboardProject[];
+}) {
+  const router = useRouter();
+  const [activeFilter, setActiveFilter] = useState("ALL");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<number[]>([]);
   const perPage = 5;
 
-  const filtered = projects.filter((p) => {
-    const matchFilter =
-      activeFilter === "All" ||
-      (activeFilter === "Active" && p.status === "on-track") ||
-      (activeFilter === "On Hold" && p.status === "on-hold") ||
-      (activeFilter === "Delayed" && p.status === "delayed") ||
-      (activeFilter === "Completed" && p.status === "at-risk");
-    const matchSearch = p.name.toLowerCase().includes(search.toLowerCase());
-    return matchFilter && matchSearch;
-  });
+  const filtered = useMemo(() => {
+    return projects.filter((p) => {
+      const matchFilter =
+        activeFilter === "ALL" || p.status === activeFilter;
+      const matchSearch = p.name
+        .toLowerCase()
+        .includes(search.toLowerCase());
+      return matchFilter && matchSearch;
+    });
+  }, [projects, activeFilter, search]);
 
-  const totalPages = Math.ceil(filtered.length / perPage);
-  const paginated = filtered.slice((page - 1) * perPage, page * perPage);
-
-  const toggleAll = () => {
-    if (selected.length === paginated.length) {
-      setSelected([]);
-    } else {
-      setSelected(paginated.map((p) => p.id));
-    }
-  };
-
-  const toggleOne = (id: number) => {
-    setSelected((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
-  };
+  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+  const safePage = Math.min(page, totalPages);
+  const paginated = filtered.slice((safePage - 1) * perPage, safePage * perPage);
 
   return (
     <Card className="p-0" style={{ minHeight: "520px" }}>
@@ -81,18 +90,18 @@ export default function ProjectsTable() {
           {filters.map((f) => (
             <button
               type="button"
-              key={f}
+              key={f.status}
               onClick={() => {
-                setActiveFilter(f);
+                setActiveFilter(f.status);
                 setPage(1);
               }}
               className={`rounded-md px-2.5 py-1 text-[10px] font-medium transition-colors ${
-                activeFilter === f
+                activeFilter === f.status
                   ? "bg-[#030526] text-white"
                   : "text-[#5F6799] hover:bg-gray-100"
               }`}
             >
-              {f}
+              {f.label}
             </button>
           ))}
         </div>
@@ -118,17 +127,7 @@ export default function ProjectsTable() {
         <table className="w-full">
           <thead>
             <tr className="bg-[#F5F7FF] text-left text-[10px] font-semibold text-[#5F6799]">
-              <th className="px-4 py-2.5">
-                <input
-                  type="checkbox"
-                  checked={
-                    paginated.length > 0 && selected.length === paginated.length
-                  }
-                  onChange={toggleAll}
-                  className="h-3.5 w-3.5 rounded border-[#D9DBEA]"
-                />
-              </th>
-              <th className="px-3 py-2.5">Project Name</th>
+              <th className="px-4 py-2.5">Project Name</th>
               <th className="px-3 py-2.5">Manager</th>
               <th className="px-3 py-2.5">Team</th>
               <th className="px-3 py-2.5">Status</th>
@@ -140,27 +139,29 @@ export default function ProjectsTable() {
             </tr>
           </thead>
           <tbody>
+            {paginated.length === 0 && (
+              <tr className="border-b border-[#D9DBEA]/50 h-[44px]">
+                <td
+                  colSpan={9}
+                  className="px-4 py-6 text-center text-[11px] text-[#5F6799]"
+                >
+                  No projects found.
+                </td>
+              </tr>
+            )}
             {paginated.map((project) => (
               <tr
                 key={project.id}
                 className="border-b border-[#D9DBEA]/50 last:border-0 h-[44px]"
               >
-                <td className="px-4 py-0">
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(project.id)}
-                    onChange={() => toggleOne(project.id)}
-                    className="h-3.5 w-3.5 rounded border-[#D9DBEA]"
-                  />
-                </td>
-                <td className="px-3 py-0 text-[11px] font-medium text-[#080D69]">
+                <td className="px-4 py-0 text-[11px] font-medium text-[#080D69]">
                   {project.name}
                 </td>
                 <td className="px-3 py-0 text-[11px] text-[#5F6799]">
-                  {project.manager}
+                  {project.manager?.name || "—"}
                 </td>
                 <td className="px-3 py-0 text-[11px] text-[#5F6799]">
-                  {project.team}
+                  {project.department?.name || "—"}
                 </td>
                 <td className="px-3 py-0">
                   <Badge variant={statusBadge[project.status]}>
@@ -176,38 +177,25 @@ export default function ProjectsTable() {
                   </div>
                 </td>
                 <td className="px-3 py-0 text-[11px] text-[#5F6799]">
-                  {project.deadline}
+                  {project.deadline || "TBD"}
                 </td>
                 <td className="px-3 py-0">
-                  <Badge variant={priorityBadge[project.priority]}>
-                    {project.priority.charAt(0).toUpperCase() +
-                      project.priority.slice(1)}
+                  <Badge variant={priorityBadge[project.priority] || "medium"}>
+                    {priorityLabel[project.priority] || project.priority}
                   </Badge>
                 </td>
                 <td className="px-3 py-0 text-[11px] text-[#5F6799]">
                   {project.files}
                 </td>
                 <td className="px-3 py-0">
-                  <div className="flex gap-0.5">
-                    <button
-                      type="button"
-                      className="flex h-7 w-7 items-center justify-center rounded-md text-[#5F6799] hover:bg-gray-100 transition-colors"
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      className="flex h-7 w-7 items-center justify-center rounded-md text-[#5F6799] hover:bg-gray-100 transition-colors"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      className="flex h-7 w-7 items-center justify-center rounded-md text-[#5F6799] hover:bg-gray-100 transition-colors"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => router.push("/projects")}
+                    className="flex h-7 w-7 items-center justify-center rounded-md text-[#5F6799] hover:bg-gray-100 transition-colors"
+                    aria-label={`View ${project.name}`}
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                  </button>
                 </td>
               </tr>
             ))}
@@ -217,14 +205,14 @@ export default function ProjectsTable() {
 
       <div className="flex items-center justify-between border-t border-[#D9DBEA] px-4 py-2.5">
         <p className="text-[10px] text-[#5F6799]">
-          Showing {(page - 1) * perPage + 1} to{" "}
-          {Math.min(page * perPage, filtered.length)} of {filtered.length}
+          Showing {(safePage - 1) * perPage + 1} to{" "}
+          {Math.min(safePage * perPage, filtered.length)} of {filtered.length}
         </p>
         <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => setPage(Math.max(1, page - 1))}
-            disabled={page <= 1}
+            onClick={() => setPage(Math.max(1, safePage - 1))}
+            disabled={safePage <= 1}
             className="flex h-7 w-7 items-center justify-center rounded-md text-[#5F6799] hover:bg-gray-100 disabled:opacity-40 transition-colors"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
@@ -235,7 +223,7 @@ export default function ProjectsTable() {
               key={p}
               onClick={() => setPage(p)}
               className={`flex h-7 w-7 items-center justify-center rounded-md text-[10px] font-medium transition-colors ${
-                p === page
+                p === safePage
                   ? "bg-[#030526] text-white"
                   : "text-[#5F6799] hover:bg-gray-100"
               }`}
@@ -245,8 +233,8 @@ export default function ProjectsTable() {
           ))}
           <button
             type="button"
-            onClick={() => setPage(Math.min(totalPages, page + 1))}
-            disabled={page >= totalPages}
+            onClick={() => setPage(Math.min(totalPages, safePage + 1))}
+            disabled={safePage >= totalPages}
             className="flex h-7 w-7 items-center justify-center rounded-md text-[#5F6799] hover:bg-gray-100 disabled:opacity-40 transition-colors"
           >
             <ChevronRight className="h-3.5 w-3.5" />

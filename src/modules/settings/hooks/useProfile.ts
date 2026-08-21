@@ -17,6 +17,7 @@ export function useProfile() {
       updateProfile(data),
     onSuccess: (updatedProfile: UserProfile) => {
       queryClient.setQueryData(["profile"], updatedProfile);
+      queryClient.invalidateQueries({ queryKey: ["currentUser"] });
     },
   });
 

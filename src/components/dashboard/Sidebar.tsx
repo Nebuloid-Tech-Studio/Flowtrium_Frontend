@@ -24,6 +24,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
+import { useCurrentUser } from "@/hooks/use-current-user";
 import { cn } from "@/lib/utils";
 
 type SubNavItem = {
@@ -76,6 +77,7 @@ export default function Sidebar({
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
   const [openAccordions, setOpenAccordions] = useState<Set<string>>(new Set());
+  const { user, isLoading, initials, roleLabel } = useCurrentUser();
 
   useEffect(() => {
     if (pathname.startsWith("/user-management")) {
@@ -183,13 +185,33 @@ export default function Sidebar({
             collapsed && "justify-center",
           )}
         >
-          <Avatar initials="AK" size="sm" />
+          {isLoading ? (
+            <div className="h-7 w-7 animate-pulse rounded-full bg-white/10" />
+          ) : (
+            <Avatar
+              initials={initials}
+              src={user?.avatar}
+              alt={user?.name}
+              size="sm"
+            />
+          )}
           {!collapsed && (
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-medium leading-tight text-white">
-                Akshay Kharbanda
-              </p>
-              <p className="text-[10px] leading-tight text-gray-400">Admin</p>
+              {isLoading ? (
+                <>
+                  <div className="mb-1 h-3 w-24 animate-pulse rounded bg-white/10" />
+                  <div className="h-2.5 w-14 animate-pulse rounded bg-white/10" />
+                </>
+              ) : (
+                <>
+                  <p className="text-[13px] font-medium leading-tight text-white truncate">
+                    {user?.name || "Unknown User"}
+                  </p>
+                  <p className="text-[10px] leading-tight text-gray-400">
+                    {roleLabel || "User"}
+                  </p>
+                </>
+              )}
             </div>
           )}
         </div>

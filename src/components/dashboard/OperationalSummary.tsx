@@ -1,7 +1,65 @@
-import { TrendingUp } from "lucide-react";
 import Card from "@/components/ui/Card";
+import type {
+  DashboardHealth,
+  DashboardOperationalSummary,
+} from "@/types/dashboard";
 
-export default function OperationalSummary() {
+function pluralize(count: number, word: string): string {
+  return count === 1 ? word : `${word}s`;
+}
+
+export default function OperationalSummary({
+  operational,
+  health,
+}: {
+  operational: DashboardOperationalSummary;
+  health: DashboardHealth;
+}) {
+  const items: string[] = [];
+  if (operational.tasksDueToday > 0)
+    items.push(
+      `${operational.tasksDueToday} ${pluralize(operational.tasksDueToday, "task")} due today`,
+    );
+  if (operational.tasksOverdue > 0)
+    items.push(
+      `${operational.tasksOverdue} ${pluralize(operational.tasksOverdue, "task")} overdue`,
+    );
+  if (operational.projectsDueToday > 0)
+    items.push(
+      `${operational.projectsDueToday} ${pluralize(operational.projectsDueToday, "project delivery")} scheduled today`,
+    );
+  if (operational.tasksInReview > 0)
+    items.push(
+      `${operational.tasksInReview} ${pluralize(operational.tasksInReview, "task")} under review`,
+    );
+  if (operational.deliverablesAwaitingApproval > 0)
+    items.push(
+      `${operational.deliverablesAwaitingApproval} ${pluralize(operational.deliverablesAwaitingApproval, "deliverable")} awaiting approval`,
+    );
+  if (items.length === 0) items.push("No pending deliverables today");
+
+  const metrics = [
+    {
+      label: "Productivity",
+      value:
+        health.productivity && health.productivity.total > 0
+          ? `${health.productivity.percentage}%`
+          : "—",
+      color: "#22C55E",
+    },
+    {
+      label: "Project Health",
+      value: health.projectHealth !== null ? `${health.projectHealth}%` : "—",
+      color: "#3B82F6",
+    },
+    {
+      label: "On Time Delivery",
+      value:
+        health.onTimeDelivery !== null ? `${health.onTimeDelivery}%` : "—",
+      color: "#8B5CF6",
+    },
+  ];
+
   return (
     <Card className="mb-4 flex h-[92px] items-center justify-between px-5">
       <div>
@@ -9,12 +67,7 @@ export default function OperationalSummary() {
           Today&apos;s Operational Summary
         </h3>
         <ul className="mt-2 space-y-1">
-          {[
-            "4 active milestones due today",
-            "2 project deliveries scheduled",
-            "3 pending code reviews",
-            "1 stakeholder meeting at 3 PM",
-          ].map((item) => (
+          {items.map((item) => (
             <li
               key={item}
               className="flex items-center gap-2 text-[11px] text-[#5F6799]"
@@ -27,9 +80,14 @@ export default function OperationalSummary() {
       </div>
 
       <div className="flex gap-3">
-        <MetricBox label="Productivity" value="↑12%" color="#22C55E" />
-        <MetricBox label="Project Health" value="85%" color="#3B82F6" />
-        <MetricBox label="On Time Delivery" value="92%" color="#8B5CF6" />
+        {metrics.map((metric) => (
+          <MetricBox
+            key={metric.label}
+            label={metric.label}
+            value={metric.value}
+            color={metric.color}
+          />
+        ))}
       </div>
     </Card>
   );
@@ -51,12 +109,9 @@ function MetricBox({
     >
       <div className="text-center">
         <p className="text-[10px] text-[#5F6799]">{label}</p>
-        <div className="mt-0.5 flex items-center justify-center gap-0.5">
-          <span className="text-[15px] font-bold" style={{ color }}>
-            {value}
-          </span>
-          <TrendingUp className="h-3 w-3" style={{ color }} />
-        </div>
+        <span className="mt-0.5 block text-[15px] font-bold" style={{ color }}>
+          {value}
+        </span>
       </div>
     </div>
   );

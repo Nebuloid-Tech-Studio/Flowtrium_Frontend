@@ -2,6 +2,8 @@ import { cn } from "@/lib/utils";
 
 interface AvatarProps {
   initials: string;
+  src?: string | null;
+  alt?: string;
   className?: string;
   size?: "sm" | "md" | "lg";
 }
@@ -14,9 +16,25 @@ const sizeClasses = {
 
 export default function Avatar({
   initials,
+  src,
+  alt,
   className,
   size = "md",
 }: AvatarProps) {
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt={alt || initials}
+        className={cn(
+          "shrink-0 rounded-full object-cover",
+          sizeClasses[size],
+          className,
+        )}
+      />
+    );
+  }
+
   return (
     <div
       className={cn(

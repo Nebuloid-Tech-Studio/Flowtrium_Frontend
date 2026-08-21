@@ -1,4 +1,5 @@
 import { Bell, Moon, Plus } from "lucide-react";
+import Link from "next/link";
 import Button from "@/components/ui/Button";
 
 export default function DashboardHeader() {
@@ -16,10 +17,12 @@ export default function DashboardHeader() {
       >
         <Moon className="h-[18px] w-[18px]" />
       </button>
-      <Button className="gap-2">
-        <Plus className="h-4 w-4" />
-        New Project
-      </Button>
+      <Link href="/projects">
+        <Button className="gap-2">
+          <Plus className="h-4 w-4" />
+          New Project
+        </Button>
+      </Link>
     </header>
   );
 }
