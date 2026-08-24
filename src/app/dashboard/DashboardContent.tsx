@@ -11,8 +11,8 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { useDashboard } from "@/hooks/use-dashboard";
 
-export default function DashboardContent() {
-  const { data, loading, error, refetch } = useDashboard();
+export default function DashboardContent({ refreshKey }: { refreshKey?: number }) {
+  const { data, loading, error, refetch } = useDashboard(refreshKey);
 
   if (loading) {
     return (

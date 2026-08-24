@@ -126,7 +126,7 @@ export default function CommentsCard({
                     type="button"
                     onClick={() => saveEdit(c.id)}
                     disabled={updateMutation.isPending}
-                    className="text-[11px] font-medium text-[#5665F8] hover:underline disabled:opacity-50"
+                    className="text-[11px] font-medium text-[#030526] hover:underline disabled:opacity-50"
                   >
                     Save
                   </button>
@@ -189,7 +189,7 @@ export default function CommentsCard({
             type="button"
             onClick={handleSubmit}
             disabled={!newComment.trim() || addMutation.isPending}
-            className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#5665F8] text-white hover:bg-[#4754e6] disabled:opacity-50 transition-colors"
+            className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#030526] text-white hover:bg-[#0a0f3a] disabled:opacity-50 transition-colors"
           >
             {addMutation.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />

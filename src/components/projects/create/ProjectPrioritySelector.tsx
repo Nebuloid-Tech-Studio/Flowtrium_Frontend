@@ -5,9 +5,9 @@ import { cn } from "@/lib/utils";
 import type { ProjectCreateFormValues } from "./CreateProjectForm";
 
 const PRIORITIES = [
-  { value: "LOW", label: "Low", color: "#3B82F6" },
-  { value: "MEDIUM", label: "Medium", color: "#22C55E" },
-  { value: "HIGH", label: "High", color: "#EF4444" },
+  { value: "LOW", label: "Low", color: "#2563EB", bg: "#DBEAFE", border: "#93C5FD" },
+  { value: "MEDIUM", label: "Medium", color: "#16A34A", bg: "#DCFCE7", border: "#86EFAC" },
+  { value: "HIGH", label: "High", color: "#DC2626", bg: "#FEE2E2", border: "#FCA5A5" },
 ] as const;
 
 interface Props {
@@ -32,24 +32,26 @@ export default function ProjectPrioritySelector({ control, error }: Props) {
               type="button"
               onClick={() => field.onChange(p.value)}
               className={cn(
-                "flex h-[42px] items-center gap-2 px-6 text-[13px] font-medium transition-colors border-r border-[#E5E7EB] last:border-r-0",
+                "flex h-[42px] items-center gap-2 px-6 text-[13px] font-medium transition-all border-r border-[#E5E7EB] last:border-r-0",
                 selected
-                  ? "bg-white"
-                  : "bg-[#F9FAFB] text-[#6B7280] hover:bg-gray-100",
+                  ? "border-2"
+                  : "bg-white text-[#6B7280] hover:bg-gray-50",
               )}
+              style={
+                selected
+                  ? { backgroundColor: p.bg, borderColor: p.border, color: p.color }
+                  : undefined
+              }
             >
               <span
                 className="h-3 w-3 rounded-full"
                 style={{ backgroundColor: p.color }}
               />
-              <span className={selected ? "text-[#111827]" : ""}>
+              <span
+                style={selected ? { fontWeight: 700 } : undefined}
+              >
                 {p.label}
               </span>
-              {selected && (
-                <span className="ml-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#EEF2FF]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#6366F1]" />
-                </span>
-              )}
             </button>
           );
         })}

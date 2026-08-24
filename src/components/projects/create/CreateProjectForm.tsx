@@ -116,7 +116,7 @@ export default function CreateProjectForm({
 
   const isSaving = isCreating || isUpdating;
   const title = isEditMode ? "Projects / Edit Project" : "Projects / Create New Project";
-  const submitLabel = isEditMode ? "Save Changes" : "Next";
+  const submitLabel = isEditMode ? "Save Changes" : "Save";
   const submittingLabel = isEditMode ? "Saving..." : "Creating...";
 
   return (

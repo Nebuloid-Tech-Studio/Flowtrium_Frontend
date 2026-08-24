@@ -71,14 +71,6 @@ export default function DepartmentRow({
         index % 2 === 0 ? "bg-white" : "bg-[#EDF2FF]"
       }`}
     >
-      {/* Checkbox */}
-      <td className="px-4 py-0">
-        <input
-          type="checkbox"
-          className="h-[14px] w-[14px] rounded border-[#D9DBEA]"
-        />
-      </td>
-
       {/* Department */}
       <td className="px-4 py-0">
         <div className="flex items-center gap-3">

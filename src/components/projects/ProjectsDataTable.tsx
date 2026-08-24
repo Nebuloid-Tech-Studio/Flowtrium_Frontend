@@ -15,13 +15,13 @@ import {
   ChevronDown,
   Eye,
   FileText,
-  MoreHorizontal,
   Pencil,
   RefreshCw,
   Search,
   Trash2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import Avatar from "@/components/ui/Avatar";
 import Badge from "@/components/ui/Badge";
 import Progress from "@/components/ui/Progress";
 import type { Project } from "@/types/projects";
@@ -51,17 +51,6 @@ const priorityBadge: Record<string, "high" | "medium" | "low"> = {
 
 const filterPills = ["All", "Active", "On Hold", "Delayed", "Completed"];
 
-const avatarColors = [
-  "#3B82F6",
-  "#EF4444",
-  "#8B5CF6",
-  "#F59E0B",
-  "#22C55E",
-  "#EC4899",
-  "#14B8A6",
-  "#6366F1",
-];
-
 const placeholderThumbnailColors = [
   "#3B82F6",
   "#8B5CF6",
@@ -70,6 +59,48 @@ const placeholderThumbnailColors = [
   "#EF4444",
   "#EC4899",
 ];
+
+function formatDeadline(deadline: string | null): {
+  date: string;
+  countdown: string;
+  isOverdue: boolean;
+} | null {
+  if (!deadline) return null;
+
+  const parsed = new Date(deadline);
+  if (Number.isNaN(parsed.getTime())) return null;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const deadlineDate = new Date(parsed);
+  deadlineDate.setHours(0, 0, 0, 0);
+
+  const diffMs = deadlineDate.getTime() - today.getTime();
+  const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+
+  const formatted = parsed.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+
+  let countdown: string;
+  if (diffDays < 0) {
+    countdown = `${Math.abs(diffDays)} days overdue`;
+  } else if (diffDays === 0) {
+    countdown = "Due today";
+  } else if (diffDays === 1) {
+    countdown = "1 day left";
+  } else {
+    countdown = `${diffDays} days left`;
+  }
+
+  return {
+    date: formatted,
+    countdown,
+    isOverdue: diffDays < 0,
+  };
+}
 
 interface ProjectsDataTableProps {
   projects: Project[];
@@ -101,30 +132,9 @@ export default function ProjectsDataTable({
   onEdit,
 }: ProjectsDataTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
-  const [rowSelection, setRowSelection] = useState({});
 
   const columns: ColumnDef<Project>[] = useMemo(
     () => [
-      {
-        id: "select",
-        header: ({ table }) => (
-          <input
-            type="checkbox"
-            checked={table.getIsAllRowsSelected()}
-            onChange={table.getToggleAllRowsSelectedHandler()}
-            className="h-[14px] w-[14px] rounded border-[#D9DBEA]"
-          />
-        ),
-        cell: ({ row }) => (
-          <input
-            type="checkbox"
-            checked={row.getIsSelected()}
-            onChange={row.getToggleSelectedHandler()}
-            className="h-[14px] w-[14px] rounded border-[#D9DBEA]"
-          />
-        ),
-        size: 48,
-      },
       {
         accessorKey: "name",
         header: "Project Name",
@@ -160,53 +170,12 @@ export default function ProjectsDataTable({
           const manager = row.original.manager;
           return (
             <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#ADB3DF] text-[9px] font-semibold text-[#080D69]">
-                {manager.initials}
-              </div>
+              <Avatar initials={manager.initials} size="sm" />
               <span className="text-sm text-[#374151]">{manager.name}</span>
             </div>
           );
         },
         size: 160,
-      },
-      {
-        accessorKey: "team",
-        header: "Team",
-        cell: ({ row }) => {
-          const team = row.original.team;
-          const maxVisible = 4;
-          const visible = team.slice(0, maxVisible);
-          const extra = team.length - maxVisible;
-          return (
-            <div className="flex items-center">
-              <div className="flex">
-                {visible.map((member, i) => (
-                  <div
-                    key={i}
-                    className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-white text-[8px] font-semibold text-white"
-                    style={{
-                      backgroundColor:
-                        avatarColors[
-                          (member.initials.charCodeAt(0) + i) %
-                            avatarColors.length
-                        ],
-                      marginLeft: i === 0 ? 0 : -8,
-                      zIndex: visible.length - i,
-                    }}
-                  >
-                    {member.initials}
-                  </div>
-                ))}
-              </div>
-              {extra > 0 && (
-                <span className="ml-1.5 text-[11px] text-[#6B7280]">
-                  +{extra}
-                </span>
-              )}
-            </div>
-          );
-        },
-        size: 130,
       },
       {
         accessorKey: "status",
@@ -243,25 +212,30 @@ export default function ProjectsDataTable({
         header: "Deadline",
         cell: ({ row }) => {
           const deadline = row.original.deadline;
-          const daysRemaining = Math.ceil(
-            (new Date(deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24),
-          );
-          const isOverdue = daysRemaining < 0;
+          const info = formatDeadline(deadline);
+
+          if (!info) {
+            return (
+              <div className="flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5 shrink-0 text-[#6B7280]" />
+                <div>
+                  <p className="text-xs text-[#6B7280]">No deadline</p>
+                </div>
+              </div>
+            );
+          }
+
           return (
             <div className="flex items-center gap-1.5">
               <Calendar className="h-3.5 w-3.5 shrink-0 text-[#6B7280]" />
               <div>
-                <p className="text-xs text-[#374151]">{deadline}</p>
+                <p className="text-xs text-[#374151]">{info.date}</p>
                 <p
                   className={`text-[11px] ${
-                    isOverdue ? "text-[#EF4444]" : "text-[#6B7280]"
+                    info.isOverdue ? "text-[#EF4444]" : "text-[#6B7280]"
                   }`}
                 >
-                  {isOverdue
-                    ? `${Math.abs(daysRemaining)} days overdue`
-                    : daysRemaining === 0
-                      ? "Due today"
-                      : `${daysRemaining} days left`}
+                  {info.countdown}
                 </p>
               </div>
             </div>
@@ -326,17 +300,10 @@ export default function ProjectsDataTable({
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
-              <button
-                type="button"
-                className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#F9FAFB] transition-colors"
-                title="More"
-              >
-                <MoreHorizontal className="h-3.5 w-3.5" />
-              </button>
             </div>
           );
         },
-        size: 160,
+        size: 120,
       },
     ],
     [onDelete, onEdit],
@@ -347,14 +314,11 @@ export default function ProjectsDataTable({
     columns,
     state: {
       sorting,
-      rowSelection,
     },
     onSortingChange: setSorting,
-    onRowSelectionChange: setRowSelection,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    enableRowSelection: true,
   });
 
   function renderBody() {
@@ -368,7 +332,6 @@ export default function ProjectsDataTable({
                   key={i}
                   className="flex h-10 items-center gap-3 animate-pulse"
                 >
-                  <div className="h-[14px] w-[14px] rounded bg-gray-200" />
                   <div className="flex items-center gap-3 flex-1">
                     <div className="h-8 w-8 rounded-md bg-gray-200" />
                     <div className="h-3 w-32 rounded bg-gray-200" />

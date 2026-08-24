@@ -188,30 +188,9 @@ export default function TaskDataTable({
   onAddTask,
 }: TaskDataTableProps) {
   const [sorting] = useState([]);
-  const [rowSelection, setRowSelection] = useState({});
 
   const columns: ColumnDef<TaskListItem>[] = useMemo(
     () => [
-      {
-        id: "select",
-        header: ({ table }) => (
-          <input
-            type="checkbox"
-            checked={table.getIsAllRowsSelected()}
-            onChange={table.getToggleAllRowsSelectedHandler()}
-            className="h-[14px] w-[14px] rounded border-[#D9DBEA]"
-          />
-        ),
-        cell: ({ row }) => (
-          <input
-            type="checkbox"
-            checked={row.getIsSelected()}
-            onChange={row.getToggleSelectedHandler()}
-            className="h-[14px] w-[14px] rounded border-[#D9DBEA]"
-          />
-        ),
-        size: 48,
-      },
       {
         accessorKey: "title",
         header: "Task",
@@ -396,11 +375,8 @@ export default function TaskDataTable({
     columns,
     state: {
       sorting,
-      rowSelection,
     },
-    onRowSelectionChange: setRowSelection,
     getCoreRowModel: getCoreRowModel(),
-    enableRowSelection: true,
   });
 
   function renderBody() {
@@ -414,7 +390,6 @@ export default function TaskDataTable({
                   key={i}
                   className="flex h-12 items-center gap-3 animate-pulse"
                 >
-                  <div className="h-[14px] w-[14px] rounded bg-gray-200" />
                   <div className="h-3 w-32 rounded bg-gray-200" />
                   <div className="h-3 w-20 rounded bg-gray-200 ml-auto" />
                   <div className="h-3 w-16 rounded bg-gray-200 ml-auto" />

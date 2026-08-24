@@ -331,7 +331,7 @@ export default function ProjectStatusModal({
             type="button"
             onClick={handleSubmit}
             disabled={saving}
-            className="inline-flex h-[38px] items-center gap-2 rounded-lg bg-[#3B82F6] px-5 text-[13px] font-medium text-white hover:bg-[#2563EB] disabled:opacity-50 transition-colors"
+            className="inline-flex h-[38px] items-center gap-2 rounded-lg bg-[#030526] px-5 text-[13px] font-medium text-white hover:bg-[#0a0f3a] disabled:opacity-50 transition-colors"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
             Save Changes

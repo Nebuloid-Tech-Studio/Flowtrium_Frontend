@@ -86,7 +86,7 @@ export default function UsersDataTable({
     if (loading) {
       return (
         <tr>
-          <td colSpan={9} className="px-3 py-8">
+          <td colSpan={8} className="px-3 py-8">
             <div className="flex flex-col gap-3">
               {Array.from({ length: 5 }).map((_, i) => (
                 <div
@@ -129,7 +129,7 @@ export default function UsersDataTable({
     if (error && error !== "ACCESS_DENIED") {
       return (
         <tr>
-          <td colSpan={9} className="h-32 text-center text-sm text-[#6B7280]">
+          <td colSpan={8} className="h-32 text-center text-sm text-[#6B7280]">
             <div className="flex flex-col items-center justify-center gap-2">
               <AlertCircle className="h-8 w-8 text-[#EF4444]" />
               <p className="text-sm font-medium text-[#EF4444]">{error}</p>
@@ -151,7 +151,7 @@ export default function UsersDataTable({
     if (users.length === 0) {
       return (
         <tr>
-          <td colSpan={9} className="h-32 text-center text-sm text-[#6B7280]">
+          <td colSpan={8} className="h-32 text-center text-sm text-[#6B7280]">
             <div className="flex flex-col items-center justify-center gap-2">
               <Users className="h-8 w-8 text-[#D9DBEA]" />
               <p className="text-sm font-medium text-[#6B7280]">
@@ -184,12 +184,6 @@ export default function UsersDataTable({
           key={user.id}
           className="border-b border-[#F3F4F6] last:border-b-0 h-16 hover:bg-[#FAFBFC] transition-colors"
         >
-          <td className="px-3 py-0">
-            <input
-              type="checkbox"
-              className="h-[14px] w-[14px] rounded border-[#D9DBEA]"
-            />
-          </td>
           <td className="px-3 py-0">
             <div className="flex items-center gap-3">
               <div
@@ -293,22 +287,7 @@ export default function UsersDataTable({
     <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
       {/* Toolbar */}
       <div className="flex h-[52px] items-center justify-between border-b border-[#E5E7EB] px-5">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              className="h-[14px] w-[14px] rounded border-[#D9DBEA]"
-            />
-            <span className="text-[13px] text-[#6B7280]">0 selected</span>
-          </div>
-          <button
-            type="button"
-            className="flex h-8 items-center gap-1.5 rounded-md border border-[#E5E7EB] bg-white px-3 text-xs font-medium text-[#374151] hover:bg-gray-50 transition-colors"
-          >
-            Bulk Action
-            <ChevronDown className="h-3.5 w-3.5" />
-          </button>
-        </div>
+        <div className="flex items-center gap-3" />
         <div className="flex items-center gap-3">
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
@@ -377,12 +356,6 @@ export default function UsersDataTable({
         <table className="w-full">
           <thead>
             <tr className="bg-[#F9FAFB]">
-              <th className="w-12 px-3 py-3">
-                <input
-                  type="checkbox"
-                  className="h-[14px] w-[14px] rounded border-[#D9DBEA]"
-                />
-              </th>
               <th className="px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
                 Manager
               </th>

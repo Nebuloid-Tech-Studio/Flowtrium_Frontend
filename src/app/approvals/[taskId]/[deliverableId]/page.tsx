@@ -222,7 +222,7 @@ function DecisionModal({
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="inline-flex h-10 items-center rounded-[10px] border border-[#D8DCE8] bg-white px-[18px] text-[14px] font-medium text-[#5F6799] transition-colors hover:bg-gray-50 disabled:opacity-50"
+            className="inline-flex h-[38px] items-center rounded-lg border border-[#D8DCE8] bg-white px-5 text-[13px] font-medium text-[#5F6799] transition-colors hover:bg-gray-50 disabled:opacity-50"
           >
             Cancel
           </button>
@@ -232,7 +232,7 @@ function DecisionModal({
               if (comment.trim()) onConfirm(comment.trim());
             }}
             disabled={loading || !comment.trim()}
-            className="inline-flex h-10 items-center gap-2 rounded-[10px] px-[18px] text-[14px] font-medium text-white transition-colors disabled:opacity-50"
+            className="inline-flex h-[38px] items-center gap-2 rounded-lg px-5 text-[13px] font-medium text-white transition-colors disabled:opacity-50"
             style={{ backgroundColor: actionColor }}
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -527,7 +527,7 @@ export default function ApprovalReviewPage() {
         </p>
         <Link
           href="/approvals"
-          className="inline-flex items-center gap-1 text-sm text-[#5665F8] hover:underline"
+          className="inline-flex items-center gap-1 text-sm text-[#030526] hover:underline"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Approvals
@@ -613,7 +613,7 @@ export default function ApprovalReviewPage() {
                   disabled={!taskDetail?.permissions?.canComment || !selectedVersion}
                   className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
                     commentMode
-                      ? "bg-[#5665F8] text-white"
+                      ? "bg-[#030526] text-white"
                       : "text-white/60 hover:bg-white/10 hover:text-white"
                   } disabled:cursor-not-allowed disabled:text-white/40 disabled:hover:bg-transparent`}
                   title={
@@ -680,8 +680,8 @@ export default function ApprovalReviewPage() {
                         }
                         className={`absolute z-10 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white shadow-lg transition-all ${
                           isSelected
-                            ? "scale-125 bg-[#5665F8]"
-                            : "bg-[#5665F8]/80 hover:scale-110"
+                            ? "scale-125 bg-[#030526]"
+                            : "bg-[#030526]/80 hover:scale-110"
                         }`}
                         style={{
                           left: `${a.x * 100}%`,
@@ -759,7 +759,7 @@ export default function ApprovalReviewPage() {
                                 createAnnotationMutation.isPending
                               }
                               className="inline-flex items-center gap-1 rounded px-2.5 py-1 text-[11px] font-medium text-white disabled:opacity-50"
-                              style={{ backgroundColor: "#5665F8" }}
+                              style={{ backgroundColor: "#030526" }}
                             >
                               {createAnnotationMutation.isPending ? (
                                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -799,7 +799,7 @@ export default function ApprovalReviewPage() {
                       onClick={() => setSelectedVersionIndex(i)}
                       className={`relative flex-shrink-0 overflow-hidden rounded-lg border-2 transition-all ${
                         isActive
-                          ? "border-[#5665F8] shadow-lg shadow-[#5665F8]/30"
+                          ? "border-[#030526] shadow-lg shadow-[#030526]/30"
                           : "border-white/10 hover:border-white/30"
                       }`}
                     >
@@ -919,7 +919,7 @@ export default function ApprovalReviewPage() {
                 <span className="text-xs text-[#9CA3AF]">Task</span>
                 <Link
                   href={`/tasks/${taskDetail?.id || taskId}`}
-                  className="text-right text-xs font-medium text-[#5665F8] hover:underline"
+                  className="text-right text-xs font-medium text-[#030526] hover:underline"
                 >
                   {taskDetail?.title || "—"}
                 </Link>
@@ -1140,7 +1140,7 @@ export default function ApprovalReviewPage() {
                     }
                     className={`flex w-full items-start gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors ${
                       isSelected
-                        ? "border-[#5665F8] bg-[#EEF0FA]"
+                        ? "border-[#030526] bg-[#EEF0FA]"
                         : "border-transparent hover:bg-[#F6F7FB]"
                     }`}
                   >

@@ -406,7 +406,7 @@ export default function UserFormModal({ open, mode, user, onClose }: UserFormMod
               <button
                 type="button"
                 onClick={handleClose}
-                className="inline-flex h-[42px] w-[140px] items-center justify-center rounded-[10px] bg-[#5665F8] text-[14px] font-medium text-white transition-colors hover:bg-[#4755E0]"
+                className="inline-flex h-[38px] w-[140px] items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[13px] font-medium text-[#374151] transition-colors hover:bg-gray-50"
               >
                 Cancel
               </button>
@@ -414,10 +414,10 @@ export default function UserFormModal({ open, mode, user, onClose }: UserFormMod
                 type="submit"
                 disabled={saving}
                 className={cn(
-                  "inline-flex h-[42px] w-[140px] items-center justify-center gap-2 rounded-[10px] text-[14px] font-medium text-white transition-colors",
+                  "inline-flex h-[38px] w-[140px] items-center justify-center gap-2 rounded-lg text-[13px] font-medium text-white transition-colors",
                   saving
-                    ? "cursor-not-allowed bg-[#5665F8]/60"
-                    : "bg-[#5665F8] hover:bg-[#4755E0]",
+                    ? "cursor-not-allowed bg-[#030526]/60"
+                    : "bg-[#030526] hover:bg-[#0a0f3a]",
                 )}
               >
                 {saving && (

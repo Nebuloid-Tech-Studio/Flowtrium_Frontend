@@ -100,7 +100,7 @@ export default function AddRoleModal({ open, onClose, onSave }: AddRoleModalProp
             <button
               type="button"
               onClick={handleClose}
-              className="inline-flex h-10 items-center rounded-[10px] border border-[#D8DCE8] bg-white px-[18px] text-[14px] font-medium text-[#5F6799] transition-colors hover:bg-gray-50"
+              className="inline-flex h-[38px] items-center rounded-lg border border-[#D8DCE8] bg-white px-5 text-[13px] font-medium text-[#5F6799] transition-colors hover:bg-gray-50"
             >
               Cancel
             </button>
@@ -108,10 +108,10 @@ export default function AddRoleModal({ open, onClose, onSave }: AddRoleModalProp
               type="submit"
               disabled={saving}
               className={cn(
-                "inline-flex h-10 items-center gap-2 rounded-[10px] px-[18px] text-[14px] font-medium text-white transition-colors",
+                "inline-flex h-[38px] items-center gap-2 rounded-lg px-5 text-[13px] font-medium text-white transition-colors",
                 saving
-                  ? "cursor-not-allowed bg-[#5665F8]/60"
-                  : "bg-[#5665F8] hover:bg-[#4755E0]",
+                  ? "cursor-not-allowed bg-[#030526]/60"
+                  : "bg-[#030526] hover:bg-[#0a0f3a]",
               )}
             >
               {saving && <Loader2 className="h-[16px] w-[16px] animate-spin" />}

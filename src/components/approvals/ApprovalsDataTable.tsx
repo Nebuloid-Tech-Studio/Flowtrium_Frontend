@@ -7,7 +7,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { Calendar, CheckCircle2, ExternalLink, FileImage, XCircle } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import ProjectsPagination from "@/components/projects/ProjectsPagination";
 import Avatar from "@/components/ui/Avatar";
@@ -63,13 +63,12 @@ function PriorityBadge({ priority }: { priority: string }) {
   const label = priority.charAt(0) + priority.slice(1).toLowerCase();
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${
-        priority === "HIGH" || priority === "URGENT"
-          ? "bg-[#EF44441A] text-[#EF4444]"
-          : priority === "MEDIUM"
-            ? "bg-[#F59E0B1A] text-[#F59E0B]"
-            : "bg-[#22C55E1A] text-[#22C55E]"
-      }`}
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${priority === "HIGH" || priority === "URGENT"
+        ? "bg-[#EF44441A] text-[#EF4444]"
+        : priority === "MEDIUM"
+          ? "bg-[#F59E0B1A] text-[#F59E0B]"
+          : "bg-[#22C55E1A] text-[#22C55E]"
+        }`}
     >
       {label}
     </span>
@@ -134,31 +133,10 @@ export default function ApprovalsDataTable({
   statusFilter,
   onPageChange,
 }: ApprovalsDataTableProps) {
-  const [rowSelection, setRowSelection] = useState({});
   const router = useRouter();
 
   const columns: ColumnDef<ApprovalListItem>[] = useMemo(() => {
     const base: ColumnDef<ApprovalListItem>[] = [
-      {
-        id: "select",
-        header: ({ table }) => (
-          <input
-            type="checkbox"
-            checked={table.getIsAllRowsSelected()}
-            onChange={table.getToggleAllRowsSelectedHandler()}
-            className="h-[14px] w-[14px] rounded border-[#D9DBEA]"
-          />
-        ),
-        cell: ({ row }) => (
-          <input
-            type="checkbox"
-            checked={row.getIsSelected()}
-            onChange={row.getToggleSelectedHandler()}
-            className="h-[14px] w-[14px] rounded border-[#D9DBEA]"
-          />
-        ),
-        size: 48,
-      },
       {
         id: "thumbnail",
         header: "",
@@ -231,7 +209,7 @@ export default function ApprovalsDataTable({
         header: () => {
           if (statusFilter === "APPROVED") return "Requested By";
           if (statusFilter === "REJECTED") return "Submitted By";
-          return "Submitted Date";
+          return "Submitted by";
         },
         cell: ({ row }) => {
           const v = row.original.latestVersion;
@@ -317,8 +295,8 @@ export default function ApprovalsDataTable({
         size: 120,
       },
       {
-        id: "review",
-        header: "Review",
+        id: "action",
+        header: "Action",
         cell: ({ row }) => (
           <button
             type="button"
@@ -327,7 +305,7 @@ export default function ApprovalsDataTable({
                 `/approvals/${row.original.taskId}/${row.original.deliverableId}`,
               )
             }
-            className="inline-flex h-7 items-center gap-1 rounded-md bg-[#5665F8] px-3 text-[11px] font-medium text-white hover:bg-[#4754e6] transition-colors"
+            className="inline-flex h-7 items-center gap-1 rounded-md bg-[#030526] px-3 text-[11px] font-medium text-white hover:bg-[#0a0f3a] transition-colors"
           >
             Review
           </button>
@@ -342,19 +320,14 @@ export default function ApprovalsDataTable({
   const table = useReactTable({
     data: items,
     columns,
-    state: {
-      rowSelection,
-    },
-    onRowSelectionChange: setRowSelection,
     getCoreRowModel: getCoreRowModel(),
-    enableRowSelection: true,
   });
 
   if (loading) {
     return (
       <div className="rounded-xl border border-[#E5E7EB] bg-white">
         <div className="flex items-center justify-center py-20">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#5665F8] border-t-transparent" />
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#030526] border-t-transparent" />
         </div>
       </div>
     );
@@ -396,9 +369,9 @@ export default function ApprovalsDataTable({
                     {header.isPlaceholder
                       ? null
                       : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
+                        header.column.columnDef.header,
+                        header.getContext(),
+                      )}
                   </th>
                 ))}
               </tr>

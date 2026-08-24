@@ -302,7 +302,7 @@ export default function AddScheduleModal({
             <button
               type="button"
               onClick={handleClose}
-              className="inline-flex h-10 items-center rounded-lg border border-[#D9DBEA] bg-white px-[18px] text-[13px] font-medium text-[#5F6799] transition-colors hover:bg-gray-50"
+              className="inline-flex h-[38px] items-center rounded-lg border border-[#D9DBEA] bg-white px-5 text-[13px] font-medium text-[#5F6799] transition-colors hover:bg-gray-50"
             >
               Cancel
             </button>
@@ -310,7 +310,7 @@ export default function AddScheduleModal({
               type="button"
               disabled={!isValid}
               onClick={handleSave}
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#030526] px-[18px] text-[13px] font-medium text-white transition-colors hover:bg-[#1a1d30] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-[38px] items-center gap-2 rounded-lg bg-[#030526] px-5 text-[13px] font-medium text-white transition-colors hover:bg-[#1a1d30] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isEdit ? "Save Changes" : "Create Schedule"}
             </button>

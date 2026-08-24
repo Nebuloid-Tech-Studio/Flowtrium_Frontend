@@ -4,7 +4,6 @@ import {
   Activity,
   BarChart3,
   Bell,
-  Building2,
   Calendar,
   CheckSquare,
   ChevronDown,
@@ -43,6 +42,7 @@ const mainNavItems: NavItemData[] = [
   { label: "Dashboard", icon: LayoutDashboard, href: "/dashboard" },
   { label: "Projects", icon: FolderKanban, href: "/projects" },
   { label: "Task", icon: ListChecks, href: "/tasks" },
+  { label: "Approvals", icon: CheckSquare, href: "/approvals" },
   {
     label: "User Management",
     icon: Users,
@@ -51,10 +51,8 @@ const mainNavItems: NavItemData[] = [
       { label: "Departments", href: "/user-management/departments" },
     ],
   },
-  { label: "Teams", icon: Building2, href: "#" },
   { label: "Calendar", icon: Calendar, href: "#" },
   { label: "Message", icon: MessageSquare, href: "#" },
-  { label: "Approvals", icon: CheckSquare, href: "/approvals" },
 ];
 
 const workspaceNavItems: NavItemData[] = [
@@ -145,7 +143,7 @@ export default function Sidebar({
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-2 py-4">
+      <nav className="scrollbar-hidden flex-1 overflow-y-auto px-2 py-4">
         <Section label="MAIN" collapsed={collapsed}>
           {mainNav.map((item) =>
             item.children ? (

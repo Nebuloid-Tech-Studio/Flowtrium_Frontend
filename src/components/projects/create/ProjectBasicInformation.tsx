@@ -48,36 +48,23 @@ export default function ProjectBasicInformation({ control, errors }: Props) {
 
   return (
     <div className="space-y-4">
-      {/* Row 1: Name + Code */}
-      <div className="grid grid-cols-2 gap-4">
-        <div className="flex flex-col">
-          <label className="mb-[6px] text-[13px] font-medium text-[#374151]">
-            Project Name <span className="text-[#EF4444]">*</span>
-          </label>
-          <input
-            type="text"
-            value={nameField.value || ""}
-            onChange={(e) => nameField.onChange(e.target.value)}
-            placeholder="Enter project name"
-            className={`h-[42px] w-full rounded-[10px] border bg-white px-4 text-[13px] text-[#111827] outline-none transition-colors placeholder:text-[#9CA3AF] focus:border-[#5665F8] ${
-              errors.name ? "border-[#EF4444]" : "border-[#b8bdf8]"
-            }`}
-          />
-          {errors.name && (
-            <p className="mt-1 text-[11px] text-[#EF4444]">{errors.name}</p>
-          )}
-        </div>
-        <div className="flex flex-col">
-          <label className="mb-[6px] text-[13px] font-medium text-[#374151]">
-            Project Code <span className="text-[#EF4444]">*</span>
-          </label>
-          <input
-            type="text"
-            value="Auto Generated"
-            disabled
-            className="h-[42px] w-full rounded-[10px] border border-[#D8DCE8] bg-[#F9FAFB] px-4 text-[13px] text-[#9CA3AF] outline-none"
-          />
-        </div>
+      {/* Row 1: Name */}
+      <div className="flex flex-col">
+        <label className="mb-[6px] text-[13px] font-medium text-[#374151]">
+          Project Name <span className="text-[#EF4444]">*</span>
+        </label>
+        <input
+          type="text"
+          value={nameField.value || ""}
+          onChange={(e) => nameField.onChange(e.target.value)}
+          placeholder="Enter project name"
+          className={`h-[42px] w-full rounded-[10px] border bg-white px-4 text-[13px] text-[#111827] outline-none transition-colors placeholder:text-[#9CA3AF] focus:border-[#5665F8] ${
+            errors.name ? "border-[#EF4444]" : "border-[#b8bdf8]"
+          }`}
+        />
+        {errors.name && (
+          <p className="mt-1 text-[11px] text-[#EF4444]">{errors.name}</p>
+        )}
       </div>
 
       {/* Row 2: Type + Department */}

@@ -53,14 +53,14 @@ export default function DeleteRoleDialog({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-10 items-center rounded-[10px] border border-[#D8DCE8] bg-white px-[18px] text-[14px] font-medium text-[#5F6799] transition-colors hover:bg-gray-50"
+            className="inline-flex h-[38px] items-center rounded-lg border border-[#D8DCE8] bg-white px-5 text-[13px] font-medium text-[#5F6799] transition-colors hover:bg-gray-50"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={handleConfirm}
-            className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#EF4444] px-[18px] text-[14px] font-medium text-white transition-colors hover:bg-[#DC2626]"
+            className="inline-flex h-[38px] items-center gap-2 rounded-lg bg-[#EF4444] px-5 text-[13px] font-medium text-white transition-colors hover:bg-[#DC2626]"
           >
             <Trash2 className="h-[16px] w-[16px]" />
             Delete

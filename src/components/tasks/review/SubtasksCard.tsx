@@ -178,7 +178,7 @@ export default function SubtasksCard({
               <button
                 type="button"
                 onClick={() => setModal({ mode: "create" })}
-                className="flex h-7 items-center gap-1 rounded-md bg-[#5665F8] px-2.5 text-[11px] font-medium text-white hover:bg-[#4754e6] transition-colors"
+                className="flex h-7 items-center gap-1 rounded-md bg-[#030526] px-2.5 text-[11px] font-medium text-white hover:bg-[#0a0f3a] transition-colors"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add Subtask

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getDashboard } from "@/services/dashboard.service";
 import type { DashboardData } from "@/types/dashboard";
 
-export function useDashboard() {
+export function useDashboard(refreshKey?: number) {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +26,7 @@ export function useDashboard() {
 
   useEffect(() => {
     refetch();
-  }, [refetch]);
+  }, [refetch, refreshKey]);
 
   return { data, loading, error, refetch };
 }

@@ -105,7 +105,7 @@ export default function ReviewActionsCard({
                 })
               }
               disabled={submitMutation.isPending}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#5665F8] px-3 py-2 text-[12px] font-medium text-white hover:bg-[#4754e6] transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#030526] px-3 py-2 text-[12px] font-medium text-white hover:bg-[#0a0f3a] transition-colors disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitMutation.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -126,7 +126,7 @@ export default function ReviewActionsCard({
                     })
                   }
                   disabled={approveMutation.isPending}
-                  className="flex h-[42px] w-[140px] items-center justify-center gap-2 rounded-[12px] bg-[#111827] text-[14px] font-medium text-white transition-all duration-150 hover:bg-[#1F2937] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5665F8] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex h-[38px] w-[140px] items-center justify-center gap-2 rounded-lg bg-[#030526] text-[13px] font-medium text-white transition-all duration-150 hover:bg-[#0a0f3a] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#030526] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {approveMutation.isPending ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -141,7 +141,7 @@ export default function ReviewActionsCard({
                   type="button"
                   onClick={openReject}
                   disabled={rejectMutation.isPending}
-                  className="flex h-[42px] w-[140px] items-center justify-center gap-2 rounded-[12px] bg-[#4F5EF7] text-[14px] font-medium text-white transition-all duration-150 hover:bg-[#4453EE] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5665F8] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex h-[38px] w-[140px] items-center justify-center gap-2 rounded-lg bg-[#EF4444] text-[13px] font-medium text-white transition-all duration-150 hover:bg-[#DC2626] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF4444] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {rejectMutation.isPending ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -211,7 +211,7 @@ export default function ReviewActionsCard({
                 type="button"
                 onClick={closeReject}
                 disabled={rejectMutation.isPending}
-                className="inline-flex h-10 items-center rounded-[10px] border border-[#D8DCE8] bg-white px-[18px] text-[14px] font-medium text-[#5F6799] transition-colors hover:bg-gray-50 disabled:opacity-50"
+                className="inline-flex h-[38px] items-center rounded-lg border border-[#D8DCE8] bg-white px-5 text-[13px] font-medium text-[#5F6799] transition-colors hover:bg-gray-50 disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -219,7 +219,7 @@ export default function ReviewActionsCard({
                 type="button"
                 onClick={handleReject}
                 disabled={rejectMutation.isPending || !reason.trim()}
-                className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#EF4444] px-[18px] text-[14px] font-medium text-white transition-colors hover:bg-[#DC2626] disabled:opacity-50"
+                className="inline-flex h-[38px] items-center gap-2 rounded-lg bg-[#EF4444] px-5 text-[13px] font-medium text-white transition-colors hover:bg-[#DC2626] disabled:opacity-50"
               >
                 {rejectMutation.isPending && (
                   <Loader2 className="h-4 w-4 animate-spin" />
