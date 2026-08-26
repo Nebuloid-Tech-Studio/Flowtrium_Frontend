@@ -10,6 +10,25 @@ import WelcomeSection from "@/components/dashboard/WelcomeSection";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { useDashboard } from "@/hooks/use-dashboard";
+import { isDateOverdue, getEffectiveDeadline } from "@/lib/project-status";
+import type { DashboardProject } from "@/types/dashboard";
+
+/**
+ * Recomputes the delayed-projects count from the projects list so the KPI
+ * reflects overdue projects even when the backend status hasn't been updated
+ * to DELAYED. Backend status is still the source of truth for explicit states.
+ */
+function countDelayedProjects(projects: DashboardProject[]): number {
+  return projects.filter((p) => {
+    if (p.status === "COMPLETED") return false;
+    if (p.actualCompletionDate) return false;
+    const effectiveDeadline = getEffectiveDeadline(p.deadline, p.endDate);
+    return (
+      p.status === "DELAYED" ||
+      (!!effectiveDeadline && isDateOverdue(effectiveDeadline))
+    );
+  }).length;
+}
 
 export default function DashboardContent({ refreshKey }: { refreshKey?: number }) {
   const { data, loading, error, refetch } = useDashboard(refreshKey);
@@ -46,6 +65,11 @@ export default function DashboardContent({ refreshKey }: { refreshKey?: number }
     );
   }
 
+  const summary = {
+    ...data.summary,
+    delayedProjects: countDelayedProjects(data.projects),
+  };
+
   return (
     <>
       <WelcomeSection name={data.currentUser?.name ?? null} />
@@ -62,7 +86,7 @@ export default function DashboardContent({ refreshKey }: { refreshKey?: number }
             operational={data.operationalSummary}
             health={data.health}
           />
-          <StatsCards summary={data.summary} />
+          <StatsCards summary={summary} />
           <ProjectsTable projects={data.projects} />
         </div>
         <div className="min-w-0">

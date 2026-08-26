@@ -177,7 +177,7 @@ export default function ApprovalsDataTable({
         size: 200,
       },
       {
-        accessorFn: (row) => row.latestVersion?.decider || row.latestVersion?.submitter || row.latestVersion?.uploader,
+        accessorFn: (row) => row.latestVersion?.decider,
         id: "reviewer",
         header: () => {
           if (statusFilter === "APPROVED") return "Approved By";
@@ -187,7 +187,10 @@ export default function ApprovalsDataTable({
         },
         cell: ({ row }) => {
           const v = row.original.latestVersion;
-          const user = v?.decider || v?.submitter || v?.uploader;
+          // Only the actual decision actor recorded by approve/reject.
+          // Never fall back to the submitter/uploader: pending items have
+          // no decider yet and must show "-".
+          const user = v?.decider ?? null;
           if (!user) return <span className="text-xs text-[#9CA3AF] italic">—</span>;
           return (
             <div className="flex items-center gap-2">
@@ -269,12 +272,9 @@ export default function ApprovalsDataTable({
           return (
             <div className="flex items-center gap-1.5">
               <Calendar className="h-3.5 w-3.5 shrink-0 text-[#6B7280]" />
-              <div>
-                <p className="text-xs font-medium text-[#374151]">
-                  {formatDate(date)}
-                </p>
-                <p className="text-[11px] text-[#6B7280]">{formatTime(date)}</p>
-              </div>
+              <p className="text-xs font-medium text-[#374151]">
+                {formatDate(date)}
+              </p>
             </div>
           );
         },
@@ -307,7 +307,9 @@ export default function ApprovalsDataTable({
             }
             className="inline-flex h-7 items-center gap-1 rounded-md bg-[#030526] px-3 text-[11px] font-medium text-white hover:bg-[#0a0f3a] transition-colors"
           >
-            Review
+            {row.original.approvalStatus === "PENDING_APPROVAL"
+              ? "Review"
+              : "Details"}
           </button>
         ),
         size: 80,

@@ -87,20 +87,21 @@ function formatDateTime(d: string | null | undefined): string {
 function getStatusConfig(status: DeliverableApprovalState | null): {
   label: string;
   variant: "success" | "warning" | "danger" | "info";
+  color: string;
 } {
   switch (status) {
     case "APPROVED":
-      return { label: "Approved", variant: "success" };
+      return { label: "Approved", variant: "success", color: "#22C55E" };
     case "PENDING_APPROVAL":
-      return { label: "Pending Review", variant: "warning" };
+      return { label: "Pending Review", variant: "warning", color: "#F59E0B" };
     case "REJECTED":
-      return { label: "Rejected", variant: "danger" };
+      return { label: "Rejected", variant: "danger", color: "#EF4444" };
     case "CHANGES_REQUESTED":
-      return { label: "Changes Requested", variant: "warning" };
+      return { label: "Changes Requested", variant: "warning", color: "#F59E0B" };
     case "DRAFT":
-      return { label: "Draft", variant: "info" };
+      return { label: "Draft", variant: "info", color: "#3B82F6" };
     default:
-      return { label: "Unknown", variant: "info" };
+      return { label: "Unknown", variant: "info", color: "#3B82F6" };
   }
 }
 
@@ -543,7 +544,7 @@ export default function ApprovalReviewPage() {
   return (
     <div className="flex flex-col gap-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link
             href="/approvals"
@@ -562,7 +563,71 @@ export default function ApprovalReviewPage() {
             </h1>
           </div>
         </div>
-        <Badge variant={statusConfig.variant}>{statusConfig.label}</Badge>
+        <div className="flex flex-col items-end gap-2">
+          <Badge variant={statusConfig.variant}>{statusConfig.label}</Badge>
+          {/* Approval Actions */}
+          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+            {actionError && (
+              <span className="w-full text-right text-xs font-medium text-[#EF4444]">
+                {actionError}
+              </span>
+            )}
+            {selectedVersion && (
+              <span className="flex items-center gap-2">
+                {getDecisionIcon(selectedVersion.approvalStatus)}
+                <span className="text-xs text-[#374151]">
+                  {getDecisionLabel(selectedVersion.approvalStatus) ||
+                    "Awaiting review"}
+                </span>
+              </span>
+            )}
+            {canTakeAction ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setChangesModalOpen(true)}
+                  disabled={actionLoading}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#F59E0B] bg-white px-4 text-[13px] font-medium text-[#F59E0B] transition-colors hover:bg-[#F59E0B1A] disabled:opacity-50"
+                >
+                  <MessageSquare className="h-3.5 w-3.5" />
+                  Request Changes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRejectModalOpen(true)}
+                  disabled={actionLoading}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#EF4444] bg-white px-4 text-[13px] font-medium text-[#EF4444] transition-colors hover:bg-[#EF44441A] disabled:opacity-50"
+                >
+                  <XCircle className="h-3.5 w-3.5" />
+                  Reject
+                </button>
+                <button
+                  type="button"
+                  onClick={handleApprove}
+                  disabled={actionLoading}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#22C55E] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#16A34A] disabled:opacity-50"
+                >
+                  {actionLoading ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                  )}
+                  Approve
+                </button>
+              </>
+            ) : (
+              <span className="text-xs text-[#9CA3AF]">
+                {selectedVersion?.approvalStatus === "APPROVED"
+                  ? "This design has been approved"
+                  : selectedVersion?.approvalStatus === "REJECTED"
+                    ? "This design has been rejected"
+                    : selectedVersion?.approvalStatus === "CHANGES_REQUESTED"
+                      ? "Changes have been requested"
+                      : "No action available"}
+              </span>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Main content: Preview canvas + Right sidebar */}
@@ -611,11 +676,10 @@ export default function ApprovalReviewPage() {
                   type="button"
                   onClick={toggleCommentMode}
                   disabled={!taskDetail?.permissions?.canComment || !selectedVersion}
-                  className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
-                    commentMode
-                      ? "bg-[#030526] text-white"
-                      : "text-white/60 hover:bg-white/10 hover:text-white"
-                  } disabled:cursor-not-allowed disabled:text-white/40 disabled:hover:bg-transparent`}
+                  className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${commentMode
+                    ? "bg-[#030526] text-white"
+                    : "text-white/60 hover:bg-white/10 hover:text-white"
+                    } disabled:cursor-not-allowed disabled:text-white/40 disabled:hover:bg-transparent`}
                   title={
                     taskDetail?.permissions?.canComment
                       ? "Comment"
@@ -664,9 +728,8 @@ export default function ApprovalReviewPage() {
                     src={selectedVersion.url}
                     alt={selectedVersion.originalName}
                     onClick={handleImageClick}
-                    className={`block max-w-full rounded-lg ${
-                      commentMode ? "cursor-crosshair" : ""
-                    }`}
+                    className={`block max-w-full rounded-lg ${commentMode ? "cursor-crosshair" : ""
+                      }`}
                   />
                   {/* Annotation markers */}
                   {annotations.map((a, i) => {
@@ -678,11 +741,10 @@ export default function ApprovalReviewPage() {
                         onClick={() =>
                           setSelectedAnnotationId(isSelected ? null : a.id)
                         }
-                        className={`absolute z-10 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white shadow-lg transition-all ${
-                          isSelected
-                            ? "scale-125 bg-[#030526]"
-                            : "bg-[#030526]/80 hover:scale-110"
-                        }`}
+                        className={`absolute z-10 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white shadow-lg transition-all ${isSelected
+                          ? "scale-125 bg-[#030526]"
+                          : "bg-[#030526]/80 hover:scale-110"
+                          }`}
                         style={{
                           left: `${a.x * 100}%`,
                           top: `${a.y * 100}%`,
@@ -797,11 +859,10 @@ export default function ApprovalReviewPage() {
                       key={v.id}
                       type="button"
                       onClick={() => setSelectedVersionIndex(i)}
-                      className={`relative flex-shrink-0 overflow-hidden rounded-lg border-2 transition-all ${
-                        isActive
-                          ? "border-[#030526] shadow-lg shadow-[#030526]/30"
-                          : "border-white/10 hover:border-white/30"
-                      }`}
+                      className={`relative flex-shrink-0 overflow-hidden rounded-lg border-2 transition-all ${isActive
+                        ? "border-[#030526] shadow-lg shadow-[#030526]/30"
+                        : "border-white/10 hover:border-white/30"
+                        }`}
                     >
                       {v.url ? (
                         <div className="h-14 w-14">
@@ -838,73 +899,6 @@ export default function ApprovalReviewPage() {
               </div>
             )}
           </div>
-
-          {/* Approval Actions Bar */}
-          <div className="flex items-center justify-between rounded-xl border border-[#E5E7EB] bg-white px-5 py-3">
-            <div className="flex items-center gap-3">
-              {selectedVersion && (
-                <div className="flex items-center gap-2">
-                  {getDecisionIcon(selectedVersion.approvalStatus)}
-                  <span className="text-xs text-[#374151]">
-                    {getDecisionLabel(selectedVersion.approvalStatus) ||
-                      "Awaiting review"}
-                  </span>
-                </div>
-              )}
-              {actionError && (
-                <span className="text-xs font-medium text-[#EF4444]">
-                  {actionError}
-                </span>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              {canTakeAction ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setChangesModalOpen(true)}
-                    disabled={actionLoading}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#F59E0B] bg-white px-4 text-[13px] font-medium text-[#F59E0B] transition-colors hover:bg-[#F59E0B1A] disabled:opacity-50"
-                  >
-                    <MessageSquare className="h-3.5 w-3.5" />
-                    Request Changes
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRejectModalOpen(true)}
-                    disabled={actionLoading}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#EF4444] bg-white px-4 text-[13px] font-medium text-[#EF4444] transition-colors hover:bg-[#EF44441A] disabled:opacity-50"
-                  >
-                    <XCircle className="h-3.5 w-3.5" />
-                    Reject
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleApprove}
-                    disabled={actionLoading}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#22C55E] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#16A34A] disabled:opacity-50"
-                  >
-                    {actionLoading ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                    )}
-                    Approve
-                  </button>
-                </>
-              ) : (
-                <span className="text-xs text-[#9CA3AF]">
-                  {selectedVersion?.approvalStatus === "APPROVED"
-                    ? "This design has been approved"
-                    : selectedVersion?.approvalStatus === "REJECTED"
-                      ? "This design has been rejected"
-                      : selectedVersion?.approvalStatus === "CHANGES_REQUESTED"
-                        ? "Changes have been requested"
-                        : "No action available"}
-                </span>
-              )}
-            </div>
-          </div>
         </div>
 
         {/* Right Sidebar */}
@@ -935,7 +929,7 @@ export default function ApprovalReviewPage() {
                 <Badge
                   variant={
                     taskDetail?.priority === "HIGH" ||
-                    taskDetail?.priority === "URGENT"
+                      taskDetail?.priority === "URGENT"
                       ? "high"
                       : taskDetail?.priority === "MEDIUM"
                         ? "medium"
@@ -970,23 +964,19 @@ export default function ApprovalReviewPage() {
               </div>
               <div className="flex items-start justify-between gap-2">
                 <span className="text-xs text-[#9CA3AF]">Status</span>
-                {taskDetail?.status ? (
+                <span
+                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
+                  style={{
+                    backgroundColor: `${statusConfig.color}1A`,
+                    color: statusConfig.color,
+                  }}
+                >
                   <span
-                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
-                    style={{
-                      backgroundColor: `${taskDetail.status.color}1A`,
-                      color: taskDetail.status.color,
-                    }}
-                  >
-                    <span
-                      className="h-1.5 w-1.5 rounded-full"
-                      style={{ backgroundColor: taskDetail.status.color }}
-                    />
-                    {taskDetail.status.name}
-                  </span>
-                ) : (
-                  <span className="text-xs text-[#9CA3AF]">—</span>
-                )}
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: statusConfig.color }}
+                  />
+                  {statusConfig.label}
+                </span>
               </div>
             </div>
           </Card>
@@ -1020,30 +1010,22 @@ export default function ApprovalReviewPage() {
                     </div>
                   )}
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-xs text-[#9CA3AF]">Uploaded by</span>
+                    <span className="text-xs text-[#9CA3AF]">Submitted by</span>
                     <span className="text-xs font-medium text-[#374151]">
                       {selectedVersion.uploader?.name || "—"}
                     </span>
                   </div>
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-xs text-[#9CA3AF]">Uploaded at</span>
+                    <span className="text-xs text-[#9CA3AF]">Submitted</span>
                     <span className="text-xs font-medium text-[#374151]">
                       {formatDateTime(selectedVersion.createdAt)}
                     </span>
                   </div>
-                  {selectedVersion.submittedBy && (
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-xs text-[#9CA3AF]">Submitted</span>
-                      <span className="text-xs font-medium text-[#374151]">
-                        {formatDateTime(selectedVersion.submittedAt)}
-                      </span>
-                    </div>
-                  )}
                   {selectedVersion.decidedBy && (
                     <>
                       <div className="flex items-start justify-between gap-2">
                         <span className="text-xs text-[#9CA3AF]">
-                          Decided by
+                          Approved by
                         </span>
                         <span className="flex items-center gap-1 text-xs font-medium text-[#374151]">
                           {getDecisionIcon(selectedVersion.approvalStatus)}
@@ -1052,7 +1034,7 @@ export default function ApprovalReviewPage() {
                       </div>
                       <div className="flex items-start justify-between gap-2">
                         <span className="text-xs text-[#9CA3AF]">
-                          Decided at
+                          AApproved at
                         </span>
                         <span className="text-xs font-medium text-[#374151]">
                           {formatDateTime(selectedVersion.decidedAt)}
@@ -1138,11 +1120,10 @@ export default function ApprovalReviewPage() {
                     onClick={() =>
                       setSelectedAnnotationId(isSelected ? null : a.id)
                     }
-                    className={`flex w-full items-start gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors ${
-                      isSelected
-                        ? "border-[#030526] bg-[#EEF0FA]"
-                        : "border-transparent hover:bg-[#F6F7FB]"
-                    }`}
+                    className={`flex w-full items-start gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors ${isSelected
+                      ? "border-[#030526] bg-[#EEF0FA]"
+                      : "border-transparent hover:bg-[#F6F7FB]"
+                      }`}
                   >
                     <Avatar
                       initials={getInitials(a.user?.name || "?")}

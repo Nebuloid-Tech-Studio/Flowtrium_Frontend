@@ -16,7 +16,9 @@ export interface BackendProject {
   priority: ProjectPriority;
   managerId: number;
   startDate: string | null;
+  endDate: string | null;
   deadline: string | null;
+  progress: number;
   createdBy: number;
   manager: ProjectMember;
   creator: ProjectMember;

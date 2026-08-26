@@ -13,7 +13,7 @@ export default function TaskProgressBar({
     <div className={`flex items-center gap-2 ${className ?? ""}`}>
       <div className="h-[6px] w-20 rounded-full bg-[#E5E7EB]">
         <div
-          className="h-full rounded-full bg-[#F97316] transition-all duration-300"
+          className="h-full rounded-full bg-[#080D69] transition-all duration-300"
           style={{ width: `${clamped}%` }}
         />
       </div>

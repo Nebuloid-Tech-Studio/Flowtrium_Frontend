@@ -7,6 +7,7 @@ import ProjectsAlertBanner from "@/components/projects/ProjectsAlertBanner";
 import ProjectsDataTable from "@/components/projects/ProjectsDataTable";
 import ProjectsHeader from "@/components/projects/ProjectsHeader";
 import ProjectsKPICards from "@/components/projects/ProjectsKPICards";
+import ProjectOverviewModal from "@/components/projects/ProjectOverviewModal";
 import { useDeleteProject } from "@/hooks/use-delete-project";
 import { useProjects } from "@/hooks/use-projects";
 import type { Project } from "@/types/projects";
@@ -36,6 +37,7 @@ export default function ProjectsPage() {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [deleteProjectTarget, setDeleteProjectTarget] = useState<Project | null>(null);
+  const [viewProjectId, setViewProjectId] = useState<string | null>(null);
 
   const handleNewProject = () => {
     clearEditingProject();
@@ -59,6 +61,10 @@ export default function ProjectsPage() {
   const handleDeleteClick = (id: string) => {
     const project = projects.find((p) => p.id === id);
     if (project) setDeleteProjectTarget(project);
+  };
+
+  const handleView = (id: string) => {
+    setViewProjectId(id);
   };
 
   const handleDeleteConfirm = async () => {
@@ -94,6 +100,7 @@ export default function ProjectsPage() {
         onPageChange={setPage}
         onDelete={handleDeleteClick}
         onEdit={handleEdit}
+        onView={handleView}
       />
 
       <CreateProjectModal
@@ -101,6 +108,12 @@ export default function ProjectsPage() {
         onClose={handleCloseModal}
         onCreated={handleCreated}
         editingProjectId={editingProjectId}
+      />
+
+      <ProjectOverviewModal
+        open={viewProjectId !== null}
+        projectId={viewProjectId}
+        onClose={() => setViewProjectId(null)}
       />
 
       <DeleteConfirmationModal

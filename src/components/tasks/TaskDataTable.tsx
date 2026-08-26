@@ -10,8 +10,8 @@ import {
   AlertCircle,
   Calendar,
   ChevronDown,
+  ClipboardCheck,
   ClipboardList,
-  Eye,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -23,6 +23,7 @@ import { useMemo, useState } from "react";
 import ProjectsPagination from "@/components/projects/ProjectsPagination";
 import Avatar from "@/components/ui/Avatar";
 import type { TaskFilterOption } from "@/hooks/use-task-filter-options";
+import { lifecycleProgress } from "@/lib/task-lifecycle";
 import type { TaskListItem, TaskType } from "@/types/task";
 import TaskFilterTabs from "./TaskFilterTabs";
 import TaskProgressBar from "./TaskProgressBar";
@@ -128,7 +129,6 @@ function StatusBadge({ status }: { status: { name: string; color: string } }) {
 
 function formatDeadline(deadline: string): {
   date: string;
-  time: string;
   isOverdue: boolean;
   daysText: string;
 } {
@@ -137,11 +137,6 @@ function formatDeadline(deadline: string): {
     day: "numeric",
     month: "short",
     year: "numeric",
-  });
-  const time = d.toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
   });
   const daysRemaining = Math.ceil(
     (d.getTime() - Date.now()) / (1000 * 60 * 60 * 24),
@@ -152,7 +147,7 @@ function formatDeadline(deadline: string): {
     : daysRemaining === 0
       ? "Due today"
       : `${daysRemaining}d left`;
-  return { date, time, isOverdue, daysText };
+  return { date, isOverdue, daysText };
 }
 
 export default function TaskDataTable({
@@ -262,20 +257,17 @@ export default function TaskDataTable({
           if (!deadline) {
             return <span className="text-xs text-[#9CA3AF] italic">TBD</span>;
           }
-          const { date, time, isOverdue, daysText } = formatDeadline(deadline);
+          const { date, isOverdue } = formatDeadline(deadline);
           return (
             <div className="flex items-center gap-1.5">
               <Calendar className="h-3.5 w-3.5 shrink-0 text-[#6B7280]" />
-              <div>
-                <p className="text-xs font-medium text-[#374151]">{date}</p>
-                <p
-                  className={`text-[11px] ${
-                    isOverdue ? "text-[#EF4444]" : "text-[#6B7280]"
-                  }`}
-                >
-                  {time}
-                </p>
-              </div>
+              <p
+                className={`text-xs font-medium ${
+                  isOverdue ? "text-[#EF4444]" : "text-[#374151]"
+                }`}
+              >
+                {date}
+              </p>
             </div>
           );
         },
@@ -307,7 +299,7 @@ export default function TaskDataTable({
         accessorKey: "progress",
         header: "Progress",
         cell: ({ row }) => {
-          return <TaskProgressBar value={row.original.progress} />;
+          return <TaskProgressBar value={lifecycleProgress(row.original)} />;
         },
         size: 120,
       },
@@ -332,7 +324,7 @@ export default function TaskDataTable({
                 title="View"
                 onClick={() => onView(task)}
               >
-                <Eye className="h-3.5 w-3.5" />
+                <ClipboardCheck className="h-3.5 w-3.5" />
               </button>
               {task.permissions.canEdit && (
                 <button

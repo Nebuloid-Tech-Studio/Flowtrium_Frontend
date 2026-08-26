@@ -15,6 +15,7 @@ import type {
   DashboardProject,
   DashboardProjectStatus,
 } from "@/types/dashboard";
+import { isDateOverdue, getEffectiveDeadline } from "@/lib/project-status";
 
 type BadgeVariant = "success" | "warning" | "danger" | "info";
 
@@ -54,6 +55,25 @@ const priorityLabel: Record<string, string> = {
   LOW: "Low",
 };
 
+/**
+ * Resolves the display status for a dashboard project.
+ *
+ * Backend status is the source of truth for explicitly meaningful states
+ * (COMPLETED, ON_HOLD, DELAYED). For any other status (e.g. ACTIVE), if the
+ * project's deadline/endDate has passed, it is upgraded to DELAYED so the UI
+ * doesn't show an overdue project as "On Track".
+ */
+function resolveDashboardStatus(project: DashboardProject): DashboardProjectStatus {
+  if (project.status === "COMPLETED" || project.status === "ON_HOLD" || project.status === "DELAYED") {
+    return project.status;
+  }
+  const effectiveDeadline = getEffectiveDeadline(project.deadline, project.endDate);
+  if (effectiveDeadline && isDateOverdue(effectiveDeadline)) {
+    return "DELAYED";
+  }
+  return project.status;
+}
+
 export default function ProjectsTable({
   projects,
 }: {
@@ -67,8 +87,9 @@ export default function ProjectsTable({
 
   const filtered = useMemo(() => {
     return projects.filter((p) => {
+      const resolvedStatus = resolveDashboardStatus(p);
       const matchFilter =
-        activeFilter === "ALL" || p.status === activeFilter;
+        activeFilter === "ALL" || resolvedStatus === activeFilter;
       const matchSearch = p.name
         .toLowerCase()
         .includes(search.toLowerCase());
@@ -164,8 +185,8 @@ export default function ProjectsTable({
                   {project.department?.name || "—"}
                 </td>
                 <td className="px-3 py-0">
-                  <Badge variant={statusBadge[project.status]}>
-                    {statusLabel[project.status]}
+                  <Badge variant={statusBadge[resolveDashboardStatus(project)]}>
+                    {statusLabel[resolveDashboardStatus(project)]}
                   </Badge>
                 </td>
                 <td className="px-3 py-0">

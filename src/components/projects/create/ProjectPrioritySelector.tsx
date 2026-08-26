@@ -5,9 +5,9 @@ import { cn } from "@/lib/utils";
 import type { ProjectCreateFormValues } from "./CreateProjectForm";
 
 const PRIORITIES = [
-  { value: "LOW", label: "Low", color: "#2563EB", bg: "#DBEAFE", border: "#93C5FD" },
-  { value: "MEDIUM", label: "Medium", color: "#16A34A", bg: "#DCFCE7", border: "#86EFAC" },
-  { value: "HIGH", label: "High", color: "#DC2626", bg: "#FEE2E2", border: "#FCA5A5" },
+  { value: "LOW", label: "Low", color: "#2563EB", bg: "#2563EB", border: "#2563EB" },
+  { value: "MEDIUM", label: "Medium", color: "#16A34A", bg: "#16A34A", border: "#16A34A" },
+  { value: "HIGH", label: "High", color: "#DC2626", bg: "#DC2626", border: "#DC2626" },
 ] as const;
 
 interface Props {
@@ -23,7 +23,7 @@ export default function ProjectPrioritySelector({ control, error }: Props) {
       <label className="mb-2 block text-[13px] font-medium text-[#374151]">
         Priority <span className="text-[#EF4444]">*</span>
       </label>
-      <div className="flex gap-0 overflow-hidden rounded-xl border border-[#E5E7EB] w-fit">
+      <div className="flex gap-2">
         {PRIORITIES.map((p) => {
           const selected = field.value === p.value;
           return (
@@ -32,26 +32,25 @@ export default function ProjectPrioritySelector({ control, error }: Props) {
               type="button"
               onClick={() => field.onChange(p.value)}
               className={cn(
-                "flex h-[42px] items-center gap-2 px-6 text-[13px] font-medium transition-all border-r border-[#E5E7EB] last:border-r-0",
+                "flex h-[38px] flex-1 items-center justify-center gap-2 rounded-full border px-5 text-[13px] font-medium transition-all duration-150 cursor-pointer select-none",
                 selected
-                  ? "border-2"
-                  : "bg-white text-[#6B7280] hover:bg-gray-50",
+                  ? "text-white shadow-sm"
+                  : "border-[#D1D5DB] bg-white text-[#6B7280] hover:bg-gray-50",
               )}
               style={
                 selected
-                  ? { backgroundColor: p.bg, borderColor: p.border, color: p.color }
+                  ? {
+                      backgroundColor: p.bg,
+                      borderColor: p.border,
+                    }
                   : undefined
               }
             >
               <span
-                className="h-3 w-3 rounded-full"
-                style={{ backgroundColor: p.color }}
+                className="h-[10px] w-[10px] rounded-full shrink-0"
+                style={{ backgroundColor: selected ? "#fff" : p.color }}
               />
-              <span
-                style={selected ? { fontWeight: 700 } : undefined}
-              >
-                {p.label}
-              </span>
+              {p.label}
             </button>
           );
         })}

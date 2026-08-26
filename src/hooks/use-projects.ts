@@ -7,6 +7,7 @@ import {
 } from "@/services/project.service";
 import type { BackendProject } from "@/types/project";
 import type { Project } from "@/types/projects";
+import { isDateOverdue, getEffectiveDeadline } from "@/lib/project-status";
 
 const STATUS_MAP: Record<string, Project["status"]> = {
   ACTIVE: "on-track",
@@ -32,6 +33,29 @@ function getInitials(name: string): string {
     .slice(0, 2);
 }
 
+/**
+ * Resolves the display status for a project.
+ *
+ * Backend status is the source of truth for explicitly meaningful states
+ * (COMPLETED, ON_HOLD, DELAYED). For any other status (e.g. ACTIVE), if the
+ * project's deadline/endDate has passed, it is upgraded to "delayed" so the UI
+ * doesn't show an overdue project as "On Track".
+ */
+function resolveStatus(bp: BackendProject): Project["status"] {
+  const mapped = STATUS_MAP[bp.status] || "on-track";
+
+  if (mapped === "completed" || mapped === "on-hold" || mapped === "delayed") {
+    return mapped;
+  }
+
+  const effectiveDeadline = getEffectiveDeadline(bp.deadline, bp.endDate);
+  if (effectiveDeadline && isDateOverdue(effectiveDeadline)) {
+    return "delayed";
+  }
+
+  return mapped;
+}
+
 function mapToFrontend(bp: BackendProject): Project {
   return {
     id: bp.id,
@@ -42,9 +66,9 @@ function mapToFrontend(bp: BackendProject): Project {
       initials: getInitials(bp.manager?.name || "UN"),
     },
     team: [],
-    status: STATUS_MAP[bp.status] || "on-track",
-    progress: 0,
-    deadline: bp.deadline || "TBD",
+    status: resolveStatus(bp),
+    progress: Math.max(0, Math.min(100, bp.progress ?? 0)),
+    deadline: bp.deadline || bp.endDate || "TBD",
     priority: bp.priority.toLowerCase() as Project["priority"],
     files: 0,
   };
@@ -108,14 +132,18 @@ export function useProjects(initialLimit = 8) {
     (p) => p.status === "ACTIVE",
   ).length;
 
-  const delayedProjects = backendProjects.filter(
-    (p) => p.status === "DELAYED",
-  ).length;
+  const delayedProjects = backendProjects.filter((p) => {
+    if (p.status === "DELAYED") return true;
+    const effectiveDeadline = getEffectiveDeadline(p.deadline, p.endDate);
+    return !!effectiveDeadline && isDateOverdue(effectiveDeadline);
+  }).length;
 
   const upcomingDeadlines = backendProjects.filter((p) => {
-    if (!p.deadline) return false;
+    if (p.status === "COMPLETED") return false;
+    const effectiveDeadline = getEffectiveDeadline(p.deadline, p.endDate);
+    if (!effectiveDeadline) return false;
     const days = Math.ceil(
-      (new Date(p.deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24),
+      (new Date(effectiveDeadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24),
     );
     return days >= 0 && days <= 7;
   }).length;

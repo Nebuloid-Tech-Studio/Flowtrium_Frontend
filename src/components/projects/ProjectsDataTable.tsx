@@ -13,7 +13,7 @@ import {
   AlertCircle,
   Calendar,
   ChevronDown,
-  Eye,
+  ClipboardCheck,
   FileText,
   Pencil,
   RefreshCw,
@@ -115,6 +115,7 @@ interface ProjectsDataTableProps {
   onPageChange: (page: number) => void;
   onDelete: (id: string) => void;
   onEdit: (id: string) => void;
+  onView: (id: string) => void;
 }
 
 export default function ProjectsDataTable({
@@ -130,6 +131,7 @@ export default function ProjectsDataTable({
   onPageChange,
   onDelete,
   onEdit,
+  onView,
 }: ProjectsDataTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
 
@@ -280,9 +282,10 @@ export default function ProjectsDataTable({
               <button
                 type="button"
                 className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#F9FAFB] transition-colors"
-                title="View"
+                title="Review"
+                onClick={() => onView(project.id)}
               >
-                <Eye className="h-3.5 w-3.5" />
+                <ClipboardCheck className="h-3.5 w-3.5" />
               </button>
               <button
                 type="button"
@@ -306,7 +309,7 @@ export default function ProjectsDataTable({
         size: 120,
       },
     ],
-    [onDelete, onEdit],
+    [onDelete, onEdit, onView],
   );
 
   const table = useReactTable({
