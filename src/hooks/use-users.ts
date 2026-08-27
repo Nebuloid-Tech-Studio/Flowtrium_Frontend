@@ -21,7 +21,8 @@ export function useUsers(initialLimit = 10) {
   const [limit] = useState(initialLimit);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ACTIVE");
+  const [departmentFilter, setDepartmentFilter] = useState("");
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
 
@@ -36,6 +37,7 @@ export function useUsers(initialLimit = 10) {
         limit,
         search: debouncedSearch || undefined,
         roleId: roleFilter || undefined,
+        departmentId: departmentFilter || undefined,
         status: statusFilter || undefined,
       });
       if (res.data) {
@@ -54,7 +56,7 @@ export function useUsers(initialLimit = 10) {
     } finally {
       setLoading(false);
     }
-  }, [page, limit, debouncedSearch, roleFilter, statusFilter]);
+  }, [page, limit, debouncedSearch, roleFilter, departmentFilter, statusFilter]);
 
   useEffect(() => {
     fetchData();
@@ -86,6 +88,11 @@ export function useUsers(initialLimit = 10) {
     roleFilter,
     setRoleFilter: (r: string) => {
       setRoleFilter(r);
+      setPage(1);
+    },
+    departmentFilter,
+    setDepartmentFilter: (d: string) => {
+      setDepartmentFilter(d);
       setPage(1);
     },
     statusFilter,

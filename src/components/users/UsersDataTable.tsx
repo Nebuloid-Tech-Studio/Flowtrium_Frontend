@@ -53,9 +53,11 @@ interface UsersDataTableProps {
   totalPages: number;
   search: string;
   roleFilter: string;
+  departmentFilter: string;
   statusFilter: string;
   onSearchChange: (search: string) => void;
   onRoleChange: (role: string) => void;
+  onDepartmentChange: (department: string) => void;
   onStatusChange: (status: string) => void;
   onPageChange: (page: number) => void;
   onRetry: () => void;
@@ -72,9 +74,11 @@ export default function UsersDataTable({
   totalPages,
   search,
   roleFilter,
+  departmentFilter,
   statusFilter,
   onSearchChange,
   onRoleChange,
+  onDepartmentChange,
   onStatusChange,
   onPageChange,
   onRetry,
@@ -82,6 +86,15 @@ export default function UsersDataTable({
   onDelete,
   total,
 }: UsersDataTableProps) {
+  const departmentOptions = [
+    ...new Map(
+      users
+        .map((u) => u.department)
+        .filter((d): d is { id: string; name: string } => d != null && d.id != null)
+        .map((d) => [d.id, d.name])
+    ).entries(),
+  ];
+
   function renderBody() {
     if (loading) {
       return (
@@ -203,15 +216,15 @@ export default function UsersDataTable({
             </div>
           </td>
           <td className="px-3 py-0">
+            <span className="text-[13px] text-[#374151]">
+              {user.employeeCode}
+            </span>
+          </td>
+          <td className="px-3 py-0">
             <span
               className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-medium ${roleColor.bg} ${roleColor.text}`}
             >
               {user.role?.name || "—"}
-            </span>
-          </td>
-          <td className="px-3 py-0">
-            <span className="text-[13px] text-[#374151]">
-              {user.employeeCode}
             </span>
           </td>
           <td className="px-3 py-0">
@@ -232,11 +245,10 @@ export default function UsersDataTable({
           </td>
           <td className="px-3 py-0">
             <span
-              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-medium ${
-                user.status === "ACTIVE"
-                  ? "bg-[#22C55E1A] text-[#22C55E]"
-                  : "bg-[#6B72801A] text-[#6B7280]"
-              }`}
+              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-medium ${user.status === "ACTIVE"
+                ? "bg-[#22C55E1A] text-[#22C55E]"
+                : "bg-[#6B72801A] text-[#6B7280]"
+                }`}
             >
               {user.status === "ACTIVE" ? "Active" : "Inactive"}
             </span>
@@ -315,6 +327,21 @@ export default function UsersDataTable({
           </div>
           <div className="relative">
             <select
+              value={departmentFilter}
+              onChange={(e) => onDepartmentChange(e.target.value)}
+              className="h-8 appearance-none rounded-md border border-[#E5E7EB] bg-white pl-3 pr-8 text-xs font-medium text-[#374151] outline-none hover:bg-gray-50 transition-colors"
+            >
+              <option value="">All Departments</option>
+              {departmentOptions.map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
+          </div>
+          <div className="relative">
+            <select
               value={statusFilter}
               onChange={(e) => onStatusChange(e.target.value)}
               className="h-8 appearance-none rounded-md border border-[#E5E7EB] bg-white pl-3 pr-8 text-xs font-medium text-[#374151] outline-none hover:bg-gray-50 transition-colors"
@@ -326,28 +353,9 @@ export default function UsersDataTable({
             <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
           </div>
           <div className="flex items-center gap-1">
-            <button
-              type="button"
-              className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-gray-50 transition-colors"
-              title="Grid view"
-            >
-              <LayoutGrid className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#030526] hover:bg-gray-50 transition-colors"
-              title="List view"
-            >
-              <List className="h-3.5 w-3.5" />
-            </button>
+
           </div>
-          <button
-            type="button"
-            className="flex h-8 items-center gap-1.5 rounded-md border border-[#E5E7EB] bg-white px-3 text-xs font-medium text-[#374151] hover:bg-gray-50 transition-colors"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Export
-          </button>
+
         </div>
       </div>
 
@@ -357,13 +365,13 @@ export default function UsersDataTable({
           <thead>
             <tr className="bg-[#F9FAFB]">
               <th className="px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
-                Manager
+                User
+              </th>
+              <th className="px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                Employee ID
               </th>
               <th className="px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
                 User Type
-              </th>
-              <th className="px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
-                User ID
               </th>
               <th className="px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
                 Designation

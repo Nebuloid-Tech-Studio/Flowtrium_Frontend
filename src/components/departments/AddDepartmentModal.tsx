@@ -329,9 +329,8 @@ export default function AddDepartmentModal({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Department Name"
-                  className={`h-[42px] w-full rounded-[10px] border ${
-                    errors.name ? "border-[#EF4444]" : "border-[#b8bdf8]"
-                  } bg-white px-4 text-[13px] text-[#111827] outline-none placeholder:text-[#9CA3AF] focus:border-[#5665F8] transition-colors`}
+                  className={`h-[42px] w-full rounded-[10px] border ${errors.name ? "border-[#EF4444]" : "border-[#b8bdf8]"
+                    } bg-white px-4 text-[13px] text-[#111827] outline-none placeholder:text-[#9CA3AF] focus:border-[#5665F8] transition-colors`}
                 />
                 {errors.name && (
                   <p className="mt-1 text-[11px] text-[#EF4444]">
@@ -348,9 +347,8 @@ export default function AddDepartmentModal({
                   value={code}
                   onChange={(e) => setCode(e.target.value.toUpperCase())}
                   placeholder="E.G HR-001"
-                  className={`h-[42px] w-full rounded-[10px] border ${
-                    errors.code ? "border-[#EF4444]" : "border-[#b8bdf8]"
-                  } bg-white px-4 text-[13px] text-[#111827] outline-none placeholder:text-[#9CA3AF] focus:border-[#5665F8] transition-colors uppercase`}
+                  className={`h-[42px] w-full rounded-[10px] border ${errors.code ? "border-[#EF4444]" : "border-[#b8bdf8]"
+                    } bg-white px-4 text-[13px] text-[#111827] outline-none placeholder:text-[#9CA3AF] focus:border-[#5665F8] transition-colors uppercase`}
                 />
                 {errors.code && (
                   <p className="mt-1 text-[11px] text-[#EF4444]">
@@ -388,8 +386,8 @@ export default function AddDepartmentModal({
                           style={{
                             backgroundColor:
                               avatarColors[
-                                selectedHead.name.charCodeAt(0) %
-                                  avatarColors.length
+                              selectedHead.name.charCodeAt(0) %
+                              avatarColors.length
                               ],
                           }}
                         >
@@ -437,11 +435,10 @@ export default function AddDepartmentModal({
                                 setShowHeadDropdown(false);
                                 setHeadSearch("");
                               }}
-                              className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-[#F3F4F6] transition-colors ${
-                                headOfDepartmentId === user.id
+                              className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-[#F3F4F6] transition-colors ${headOfDepartmentId === user.id
                                   ? "bg-[#EEF2FF]"
                                   : ""
-                              }`}
+                                }`}
                             >
                               <div
                                 className="flex h-7 w-7 items-center justify-center rounded-full text-[9px] font-semibold text-white"
@@ -504,11 +501,10 @@ export default function AddDepartmentModal({
                             setParentDepartmentId(null);
                             setShowParentDropdown(false);
                           }}
-                          className={`flex w-full items-center rounded-lg px-3 py-2 text-left text-[13px] hover:bg-[#F3F4F6] transition-colors ${
-                            parentDepartmentId === null
+                          className={`flex w-full items-center rounded-lg px-3 py-2 text-left text-[13px] hover:bg-[#F3F4F6] transition-colors ${parentDepartmentId === null
                               ? "bg-[#EEF2FF] font-medium"
                               : "text-[#374151]"
-                          }`}
+                            }`}
                         >
                           None
                         </button>
@@ -525,11 +521,10 @@ export default function AddDepartmentModal({
                                 setParentDepartmentId(dept.id);
                                 setShowParentDropdown(false);
                               }}
-                              className={`flex w-full items-center rounded-lg px-3 py-2 text-left text-[13px] hover:bg-[#F3F4F6] transition-colors ${
-                                parentDepartmentId === dept.id
+                              className={`flex w-full items-center rounded-lg px-3 py-2 text-left text-[13px] hover:bg-[#F3F4F6] transition-colors ${parentDepartmentId === dept.id
                                   ? "bg-[#EEF2FF] font-medium text-[#111827]"
                                   : "text-[#374151]"
-                              }`}
+                                }`}
                             >
                               {dept.name}
                               <span className="ml-2 text-[10px] text-[#9CA3AF]">
@@ -696,15 +691,14 @@ export default function AddDepartmentModal({
                   key={s}
                   type="button"
                   onClick={() => setStatus(s)}
-                  className={`px-6 py-2.5 text-[13px] font-medium transition-colors ${
-                    status === s
+                  className={`px-6 py-2.5 text-[13px] font-medium transition-colors ${status === s
                       ? s === "ACTIVE"
                         ? "bg-[#22C55E1A] text-[#22C55E]"
                         : s === "INACTIVE"
                           ? "bg-[#6B72801A] text-[#6B7280]"
                           : "bg-[#F59E0B1A] text-[#F59E0B]"
                       : "bg-white text-[#6B7280] hover:bg-[#F9FAFB]"
-                  } border-r border-[#E5E7EB] last:border-r-0`}
+                    } border-r border-[#E5E7EB] last:border-r-0`}
                 >
                   {s === "ACTIVE"
                     ? "Active"
@@ -740,7 +734,7 @@ export default function AddDepartmentModal({
             className="inline-flex h-[38px] items-center gap-2 rounded-lg bg-[#030526] px-5 text-[13px] font-medium text-white hover:bg-[#0a0f3a] disabled:opacity-50 transition-colors"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-            Save Changes
+            Save
           </button>
         </div>
       </div>

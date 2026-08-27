@@ -41,15 +41,13 @@ export default function DepartmentHeader({
           <button
             type="button"
             onClick={onAddDepartment}
-            className="ml-1 inline-flex h-[38px] items-center gap-0 rounded-lg bg-[#3B82F6] text-sm font-medium text-white hover:bg-[#2563EB] transition-colors overflow-hidden"
+            className="ml-3 inline-flex h-[38px] items-center gap-2 rounded-lg bg-[#030526] px-[18px] text-sm font-medium text-white hover:bg-[#1a1d30] transition-colors"
           >
-            <span className="inline-flex items-center gap-2 px-4 h-full">
-              <Plus className="h-4 w-4" />
-              Add New Department
-            </span>
-            <span className="flex h-full w-[30px] items-center justify-center border-l border-white/20">
-              <ChevronDown className="h-3.5 w-3.5" />
-            </span>
+
+            <Plus className="h-4 w-4" />
+            Add New Department
+
+
           </button>
         )}
       </div>

@@ -355,11 +355,10 @@ export default function UserFormModal({ open, mode, user, onClose }: UserFormMod
                         value={phoneNumber}
                         onChange={(e) => setPhoneNumber(e.target.value)}
                         placeholder="Enter Phone Number"
-                        className={`h-[42px] flex-1 rounded-r-[10px] border bg-white px-3 text-[13px] text-[#111827] outline-none transition-colors ${
-                          errors.phoneNumber
+                        className={`h-[42px] flex-1 rounded-r-[10px] border bg-white px-3 text-[13px] text-[#111827] outline-none transition-colors ${errors.phoneNumber
                             ? "border-[#EF4444] focus:border-[#EF4444]"
                             : "border-[#b8bdf8] focus:border-[#5665F8]"
-                        }`}
+                          }`}
                       />
                     </div>
                     {errors.phoneNumber && (
@@ -368,13 +367,7 @@ export default function UserFormModal({ open, mode, user, onClose }: UserFormMod
                       </p>
                     )}
                   </div>
-                  <UserFormInput
-                    label="Employee ID"
-                    placeholder={isEdit ? employeeCode : "Auto Generated Employee Id"}
-                    value={isEdit ? employeeCode : ""}
-                    onChange={() => {}}
-                    disabled
-                  />
+
                   <SkillsSelector skills={skills} onChange={setSkills} />
                   {isEdit && (
                     <UserFormSelect

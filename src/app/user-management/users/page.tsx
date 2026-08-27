@@ -32,6 +32,8 @@ export default function UsersPage() {
     setSearch,
     roleFilter,
     setRoleFilter,
+    departmentFilter,
+    setDepartmentFilter,
     statusFilter,
     setStatusFilter,
     totalUsers,
@@ -94,14 +96,14 @@ export default function UsersPage() {
         }}
       />
 
-      <UsersStatsCards
+      {/* <UsersStatsCards
         totalUsers={totalUsers}
         admins={admins}
         managers={managers}
         employees={employees}
         freelancers={freelancers}
         loading={loading}
-      />
+      /> */}
       <UsersDataTable
         users={users}
         loading={loading}
@@ -110,9 +112,11 @@ export default function UsersPage() {
         totalPages={totalPages}
         search={search}
         roleFilter={roleFilter}
+        departmentFilter={departmentFilter}
         statusFilter={statusFilter}
         onSearchChange={setSearch}
         onRoleChange={setRoleFilter}
+        onDepartmentChange={setDepartmentFilter}
         onStatusChange={setStatusFilter}
         onPageChange={setPage}
         onRetry={refetch}

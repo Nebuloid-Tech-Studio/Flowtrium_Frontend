@@ -1016,7 +1016,7 @@ export default function ApprovalReviewPage() {
                     </span>
                   </div>
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-xs text-[#9CA3AF]">Submitted</span>
+                    <span className="text-xs text-[#9CA3AF]">Submitted at</span>
                     <span className="text-xs font-medium text-[#374151]">
                       {formatDateTime(selectedVersion.createdAt)}
                     </span>
@@ -1034,7 +1034,7 @@ export default function ApprovalReviewPage() {
                       </div>
                       <div className="flex items-start justify-between gap-2">
                         <span className="text-xs text-[#9CA3AF]">
-                          AApproved at
+                          Approved at
                         </span>
                         <span className="text-xs font-medium text-[#374151]">
                           {formatDateTime(selectedVersion.decidedAt)}
