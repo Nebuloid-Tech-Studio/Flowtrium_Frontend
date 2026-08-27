@@ -81,7 +81,7 @@ export async function getAvailableUsers(): Promise<
 
 export async function createDepartment(data: {
   name: string;
-  code: string;
+  code?: string;
   description?: string;
   headOfDepartmentId?: number | null;
   parentDepartmentId?: number | null;

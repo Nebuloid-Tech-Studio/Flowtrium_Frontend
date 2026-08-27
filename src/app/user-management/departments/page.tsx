@@ -5,6 +5,7 @@ import DepartmentHeader from "@/components/departments/DepartmentHeader";
 import DepartmentStatsCards from "@/components/departments/DepartmentStatsCards";
 import DepartmentTable from "@/components/departments/DepartmentTable";
 import AddDepartmentModal from "@/components/departments/AddDepartmentModal";
+import ViewDepartmentModal from "@/components/departments/ViewDepartmentModal";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 import { useDepartments } from "@/hooks/use-departments";
 import { deleteDepartment } from "@/services/department.service";
@@ -16,6 +17,7 @@ export default function DepartmentsPage() {
   const [showModal, setShowModal] = useState(false);
   const [modalMode, setModalMode] = useState<"create" | "edit">("create");
   const [editDepartmentId, setEditDepartmentId] = useState<number | null>(null);
+  const [viewTarget, setViewTarget] = useState<number | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Department | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -140,6 +142,7 @@ export default function DepartmentsPage() {
         onStatusChange={setStatusFilter}
         onPageChange={setPage}
         onRetry={refetch}
+        onView={(dept) => setViewTarget(dept.id)}
         onEdit={(dept) => {
           setModalMode("edit");
           setEditDepartmentId(dept.id);
@@ -175,6 +178,11 @@ export default function DepartmentsPage() {
           setEditDepartmentId(null);
         }}
         onSaved={refetch}
+      />
+      <ViewDepartmentModal
+        open={viewTarget !== null}
+        departmentId={viewTarget}
+        onClose={() => setViewTarget(null)}
       />
     </div>
   );

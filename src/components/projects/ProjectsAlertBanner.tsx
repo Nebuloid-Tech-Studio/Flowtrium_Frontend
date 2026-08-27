@@ -24,12 +24,7 @@ export default function ProjectsAlertBanner({
           their milestone{delayedCount !== 1 ? "s" : ""}.
         </p>
       </div>
-      <button
-        type="button"
-        className="flex h-[34px] w-[90px] items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[13px] font-medium text-[#374151] hover:bg-gray-50 transition-colors"
-      >
-        Review
-      </button>
+
     </div>
   );
 }

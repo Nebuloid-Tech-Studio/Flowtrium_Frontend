@@ -25,6 +25,7 @@ interface DepartmentTableProps {
   onStatusChange: (status: string) => void;
   onPageChange: (page: number) => void;
   onRetry: () => void;
+  onView?: (dept: Department) => void;
   onEdit?: (dept: Department) => void;
   onDelete?: (dept: Department) => void;
   canEdit?: boolean;
@@ -42,6 +43,7 @@ export default function DepartmentTable({
   onStatusChange,
   onPageChange,
   onRetry,
+  onView,
   onEdit,
   onDelete,
   canEdit = true,
@@ -55,7 +57,7 @@ export default function DepartmentTable({
     if (error && error !== "ACCESS_DENIED") {
       return (
         <tr>
-          <td colSpan={8} className="h-32 text-center text-sm text-[#6B7280]">
+          <td colSpan={7} className="h-32 text-center text-sm text-[#6B7280]">
             <div className="flex flex-col items-center justify-center gap-2">
               <AlertCircle className="h-8 w-8 text-[#EF4444]" />
               <p className="text-sm font-medium text-[#EF4444]">{error}</p>
@@ -79,7 +81,7 @@ export default function DepartmentTable({
     }
 
     return departments.map((dept, index) => (
-      <DepartmentRow key={dept.id} department={dept} index={index} onEdit={onEdit} onDelete={onDelete} canEdit={canEdit} canDelete={canDelete} />
+      <DepartmentRow key={dept.id} department={dept} index={index} onView={onView} onEdit={onEdit} onDelete={onDelete} canEdit={canEdit} canDelete={canDelete} />
     ));
   }
 
@@ -105,29 +107,8 @@ export default function DepartmentTable({
             </select>
             <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
           </div>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-gray-50 transition-colors"
-              title="Grid view"
-            >
-              <LayoutGrid className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#030526] hover:bg-gray-50 transition-colors"
-              title="List view"
-            >
-              <List className="h-3.5 w-3.5" />
-            </button>
-          </div>
-          <button
-            type="button"
-            className="flex h-8 items-center gap-1.5 rounded-md border border-[#E5E7EB] bg-white px-3 text-xs font-medium text-[#374151] hover:bg-gray-50 transition-colors"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Export
-          </button>
+
+
         </div>
       </div>
 
@@ -144,9 +125,6 @@ export default function DepartmentTable({
               </th>
               <th className="px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
                 Employees
-              </th>
-              <th className="px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
-                Managers
               </th>
               <th className="px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
                 Active Projects
