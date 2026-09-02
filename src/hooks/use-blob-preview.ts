@@ -1,0 +1,138 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { BASE_URL, getAccessToken } from "@/lib/utils";
+
+const BACKEND_ORIGIN = (() => {
+  try {
+    return new URL(BASE_URL).origin;
+  } catch {
+    return "http://localhost:4000";
+  }
+})();
+
+function isApiUrl(url: string): boolean {
+  return url.startsWith("/api/") || url.startsWith(`${BASE_URL}/`);
+}
+
+function toAbsoluteUrl(url: string): string {
+  if (url.startsWith("http")) return url;
+  if (url.startsWith("/api/")) {
+    return `${BACKEND_ORIGIN}${url}`;
+  }
+  return url;
+}
+
+export function useBlobPreview(url: string | null | undefined): {
+  blobUrl: string | null;
+  loading: boolean;
+  error: boolean;
+} {
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+  const prevUrlRef = useRef<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const blobUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!url) {
+      setBlobUrl(null);
+      blobUrlRef.current = null;
+      setLoading(false);
+      setError(false);
+      prevUrlRef.current = null;
+      return;
+    }
+
+    if (!isApiUrl(url)) {
+      if (process.env.NODE_ENV === "development") {
+        console.log("[BlobPreview] non-API URL, using directly:", url.substring(0, 80));
+      }
+      setBlobUrl(url);
+      blobUrlRef.current = url;
+      setLoading(false);
+      setError(false);
+      prevUrlRef.current = url;
+      return;
+    }
+
+    if (prevUrlRef.current === url && blobUrl) return;
+    prevUrlRef.current = url;
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setLoading(true);
+    setError(false);
+
+    const absoluteUrl = toAbsoluteUrl(url);
+
+    if (process.env.NODE_ENV === "development") {
+      const token = getAccessToken();
+      console.log("[BlobPreview] requesting URL:", absoluteUrl);
+      console.log("[BlobPreview] auth header present:", !!token);
+    }
+
+    fetch(absoluteUrl, {
+      headers: { Authorization: `Bearer ${getAccessToken()}` },
+      signal: controller.signal,
+    })
+      .then((res) => {
+        if (process.env.NODE_ENV === "development") {
+          console.log("[BlobPreview] response status:", res.status);
+          console.log("[BlobPreview] response content-type:", res.headers.get("content-type"));
+          console.log("[BlobPreview] response content-disposition:", res.headers.get("content-disposition"));
+          console.log("[BlobPreview] response url:", res.url);
+        }
+        if (!res.ok) {
+          return res.text().then((body) => {
+            if (process.env.NODE_ENV === "development") {
+              console.error("[BlobPreview] HTTP error body:", body.substring(0, 500));
+            }
+            throw new Error(`HTTP ${res.status}`);
+          });
+        }
+        return res.blob();
+      })
+      .then((blob) => {
+        if (process.env.NODE_ENV === "development") {
+          console.log("[BlobPreview] blob size:", blob.size, "type:", blob.type);
+        }
+        if (controller.signal.aborted) return;
+        const objectUrl = URL.createObjectURL(blob);
+        if (prevUrlRef.current === url) {
+          if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+          setBlobUrl(objectUrl);
+          blobUrlRef.current = objectUrl;
+          setLoading(false);
+        } else {
+          URL.revokeObjectURL(objectUrl);
+        }
+      })
+      .catch((err) => {
+        if (err?.name === "AbortError") return;
+        if (process.env.NODE_ENV === "development") {
+          console.error("[BlobPreview] fetch error:", err?.message || err);
+        }
+        if (prevUrlRef.current === url) {
+          setError(true);
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [url]);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+      if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+    };
+  }, []);
+
+  return { blobUrl, loading, error };
+}

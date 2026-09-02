@@ -3,7 +3,6 @@
 import {
   Archive,
   Download,
-  ExternalLink,
   FileText,
   Film,
   Image,
@@ -15,12 +14,14 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
+import BlobImage from "@/components/ui/BlobImage";
 import Card from "@/components/ui/Card";
 import {
   useDeleteAttachment,
   useUploadAttachment,
 } from "@/hooks/use-task-review";
 import type { TaskAttachmentItem, TaskReviewPermissions } from "@/types/task";
+import { BASE_URL, getAccessToken } from "@/lib/utils";
 
 function getErrorMessage(err: unknown): string {
   const e = err as { message?: string; errors?: string[] } | null;
@@ -47,6 +48,33 @@ function formatSize(bytes: number | null): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function isApiUrl(url: string): boolean {
+  return url.startsWith("/api/") || url.startsWith(BASE_URL);
+}
+
+async function authenticatedDownload(url: string, filename: string) {
+  const absoluteUrl = url.startsWith("http")
+    ? url
+    : `${window.location.origin}${url}`;
+  const res = await fetch(absoluteUrl, {
+    headers: { Authorization: `Bearer ${getAccessToken()}` },
+  });
+  if (!res.ok) throw new Error(`Download failed: ${res.status}`);
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = objectUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(objectUrl);
+}
+
+function isPreviewableMime(mime: string | null): boolean {
+  return !!mime && (mime.startsWith("image/") || mime === "application/pdf");
 }
 
 export default function AttachmentsCard({
@@ -122,49 +150,60 @@ export default function AttachmentsCard({
           {attachments.map((att) => (
             <div
               key={att.id}
-              className="flex items-center gap-3 rounded-lg border border-[#E5E7EB] px-3 py-2"
+              className="flex flex-col gap-2 rounded-lg border border-[#E5E7EB]"
             >
-              {fileIcon(att.mimeType)}
-              <div className="flex-1 min-w-0">
-                <p className="truncate text-[12px] font-medium text-[#374151]">
-                  {att.originalName}
-                </p>
-                <p className="text-[10px] text-[#9CA3AF]">
-                  {formatSize(att.fileSize)}
-                </p>
+              {att.mimeType?.startsWith("image/") && att.url && (
+                <div className="overflow-hidden rounded-t-lg bg-[#F6F7FB]">
+                  <BlobImage
+                    src={att.url}
+                    alt={att.originalName}
+                    className="max-h-40 w-full object-contain"
+                    fallbackClassName="flex h-20 w-full items-center justify-center bg-[#F6F7FB]"
+                  />
+                </div>
+              )}
+              <div className="flex items-center gap-3 px-3 py-2">
+                {fileIcon(att.mimeType)}
+                <div className="flex-1 min-w-0">
+                  <p className="truncate text-[12px] font-medium text-[#374151]">
+                    {att.originalName}
+                  </p>
+                  <p className="text-[10px] text-[#9CA3AF]">
+                    {formatSize(att.fileSize)}
+                  </p>
+                </div>
+                {att.url && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const url = att.url!;
+                      if (isApiUrl(url)) {
+                        authenticatedDownload(url, att.originalName);
+                      } else {
+                        const a = document.createElement("a");
+                        a.href = url;
+                        a.download = att.originalName;
+                        a.click();
+                      }
+                    }}
+                    title="Download"
+                    className="flex h-7 w-7 items-center justify-center rounded-md text-[#5F6799] hover:bg-gray-100 transition-colors"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                {permissions.canUpload && (
+                  <button
+                    type="button"
+                    onClick={() => deleteMutation.mutate(att.id)}
+                    disabled={deleteMutation.isPending}
+                    title="Delete attachment"
+                    className="flex h-7 w-7 items-center justify-center rounded-md text-[#EF4444] hover:bg-red-50 disabled:opacity-50 transition-colors"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
-              {att.url && (
-                <a
-                  href={att.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="Open"
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-[#5F6799] hover:bg-gray-100 transition-colors"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              )}
-              {att.url && (
-                <a
-                  href={att.url}
-                  download={att.originalName}
-                  title="Download"
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-[#5F6799] hover:bg-gray-100 transition-colors"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                </a>
-              )}
-              {permissions.canUpload && (
-                <button
-                  type="button"
-                  onClick={() => deleteMutation.mutate(att.id)}
-                  disabled={deleteMutation.isPending}
-                  title="Delete attachment"
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-[#EF4444] hover:bg-red-50 disabled:opacity-50 transition-colors"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              )}
             </div>
           ))}
         </div>

@@ -4,7 +4,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
+  Download,
   Loader2,
   Plus,
   Upload,
@@ -13,7 +13,9 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import BlobImage from "@/components/ui/BlobImage";
 import Card from "@/components/ui/Card";
+import { BASE_URL, getAccessToken } from "@/lib/utils";
 import {
   useCreateDesignDeliverable,
   useDesignDeliverables,
@@ -51,6 +53,29 @@ const STATUS_CONFIG: Record<
   APPROVED: { label: "Approved", color: "#22C55E", bg: "#22C55E1A" },
   REJECTED: { label: "Rejected", color: "#EF4444", bg: "#EF44441A" },
 };
+
+function isApiUrl(url: string): boolean {
+  return url.startsWith("/api/") || url.startsWith(BASE_URL);
+}
+
+async function authenticatedDownload(url: string, filename: string) {
+  const absoluteUrl = url.startsWith("http")
+    ? url
+    : `${window.location.origin}${url}`;
+  const res = await fetch(absoluteUrl, {
+    headers: { Authorization: `Bearer ${getAccessToken()}` },
+  });
+  if (!res.ok) throw new Error(`Download failed: ${res.status}`);
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = objectUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(objectUrl);
+}
 
 function StatusChip({ status }: { status: DeliverableApprovalState | null }) {
   if (!status) return null;
@@ -223,11 +248,11 @@ export default function DesignPreviewCard({
                       }
                       className="block aspect-video w-full bg-[#F6F7FB]"
                     >
-                      {/* biome-ignore lint/performance/noImgElement: images are served from the backend as ambient URLs, not Next-managed assets */}
-                      <img
+                      <BlobImage
                         src={version!.url!}
                         alt={d.name}
                         className="h-full w-full object-cover"
+                        fallbackClassName="flex h-full w-full items-center justify-center bg-[#F6F7FB]"
                       />
                     </button>
                   ) : (
@@ -387,11 +412,11 @@ export default function DesignPreviewCard({
           </button>
           <figure className="relative z-[5] max-h-[85vh] max-w-[90vw]">
             {active.latestVersion?.url && (
-              // biome-ignore lint/performance/noImgElement: lightbox renders ambient backend images
-              <img
+              <BlobImage
                 src={active.latestVersion.url}
                 alt={active.name}
                 className="max-h-[85vh] max-w-[90vw] rounded-lg object-contain"
+                fallbackClassName="flex h-[40vh] w-[60vw] items-center justify-center bg-black/20 rounded-lg"
               />
             )}
             <figcaption className="mt-2 flex items-center justify-center gap-2 text-center text-[13px] text-white">
@@ -399,14 +424,25 @@ export default function DesignPreviewCard({
                 {active.name} ({lightboxIndex + 1}/{previewable.length})
               </span>
               {active.latestVersion?.url && (
-                <a
-                  href={active.latestVersion.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <button
+                  type="button"
+                  onClick={() => {
+                    const url = active.latestVersion!.url!;
+                    const filename = active.latestVersion!.originalName || active.name;
+                    if (isApiUrl(url)) {
+                      authenticatedDownload(url, filename);
+                    } else {
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = filename;
+                      a.click();
+                    }
+                  }}
                   className="text-white/60 hover:text-white transition-colors"
+                  title="Download"
                 >
-                  <ExternalLink className="h-4 w-4" />
-                </a>
+                  <Download className="h-4 w-4" />
+                </button>
               )}
             </figcaption>
           </figure>

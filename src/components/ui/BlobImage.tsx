@@ -1,0 +1,49 @@
+"use client";
+
+import { Loader2 } from "lucide-react";
+import { useBlobPreview } from "@/hooks/use-blob-preview";
+
+interface BlobImageProps {
+  src: string | null | undefined;
+  alt: string;
+  className?: string;
+  fallbackClassName?: string;
+}
+
+export default function BlobImage({
+  src,
+  alt,
+  className,
+  fallbackClassName,
+}: BlobImageProps) {
+  const { blobUrl, loading, error } = useBlobPreview(src);
+
+  if (error) {
+    return (
+      <div
+        className={
+          fallbackClassName ||
+          "flex h-full w-full items-center justify-center bg-[#F6F7FB]"
+        }
+      >
+        <span className="text-[11px] text-[#9CA3AF]">Failed to load</span>
+      </div>
+    );
+  }
+
+  if (loading || !blobUrl) {
+    return (
+      <div
+        className={
+          fallbackClassName ||
+          "flex h-full w-full items-center justify-center bg-[#F6F7FB]"
+        }
+      >
+        <Loader2 className="h-4 w-4 animate-spin text-[#5665F8]" />
+      </div>
+    );
+  }
+
+  // biome-ignore lint/performance/noImgElement: image is served from backend via blob URL
+  return <img src={blobUrl} alt={alt} className={className} />;
+}
