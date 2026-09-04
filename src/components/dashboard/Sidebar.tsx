@@ -56,7 +56,7 @@ const mainNavItems: NavItemData[] = [
 ];
 
 const workspaceNavItems: NavItemData[] = [
-  { label: "File & Assets", icon: FileText, href: "#" },
+  { label: "File & Assets", icon: FileText, href: "/files-assets" },
   { label: "Activity Logs", icon: Activity, href: "#" },
   { label: "Reports", icon: BarChart3, href: "#" },
   { label: "Notifications", icon: Bell, href: "#" },
@@ -108,7 +108,7 @@ export default function Sidebar({
 
   const workspaceNav = workspaceNavItems.map((item) => ({
     ...item,
-    active: false,
+    active: !!item.href && item.href !== "#" && pathname.startsWith(item.href),
   }));
 
   const systemNav = systemNavItems.map((item) => ({

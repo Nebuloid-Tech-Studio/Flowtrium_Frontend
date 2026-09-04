@@ -25,6 +25,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
 import Badge from "@/components/ui/Badge";
+import BlobImage from "@/components/ui/BlobImage";
 import Card from "@/components/ui/Card";
 import {
   approveDeliverableVersion,
@@ -724,12 +725,13 @@ export default function ApprovalReviewPage() {
                   style={{ transform: `scale(${zoom / 100})` }}
                 >
                   {/* biome-ignore lint/performance/noImgElement: design preview from backend */}
-                  <img
+                  <BlobImage
                     src={selectedVersion.url}
                     alt={selectedVersion.originalName}
                     onClick={handleImageClick}
                     className={`block max-w-full rounded-lg ${commentMode ? "cursor-crosshair" : ""
                       }`}
+                    fallbackClassName="flex min-h-[500px] items-center justify-center text-white/40"
                   />
                   {/* Annotation markers */}
                   {annotations.map((a, i) => {
@@ -867,10 +869,11 @@ export default function ApprovalReviewPage() {
                       {v.url ? (
                         <div className="h-14 w-14">
                           {/* biome-ignore lint/performance/noImgElement: version thumbnail from backend */}
-                          <img
+                          <BlobImage
                             src={v.url}
                             alt={`v${v.versionNumber}`}
                             className="h-full w-full object-cover"
+                            fallbackClassName="flex h-full w-full items-center justify-center bg-white/5"
                           />
                         </div>
                       ) : (

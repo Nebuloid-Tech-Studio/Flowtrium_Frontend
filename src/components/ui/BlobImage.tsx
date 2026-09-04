@@ -1,5 +1,6 @@
 "use client";
 
+import type { MouseEventHandler } from "react";
 import { Loader2 } from "lucide-react";
 import { useBlobPreview } from "@/hooks/use-blob-preview";
 
@@ -8,6 +9,7 @@ interface BlobImageProps {
   alt: string;
   className?: string;
   fallbackClassName?: string;
+  onClick?: MouseEventHandler<HTMLImageElement>;
 }
 
 export default function BlobImage({
@@ -15,6 +17,7 @@ export default function BlobImage({
   alt,
   className,
   fallbackClassName,
+  onClick,
 }: BlobImageProps) {
   const { blobUrl, loading, error } = useBlobPreview(src);
 
@@ -45,5 +48,5 @@ export default function BlobImage({
   }
 
   // biome-ignore lint/performance/noImgElement: image is served from backend via blob URL
-  return <img src={blobUrl} alt={alt} className={className} />;
+  return <img src={blobUrl} alt={alt} className={className} onClick={onClick} />;
 }
