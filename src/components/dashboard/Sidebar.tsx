@@ -51,8 +51,8 @@ const mainNavItems: NavItemData[] = [
       { label: "Departments", href: "/user-management/departments" },
     ],
   },
-  { label: "Calendar", icon: Calendar, href: "#" },
-  { label: "Message", icon: MessageSquare, href: "#" },
+  { label: "Calendar", icon: Calendar, href: "/calendar" },
+  { label: "Message", icon: MessageSquare, href: "/messages" },
 ];
 
 const workspaceNavItems: NavItemData[] = [

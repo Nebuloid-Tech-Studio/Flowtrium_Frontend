@@ -1,22 +1,26 @@
 "use client";
 
-import { CheckCircle2, AlertCircle } from "lucide-react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
+import GoogleCalendarCard from "@/components/settings/GoogleCalendarCard";
 import GoogleDriveCard from "@/components/settings/GoogleDriveCard";
 import SettingsHeader from "@/components/settings/SettingsHeader";
+import { useConnectGoogleCalendar } from "@/hooks/use-google-calendar";
 import { useConnectGoogleDrive } from "@/hooks/use-google-drive";
 
 function IntegrationsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const connect = useConnectGoogleDrive();
+  const connectCalendar = useConnectGoogleCalendar();
   const [toast, setToast] = useState<{
     type: "success" | "error";
     message: string;
   } | null>(null);
 
   const googleDriveParam = searchParams.get("googleDrive");
+  const googleCalendarParam = searchParams.get("googleCalendar");
 
   useEffect(() => {
     if (googleDriveParam === "connected") {
@@ -30,6 +34,19 @@ function IntegrationsContent() {
       cleanParam("googleDrive");
     }
   }, [googleDriveParam]);
+
+  useEffect(() => {
+    if (googleCalendarParam === "connected") {
+      setToast({ type: "success", message: "Google Calendar connected successfully." });
+      cleanParam("googleCalendar");
+    } else if (googleCalendarParam === "error") {
+      setToast({
+        type: "error",
+        message: "Google Calendar connection failed. Please try again.",
+      });
+      cleanParam("googleCalendar");
+    }
+  }, [googleCalendarParam]);
 
   useEffect(() => {
     if (!toast) return;
@@ -59,6 +76,21 @@ function IntegrationsContent() {
     }
   }, [connect]);
 
+  const handleConnectCalendar = useCallback(async () => {
+    try {
+      const result = await connectCalendar.mutateAsync();
+      const url = result.data?.authorizationUrl;
+      if (url) {
+        window.location.href = url;
+      }
+    } catch {
+      setToast({
+        type: "error",
+        message: "Could not initiate Google Calendar connection.",
+      });
+    }
+  }, [connectCalendar]);
+
   return (
     <div className="space-y-[16px]">
       <SettingsHeader />
@@ -73,6 +105,8 @@ function IntegrationsContent() {
       </div>
 
       <GoogleDriveCard onReconnect={handleConnect} />
+
+      <GoogleCalendarCard onReconnect={handleConnectCalendar} />
 
       {toast && (
         <div className="fixed right-5 top-5 z-[60] flex items-center gap-2 rounded-lg bg-[#030526] px-4 py-3 text-[13px] font-medium text-white shadow-lg animate-in slide-in-from-top-2 duration-150">
