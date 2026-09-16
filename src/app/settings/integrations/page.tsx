@@ -22,9 +22,24 @@ function IntegrationsContent() {
   const googleDriveParam = searchParams.get("googleDrive");
   const googleCalendarParam = searchParams.get("googleCalendar");
 
+  const cleanParam = useCallback(
+    (key: string) => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete(key);
+      const qs = params.toString();
+      router.replace(`/settings/integrations${qs ? `?${qs}` : ""}`, {
+        scroll: false,
+      });
+    },
+    [searchParams, router],
+  );
+
   useEffect(() => {
     if (googleDriveParam === "connected") {
-      setToast({ type: "success", message: "Google Drive connected successfully." });
+      setToast({
+        type: "success",
+        message: "Google Drive connected successfully.",
+      });
       cleanParam("googleDrive");
     } else if (googleDriveParam === "error") {
       setToast({
@@ -33,11 +48,14 @@ function IntegrationsContent() {
       });
       cleanParam("googleDrive");
     }
-  }, [googleDriveParam]);
+  }, [googleDriveParam, cleanParam]);
 
   useEffect(() => {
     if (googleCalendarParam === "connected") {
-      setToast({ type: "success", message: "Google Calendar connected successfully." });
+      setToast({
+        type: "success",
+        message: "Google Calendar connected successfully.",
+      });
       cleanParam("googleCalendar");
     } else if (googleCalendarParam === "error") {
       setToast({
@@ -46,20 +64,13 @@ function IntegrationsContent() {
       });
       cleanParam("googleCalendar");
     }
-  }, [googleCalendarParam]);
+  }, [googleCalendarParam, cleanParam]);
 
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(null), 4000);
     return () => clearTimeout(timer);
   }, [toast]);
-
-  function cleanParam(key: string) {
-    const params = new URLSearchParams(searchParams.toString());
-    params.delete(key);
-    const qs = params.toString();
-    router.replace(`/settings/integrations${qs ? `?${qs}` : ""}`, { scroll: false });
-  }
 
   const handleConnect = useCallback(async () => {
     try {

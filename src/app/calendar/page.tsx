@@ -20,18 +20,26 @@ import {
 import { cn } from "@/lib/utils";
 
 export default function CalendarPage() {
-  const { data: statusData, isLoading: statusLoading } = useGoogleCalendarStatus();
+  const { data: statusData, isLoading: statusLoading } =
+    useGoogleCalendarStatus();
   const connect = useConnectGoogleCalendar();
   const disconnect = useDisconnectGoogleCalendar();
   const status = statusData?.data;
   const isConnected = status?.connected === true;
 
-  const [selectedCalendarId, setSelectedCalendarId] = useState<string | null>(null);
+  const [selectedCalendarId, setSelectedCalendarId] = useState<string | null>(
+    null,
+  );
 
-  const { data: calendarsData, isLoading: calendarsLoading } = useGoogleCalendarCalendars(isConnected);
+  const { data: calendarsData, isLoading: calendarsLoading } =
+    useGoogleCalendarCalendars(isConnected);
   const calendars = calendarsData?.data?.calendars ?? [];
 
-  const { data: eventsData, isLoading: eventsLoading, error: eventsError } = useGoogleCalendarEvents(
+  const {
+    data: eventsData,
+    isLoading: eventsLoading,
+    error: eventsError,
+  } = useGoogleCalendarEvents(
     selectedCalendarId,
     isConnected && !!selectedCalendarId,
   );
@@ -70,7 +78,9 @@ export default function CalendarPage() {
         {statusLoading && (
           <div className="flex items-center gap-3">
             <Loader2 className="h-4 w-4 animate-spin text-[#6B7280]" />
-            <span className="text-[13px] text-[#6B7280]">Checking connection...</span>
+            <span className="text-[13px] text-[#6B7280]">
+              Checking connection...
+            </span>
           </div>
         )}
 
@@ -78,7 +88,9 @@ export default function CalendarPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <CheckCircle2 className="h-4 w-4 text-[#10B981]" />
-              <span className="text-[13px] font-medium text-[#10B981]">Connected to Google Calendar</span>
+              <span className="text-[13px] font-medium text-[#10B981]">
+                Connected to Google Calendar
+              </span>
             </div>
             <button
               type="button"
@@ -105,7 +117,8 @@ export default function CalendarPage() {
               <span className="text-[13px] text-[#6B7280]">Not connected</span>
             </div>
             <p className="max-w-md text-[13px] text-[#6B7280]">
-              Connect Google Calendar to view and manage your events from Flowtrium.
+              Connect Google Calendar to view and manage your events from
+              Flowtrium.
             </p>
             <button
               type="button"
@@ -139,7 +152,8 @@ export default function CalendarPage() {
                 <option value="">Select a calendar</option>
                 {calendars.map((cal) => (
                   <option key={cal.id} value={cal.id}>
-                    {cal.summary}{cal.primary ? " (primary)" : ""}
+                    {cal.summary}
+                    {cal.primary ? " (primary)" : ""}
                   </option>
                 ))}
               </select>
@@ -149,7 +163,9 @@ export default function CalendarPage() {
           {calendarsLoading && (
             <div className="flex items-center gap-3 py-8">
               <Loader2 className="h-4 w-4 animate-spin text-[#6B7280]" />
-              <span className="text-[13px] text-[#6B7280]">Loading calendars...</span>
+              <span className="text-[13px] text-[#6B7280]">
+                Loading calendars...
+              </span>
             </div>
           )}
 
@@ -163,7 +179,9 @@ export default function CalendarPage() {
           {!calendarsLoading && eventsLoading && selectedCalendarId && (
             <div className="flex items-center gap-3 py-8">
               <Loader2 className="h-4 w-4 animate-spin text-[#6B7280]" />
-              <span className="text-[13px] text-[#6B7280]">Loading events...</span>
+              <span className="text-[13px] text-[#6B7280]">
+                Loading events...
+              </span>
             </div>
           )}
 
@@ -171,43 +189,60 @@ export default function CalendarPage() {
             <div className="flex items-start gap-3 rounded-lg bg-red-50 px-4 py-3">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#EF4444]" />
               <div>
-                <p className="text-[13px] font-medium text-[#111827]">Failed to load events</p>
+                <p className="text-[13px] font-medium text-[#111827]">
+                  Failed to load events
+                </p>
                 <p className="mt-1 text-[13px] text-[#6B7280]">
-                  {(eventsError as { message?: string }).message || "An error occurred while fetching events."}
+                  {(eventsError as { message?: string }).message ||
+                    "An error occurred while fetching events."}
                 </p>
               </div>
             </div>
           )}
 
-          {!eventsLoading && !eventsError && selectedCalendarId && events.length === 0 && (
-            <div className="flex items-center gap-2 py-8 text-[13px] text-[#6B7280]">
-              No events found for this calendar.
-            </div>
-          )}
+          {!eventsLoading &&
+            !eventsError &&
+            selectedCalendarId &&
+            events.length === 0 && (
+              <div className="flex items-center gap-2 py-8 text-[13px] text-[#6B7280]">
+                No events found for this calendar.
+              </div>
+            )}
 
           {!eventsLoading && !eventsError && events.length > 0 && (
             <div className="divide-y divide-[#E5E7EB]">
               {events.map((event) => (
-                <div key={event.id} className="flex items-start justify-between py-3">
+                <div
+                  key={event.id}
+                  className="flex items-start justify-between py-3"
+                >
                   <div className="min-w-0 flex-1">
                     <p className="text-[13px] font-medium text-[#111827]">
                       {event.summary || "(No title)"}
                     </p>
                     <p className="mt-0.5 text-[12px] text-[#6B7280]">
-                      {formatEventTime(event.start)} — {formatEventTime(event.end)}
+                      {formatEventTime(event.start)} —{" "}
+                      {formatEventTime(event.end)}
                     </p>
                     {event.location && (
-                      <p className="mt-0.5 text-[12px] text-[#6B7280]">{event.location}</p>
+                      <p className="mt-0.5 text-[12px] text-[#6B7280]">
+                        {event.location}
+                      </p>
                     )}
                     {event.description && (
-                      <p className="mt-0.5 line-clamp-2 text-[12px] text-[#9CA3AF]">{event.description}</p>
+                      <p className="mt-0.5 line-clamp-2 text-[12px] text-[#9CA3AF]">
+                        {event.description}
+                      </p>
                     )}
                   </div>
                   <button
                     type="button"
                     onClick={() => {
                       if (selectedCalendarId && confirm("Delete this event?")) {
-                        deleteEvent.mutate({ eventId: event.id, calendarId: selectedCalendarId });
+                        deleteEvent.mutate({
+                          eventId: event.id,
+                          calendarId: selectedCalendarId,
+                        });
                       }
                     }}
                     className="ml-3 shrink-0 rounded p-1 text-[#9CA3AF] hover:bg-red-50 hover:text-[#EF4444] transition-colors"

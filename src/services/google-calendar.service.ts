@@ -24,13 +24,10 @@ export async function getGoogleCalendarStatus(): Promise<
 export async function connectGoogleCalendar(): Promise<
   ApiResponse<GoogleCalendarConnectResponse>
 > {
-  const res = await fetch(
-    `${BASE_URL}/organization/google-calendar/connect`,
-    {
-      method: "POST",
-      headers: getAuthHeaders(),
-    },
-  );
+  const res = await fetch(`${BASE_URL}/organization/google-calendar/connect`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+  });
   const json: ApiResponse<GoogleCalendarConnectResponse> = await res.json();
   if (!res.ok) throw json;
   return json;
@@ -52,9 +49,10 @@ export async function disconnectGoogleCalendar(): Promise<ApiResponse<null>> {
 export async function getGoogleCalendars(): Promise<
   ApiResponse<GoogleCalendarsResponse>
 > {
-  const res = await fetch(`${BASE_URL}/organization/google-calendar/calendars`, {
-    headers: getAuthHeaders(),
-  });
+  const res = await fetch(
+    `${BASE_URL}/organization/google-calendar/calendars`,
+    { headers: getAuthHeaders() },
+  );
   const json: ApiResponse<GoogleCalendarsResponse> = await res.json();
   if (!res.ok) throw json;
   return json;
