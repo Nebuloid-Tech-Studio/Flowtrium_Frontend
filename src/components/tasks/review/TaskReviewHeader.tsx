@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowLeft, Calendar } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { Calendar } from "lucide-react";
+import PageHeader from "@/components/navigation/PageHeader";
 import Badge from "@/components/ui/Badge";
 import type { TaskReviewDetail } from "@/types/task";
 
@@ -29,47 +29,28 @@ export default function TaskReviewHeader({
   kind?: "task" | "subtask";
   parentTask?: { id: string; title: string } | null;
 }) {
-  const router = useRouter();
   const isSubtask = kind === "subtask";
+
+  const breadcrumbs = [
+    { label: "Task", href: "/tasks" },
+    ...(isSubtask && parentTask
+      ? [
+          {
+            label: parentTask.title,
+            href: `/tasks/${parentTask.id}`,
+          },
+        ]
+      : []),
+    { label: isSubtask ? "Subtask Review" : "Task Review" },
+  ];
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-sm text-[#5F6799]">
-            <button
-              type="button"
-              onClick={() => router.push("/tasks")}
-              className="flex items-center gap-1 hover:text-[#030526] transition-colors"
-            >
-              {isSubtask ? "Tasks" : "Task"}
-            </button>
-            {isSubtask && parentTask && (
-              <>
-                <span>/</span>
-                <button
-                  type="button"
-                  onClick={() => router.push(`/tasks/${parentTask.id}`)}
-                  className="flex max-w-[220px] items-center gap-1 truncate hover:text-[#030526] transition-colors"
-                  title={parentTask.title}
-                >
-                  {parentTask.title}
-                </button>
-              </>
-            )}
-            <span>/</span>
-            <span className="text-[#030526] font-medium">
-              {isSubtask ? "Subtask Review" : "Task Review"}
-            </span>
-          </div>
-          <h1 className="text-2xl font-semibold text-[#080D69]">
-            {task.title}
-          </h1>
-          <p className="text-sm text-[#5F6799]">
-            Plan, assign, track, and manage all project tasks from one place
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        breadcrumbs={breadcrumbs}
+        title={task.title}
+        subtitle="Plan, assign, track, and manage all project tasks from one place"
+      />
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="success">{task.status?.name || "Unknown"}</Badge>
         <Badge variant={priorityVariant(task.priority)}>

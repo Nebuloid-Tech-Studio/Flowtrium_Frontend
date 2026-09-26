@@ -1,36 +1,24 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { FolderKanban, GripVertical, Layers } from "lucide-react";
 import { type DragEndEvent } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
 import ProjectStatusHeader from "@/components/project-statuses/ProjectStatusHeader";
 import ProjectStatusList from "@/components/project-statuses/ProjectStatusList";
 import ProjectStatusModal from "@/components/project-statuses/ProjectStatusModal";
+import ProjectSettingsNav from "@/components/settings/ProjectSettingsNav";
 import { useProjectStatuses } from "@/hooks/use-project-statuses";
 import { reorderProjectStatuses } from "@/services/project-status.service";
 import { useAppSelector } from "@/lib/store/hooks";
 import { decodeAccessToken } from "@/lib/utils";
 import type { ProjectStatus } from "@/types/project-status";
 
-const sidebarItems = [
-  { label: "Project Templates", href: "/settings/projects/project-templates", active: false },
-  { label: "Project Statuses", href: "/settings/projects/project-statuses", active: true },
-  { label: "Approval Workflow", href: "/settings/projects/approval-workflow", active: false },
-  { label: "Project Defaults", href: "/settings/projects/project-defaults", active: false },
-];
-
 export default function ProjectStatusesPage() {
   const [showModal, setShowModal] = useState(false);
   const [editStatusId, setEditStatusId] = useState<string | null>(null);
 
-  const {
-    statuses,
-    setStatuses,
-    loading,
-    error,
-    refetch,
-  } = useProjectStatuses();
+  const { statuses, setStatuses, loading, error, refetch } =
+    useProjectStatuses();
 
   const reduxRole = useAppSelector((state) => state.auth.user?.role);
   const [tokenRole, setTokenRole] = useState<string | undefined>(undefined);
@@ -92,8 +80,8 @@ export default function ProjectStatusesPage() {
               Access Denied
             </h3>
             <p className="max-w-sm text-[13px] text-[#6B7280]">
-              You don&apos;t have permission to view project statuses.
-              Contact your administrator for access.
+              You don&apos;t have permission to view project statuses. Contact
+              your administrator for access.
             </p>
           </div>
         </div>
@@ -106,31 +94,7 @@ export default function ProjectStatusesPage() {
       <ProjectStatusHeader />
 
       <div className="flex gap-5">
-        <div className="w-[240px] shrink-0">
-          <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
-            <div className="mb-3 flex items-center gap-2">
-              <FolderKanban className="h-5 w-5 text-[#3B82F6]" />
-              <h3 className="text-[14px] font-semibold text-[#111827]">
-                Project Settings
-              </h3>
-            </div>
-            <nav className="space-y-1">
-              {sidebarItems.map((item) => (
-                <a
-                  key={item.label}
-                  href={item.href}
-                  className={`block rounded-lg px-3 py-2 text-[13px] transition-colors ${
-                    item.active
-                      ? "bg-[#EEF2FF] font-medium text-[#3B82F6]"
-                      : "text-[#6B7280] hover:bg-[#F9FAFB] hover:text-[#374151]"
-                  }`}
-                >
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-          </div>
-        </div>
+        <ProjectSettingsNav />
 
         <div className="flex-1 min-w-0">
           <ProjectStatusList

@@ -125,7 +125,8 @@ export default function ProjectDefaultsDepartmentSelect({
                   tabIndex={0}
                   onClick={handleClear}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") handleClear(e as unknown as React.MouseEvent);
+                    if (e.key === "Enter" || e.key === " ")
+                      handleClear(e as unknown as React.MouseEvent);
                   }}
                   className="rounded-full p-0.5 text-[#9CA3AF] hover:bg-gray-100 hover:text-[#6B7280] cursor-pointer"
                 >

@@ -1,6 +1,7 @@
 "use client";
 
-import { Bell, Plus, ChevronDown } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
+import PageHeader from "@/components/navigation/PageHeader";
 
 interface ProjectTemplateHeaderProps {
   onCreateTemplate?: () => void;
@@ -12,38 +13,21 @@ export default function ProjectTemplateHeader({
   canCreate,
 }: ProjectTemplateHeaderProps) {
   return (
-    <header className="flex h-[72px] items-center justify-between">
-      <div>
-        <h1 className="text-[22px] font-semibold text-[#111827]">
-          Settings / Projects / Project Templates
-        </h1>
-        <p className="mt-[2px] text-[13px] text-[#6B7280]">
-          Manage your workspace and system preferences.
-        </p>
-      </div>
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-[#030526] hover:bg-gray-100 transition-colors"
-        >
-          <Bell className="h-[18px] w-[18px]" />
-        </button>
-        <button
-          type="button"
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-[#030526] hover:bg-gray-100 transition-colors"
-        >
-          <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-            <circle cx="12" cy="12" r="10" fill="#F97316" stroke="none" />
-            <circle cx="12" cy="12" r="4" fill="white" />
-          </svg>
-        </button>
-        {canCreate && (
+    <PageHeader
+      breadcrumbs={[
+        { label: "Settings", href: "/settings" },
+        { label: "Project Settings", href: "/settings/projects" },
+      ]}
+      title="Project Templates"
+      subtitle="Create and manage templates to quickly start new projects."
+      actions={
+        canCreate ? (
           <button
             type="button"
             onClick={onCreateTemplate}
-            className="ml-1 inline-flex h-[38px] items-center gap-0 rounded-lg bg-[#3B82F6] text-sm font-medium text-white hover:bg-[#2563EB] transition-colors overflow-hidden"
+            className="inline-flex h-[38px] items-center gap-0 overflow-hidden rounded-lg bg-[#3B82F6] text-sm font-medium text-white transition-colors hover:bg-[#2563EB]"
           >
-            <span className="inline-flex items-center gap-2 px-4 h-full">
+            <span className="inline-flex h-full items-center gap-2 px-4">
               <Plus className="h-4 w-4" />
               Create Template
             </span>
@@ -51,8 +35,8 @@ export default function ProjectTemplateHeader({
               <ChevronDown className="h-3.5 w-3.5" />
             </span>
           </button>
-        )}
-      </div>
-    </header>
+        ) : null
+      }
+    />
   );
 }

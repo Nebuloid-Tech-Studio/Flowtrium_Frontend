@@ -1,5 +1,6 @@
 "use client";
 
+import PageHeader from "@/components/navigation/PageHeader";
 import ProfileCard from "../components/ProfileCard";
 import ProfileSidebar from "../components/ProfileSidebar";
 import { useProfile } from "../hooks/useProfile";
@@ -31,14 +32,14 @@ export default function GeneralSettingsPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-[16px] font-semibold text-[#111827]">
-          Settings / General Settings / Personal Profile
-        </h1>
-        <p className="mt-[4px] text-[12px] text-[#6B7280]">
-          Manage your workspace and system preferences.
-        </p>
-      </div>
+      <PageHeader
+        breadcrumbs={[
+          { label: "Settings", href: "/settings" },
+          { label: "General Settings" },
+        ]}
+        title="Personal Profile"
+        subtitle="Manage your workspace and system preferences."
+      />
 
       <div className="flex gap-4">
         <ProfileSidebar />

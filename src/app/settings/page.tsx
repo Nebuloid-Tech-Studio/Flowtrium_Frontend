@@ -1,10 +1,13 @@
 import SettingsGrid from "@/components/settings/SettingsGrid";
-import SettingsHeader from "@/components/settings/SettingsHeader";
+import PageHeader from "@/components/navigation/PageHeader";
 
 export default function SettingsPage() {
   return (
     <div className="space-y-[16px]">
-      <SettingsHeader />
+      <PageHeader
+        title="Settings"
+        subtitle="Manage your workspace and system preferences."
+      />
       <SettingsGrid />
     </div>
   );

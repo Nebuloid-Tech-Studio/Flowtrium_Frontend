@@ -1,0 +1,45 @@
+import Sidebar from "@/components/dashboard/Sidebar";
+import AppHeader from "./AppHeader";
+import { HeaderActionsProvider } from "./HeaderActionsSlot";
+
+export default function AppShell({
+  activePage,
+  fullBleed = false,
+  children,
+}: {
+  activePage?: string;
+  fullBleed?: boolean;
+  children: React.ReactNode;
+}) {
+  if (fullBleed) {
+    return (
+      <HeaderActionsProvider>
+        <div className="flex h-screen overflow-hidden bg-[#F6F7FB]">
+          <Sidebar activePage={activePage} />
+          <main className="flex-1 overflow-hidden">
+            <div className="flex h-full flex-col">
+              <div className="px-5 pt-4">
+                <AppHeader />
+              </div>
+              <div className="min-h-0 flex-1">{children}</div>
+            </div>
+          </main>
+        </div>
+      </HeaderActionsProvider>
+    );
+  }
+
+  return (
+    <HeaderActionsProvider>
+      <div className="flex h-screen overflow-hidden bg-[#F6F7FB]">
+        <Sidebar activePage={activePage} />
+        <main className="flex-1 overflow-auto">
+          <div className="mx-auto w-full max-w-[1750px] px-5 pb-5 pt-4">
+            <AppHeader />
+            {children}
+          </div>
+        </main>
+      </div>
+    </HeaderActionsProvider>
+  );
+}

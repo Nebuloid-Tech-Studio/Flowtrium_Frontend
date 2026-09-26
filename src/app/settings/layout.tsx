@@ -1,4 +1,4 @@
-import Sidebar from "@/components/dashboard/Sidebar";
+import AppShell from "@/components/layout/AppShell";
 import SettingsProviders from "./SettingsProviders";
 
 export default function SettingsLayout({
@@ -8,12 +8,7 @@ export default function SettingsLayout({
 }) {
   return (
     <SettingsProviders>
-      <div className="flex h-screen overflow-hidden bg-[#F6F7FB]">
-        <Sidebar activePage="Settings" />
-        <main className="flex-1 overflow-auto">
-          <div className="mx-auto w-full max-w-[1750px] p-5">{children}</div>
-        </main>
-      </div>
+      <AppShell activePage="Settings">{children}</AppShell>
     </SettingsProviders>
   );
 }

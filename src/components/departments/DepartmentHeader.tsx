@@ -1,6 +1,7 @@
 "use client";
 
-import { Bell, Plus, ChevronDown } from "lucide-react";
+import { Plus } from "lucide-react";
+import PageHeader from "@/components/navigation/PageHeader";
 
 interface DepartmentHeaderProps {
   onAddDepartment?: () => void;
@@ -12,45 +13,22 @@ export default function DepartmentHeader({
   canCreate,
 }: DepartmentHeaderProps) {
   return (
-    <header className="flex h-[72px] items-center justify-between">
-      <div>
-        <h1 className="text-[22px] font-semibold text-[#111827]">
-          User Management / Departments
-        </h1>
-        <p className="mt-[2px] text-[13px] text-[#6B7280]">
-          Manage all departments, their hierarchy and team structure.
-        </p>
-      </div>
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-[#030526] hover:bg-gray-100 transition-colors"
-        >
-          <Bell className="h-[18px] w-[18px]" />
-        </button>
-        <button
-          type="button"
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-[#030526] hover:bg-gray-100 transition-colors"
-        >
-          <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-            <circle cx="12" cy="12" r="10" fill="#F97316" stroke="none" />
-            <circle cx="12" cy="12" r="4" fill="white" />
-          </svg>
-        </button>
-        {canCreate && (
+    <PageHeader
+      breadcrumbs={[{ label: "User Management", href: "/user-management" }]}
+      title="Departments"
+      subtitle="Manage all departments, their hierarchy and team structure."
+      actions={
+        canCreate ? (
           <button
             type="button"
             onClick={onAddDepartment}
-            className="ml-3 inline-flex h-[38px] items-center gap-2 rounded-lg bg-[#030526] px-[18px] text-sm font-medium text-white hover:bg-[#1a1d30] transition-colors"
+            className="inline-flex h-[38px] items-center gap-2 rounded-lg bg-[#030526] px-[18px] text-sm font-medium text-white transition-colors hover:bg-[#1a1d30]"
           >
-
             <Plus className="h-4 w-4" />
             Add New Department
-
-
           </button>
-        )}
-      </div>
-    </header>
+        ) : null
+      }
+    />
   );
 }

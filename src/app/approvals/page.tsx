@@ -3,6 +3,7 @@
 import ApprovalsDataTable from "@/components/approvals/ApprovalsDataTable";
 import ApprovalsFilterTabs from "@/components/approvals/ApprovalsFilterTabs";
 import ApprovalsSummaryCards from "@/components/approvals/ApprovalsSummaryCards";
+import PageHeader from "@/components/navigation/PageHeader";
 import { useApprovals } from "@/hooks/use-approvals";
 import type { DeliverableApprovalState } from "@/types/deliverable";
 
@@ -32,10 +33,7 @@ export default function ApprovalsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-xl font-bold text-[#080D69]">Approvals</h1>
-        <p className="text-sm text-[#5F6799]">Review All</p>
-      </div>
+      <PageHeader title="Approvals" subtitle="Review All" />
 
       <section>
         <h2 className="mb-3 text-sm font-semibold text-[#080D69]">

@@ -16,7 +16,7 @@ export default function ProfileSidebar() {
             Personal Profile
           </span>
         </div>
-        <div className="flex h-9 items-center gap-2 rounded-lg px-3 text-[#6B7280] hover:bg-gray-50 transition-colors">
+        <div className="flex h-9 cursor-not-allowed items-center gap-2 rounded-lg px-3 text-[#6B7280] opacity-50">
           <Settings className="h-4 w-4" />
           <span className="text-[13px] font-medium">Preferences</span>
         </div>

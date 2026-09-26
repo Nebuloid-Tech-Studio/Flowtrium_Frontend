@@ -53,6 +53,7 @@ const categories: SettingsCategory[] = [
       "Manage authentication, SSO, session policies, and audit logs.",
     icon: Shield,
     route: "/settings/security",
+    disabled: true,
   },
   {
     id: "tasks",
@@ -61,6 +62,7 @@ const categories: SettingsCategory[] = [
       "Configure task statuses, priorities, and default assignee rules.",
     icon: ListChecks,
     route: "/settings/tasks",
+    disabled: true,
   },
   {
     id: "notifications",
@@ -68,6 +70,7 @@ const categories: SettingsCategory[] = [
     description: "Control email, in-app, and push notification preferences.",
     icon: Bell,
     route: "/settings/notifications",
+    disabled: true,
   },
   {
     id: "branding",
@@ -75,6 +78,7 @@ const categories: SettingsCategory[] = [
     description: "Customize your workspace with logos, colors, and templates.",
     icon: Palette,
     route: "/settings/branding",
+    disabled: true,
   },
   {
     id: "integrations",
@@ -90,12 +94,13 @@ const categories: SettingsCategory[] = [
       "Export workspace data, manage backups, and configure retention.",
     icon: Database,
     route: "/settings/data",
+    disabled: true,
   },
 ];
 
 export default function SettingsGrid() {
   return (
-    <div className="mt-6 rounded-xl border border-[#E5E7EB] bg-white p-6">
+    <div className="rounded-xl border border-[#E5E7EB] bg-white p-6">
       <h2 className="mb-5 text-sm font-semibold text-[#111827]">
         Settings Categories
       </h2>

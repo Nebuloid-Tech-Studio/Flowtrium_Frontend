@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
+import PageHeader from "@/components/navigation/PageHeader";
 import {
   getAssetProjects,
   getAssetTasks,
@@ -273,7 +274,9 @@ function FilePreviewModal({
             ) : (
               <div className="flex flex-col items-center gap-2 text-[#9CA3AF]">
                 <Icon className="h-10 w-10" />
-                <span className="text-xs">Preview not available for this file type</span>
+                <span className="text-xs">
+                  Preview not available for this file type
+                </span>
               </div>
             )}
           </div>
@@ -315,7 +318,9 @@ function FilePreviewModal({
 
 export default function FilesAssetsPage() {
   const [navLevel, setNavLevel] = useState<NavLevel>("projects");
-  const [selectedProject, setSelectedProject] = useState<AssetProject | null>(null);
+  const [selectedProject, setSelectedProject] = useState<AssetProject | null>(
+    null,
+  );
   const [selectedTask, setSelectedTask] = useState<AssetTask | null>(null);
 
   const [projects, setProjects] = useState<AssetProject[]>([]);
@@ -448,12 +453,9 @@ export default function FilesAssetsPage() {
       : true,
   );
 
-  const handleSearchSubmit = useCallback(
-    (e: React.FormEvent) => {
-      e.preventDefault();
-    },
-    [],
-  );
+  const handleSearchSubmit = useCallback((e: React.FormEvent) => {
+    e.preventDefault();
+  }, []);
 
   const handleClearSearch = useCallback(() => {
     setSearchInput("");
@@ -462,16 +464,14 @@ export default function FilesAssetsPage() {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-[#080D69]">Files & Assets</h1>
-          <p className="text-sm text-[#9CA3AF]">
-            {organizationName
-              ? `${organizationName} — Browse files organized by project and task`
-              : "Store, organize and share files securely with your team."}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Files & Assets"
+        subtitle={
+          organizationName
+            ? `${organizationName} — Browse files organized by project and task`
+            : "Store, organize and share files securely with your team."
+        }
+      />
 
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm">
@@ -587,7 +587,8 @@ export default function FilesAssetsPage() {
                         {project.name}
                       </p>
                       <p className="text-xs text-[#9CA3AF]">
-                        {project.taskCount} task{project.taskCount !== 1 ? "s" : ""}
+                        {project.taskCount} task
+                        {project.taskCount !== 1 ? "s" : ""}
                       </p>
                     </div>
                   </div>
@@ -599,7 +600,9 @@ export default function FilesAssetsPage() {
                     </div>
                     <div className="flex items-center gap-1.5">
                       <FileText className="h-3.5 w-3.5" />
-                      <span className="font-medium">{project.documentCount}</span>
+                      <span className="font-medium">
+                        {project.documentCount}
+                      </span>
                       <span>Docs</span>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -634,7 +637,9 @@ export default function FilesAssetsPage() {
                 variant="outline"
                 size="sm"
                 className="gap-2"
-                onClick={() => selectedProject && fetchTasks(selectedProject.id)}
+                onClick={() =>
+                  selectedProject && fetchTasks(selectedProject.id)
+                }
               >
                 Retry
               </Button>
@@ -824,10 +829,6 @@ function FilePreviewThumb({ url }: { url: string }) {
   }
 
   return (
-    <img
-      src={blobUrl}
-      alt="Preview"
-      className="h-full w-full object-cover"
-    />
+    <img src={blobUrl} alt="Preview" className="h-full w-full object-cover" />
   );
 }

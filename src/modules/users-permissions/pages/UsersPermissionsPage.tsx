@@ -2,6 +2,7 @@
 
 import { Building2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import PageHeader from "@/components/navigation/PageHeader";
 import { useAppSelector } from "@/lib/store/hooks";
 import PermissionCard from "../components/PermissionCard";
 import PermissionEmpty from "../components/PermissionEmpty";
@@ -98,7 +99,10 @@ export default function UsersPermissionsPage() {
       <div className="h-fit w-[240px] shrink-0 rounded-xl border border-[#E5E7EB] bg-white p-3">
         <div className="mb-3 flex h-10 items-center gap-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#EEF2FF]">
-            <Building2 className="h-[18px] w-[18px] text-[#4F46E5]" strokeWidth={1.8} />
+            <Building2
+              className="h-[18px] w-[18px] text-[#4F46E5]"
+              strokeWidth={1.8}
+            />
           </div>
           <span className="text-[13px] font-semibold text-[#111827]">
             Users &amp; Permissions
@@ -120,15 +124,11 @@ export default function UsersPermissionsPage() {
 
   function renderPageHeader() {
     return (
-      <div>
-        <h1 className="text-[16px] font-semibold text-[#111827]">
-          Settings / User &amp; Permissions
-          {selectedRole && ` / ${selectedRole.name}`}
-        </h1>
-        <p className="mt-[4px] text-[12px] text-[#6B7280]">
-          Manage your workspace and system preferences.
-        </p>
-      </div>
+      <PageHeader
+        breadcrumbs={[{ label: "Settings", href: "/settings" }]}
+        title="Users & Permissions"
+        subtitle="Manage your workspace and system preferences."
+      />
     );
   }
 

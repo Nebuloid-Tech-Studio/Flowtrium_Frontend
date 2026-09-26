@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
+import PageHeader from "@/components/navigation/PageHeader";
 import OrganizationSidebar from "../components/OrganizationSidebar";
 import WorkingScheduleCard from "../components/WorkingScheduleCard";
 import { useWorkingDays } from "../hooks/useWorkingDays";
@@ -28,15 +29,14 @@ export default function WorkingSchedulePage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-[16px] font-semibold text-[#111827]">
-          Settings / Organization Settings / Working Schedule
-        </h1>
-        <p className="mt-[4px] text-[12px] text-[#6B7280]">
-          Configure your organization&apos;s working days, shift timings and
-          attendance schedule.
-        </p>
-      </div>
+      <PageHeader
+        breadcrumbs={[
+          { label: "Settings", href: "/settings" },
+          { label: "Organization Settings", href: "/settings/organization" },
+        ]}
+        title="Working Schedule"
+        subtitle="Configure your organization's working days, shift timings and attendance schedule."
+      />
 
       <div className="flex gap-4">
         <OrganizationSidebar active="working-schedule" />

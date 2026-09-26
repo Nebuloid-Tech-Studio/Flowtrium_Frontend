@@ -2,13 +2,17 @@
 
 import { useState } from "react";
 import CreateProjectModal from "@/components/projects/create/CreateProjectModal";
-import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
+import ProjectOverviewModal from "@/components/projects/ProjectOverviewModal";
 import ProjectsAlertBanner from "@/components/projects/ProjectsAlertBanner";
 import ProjectsDataTable from "@/components/projects/ProjectsDataTable";
 import ProjectsHeader from "@/components/projects/ProjectsHeader";
 import ProjectsKPICards from "@/components/projects/ProjectsKPICards";
-import ProjectOverviewModal from "@/components/projects/ProjectOverviewModal";
+import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 import { useDeleteProject } from "@/hooks/use-delete-project";
+import {
+  notifyProjectCreated,
+  useProjectCreated,
+} from "@/hooks/use-project-created";
 import { useProjects } from "@/hooks/use-projects";
 import type { Project } from "@/types/projects";
 
@@ -33,19 +37,27 @@ export default function ProjectsPage() {
     setPage,
   } = useProjects();
 
-  const { remove: deleteProject, isDeleting, error: deleteError, resetError } = useDeleteProject();
+  const {
+    remove: deleteProject,
+    isDeleting,
+    error: deleteError,
+    resetError,
+  } = useDeleteProject();
+
+  useProjectCreated(refetch);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [deleteProjectTarget, setDeleteProjectTarget] = useState<Project | null>(null);
+  const [deleteProjectTarget, setDeleteProjectTarget] =
+    useState<Project | null>(null);
   const [viewProjectId, setViewProjectId] = useState<string | null>(null);
-
-  const handleNewProject = () => {
-    clearEditingProject();
-    setIsModalOpen(true);
-  };
 
   const handleEdit = (id: string) => {
     onEdit(id);
+    setIsModalOpen(true);
+  };
+
+  const handleNewProject = () => {
+    clearEditingProject();
     setIsModalOpen(true);
   };
 
@@ -55,7 +67,7 @@ export default function ProjectsPage() {
   };
 
   const handleCreated = () => {
-    refetch();
+    notifyProjectCreated();
   };
 
   const handleDeleteClick = (id: string) => {

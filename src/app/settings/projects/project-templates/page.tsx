@@ -1,22 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FolderKanban } from "lucide-react";
 import ProjectTemplateHeader from "@/components/project-templates/ProjectTemplateHeader";
 import ProjectTemplateTable from "@/components/project-templates/ProjectTemplateTable";
 import ProjectTemplateModal from "@/components/project-templates/ProjectTemplateModal";
+import ProjectSettingsNav from "@/components/settings/ProjectSettingsNav";
 import { useProjectTemplates } from "@/hooks/use-project-templates";
 import { useDeleteProjectTemplate } from "@/hooks/use-delete-project-template";
 import { useAppSelector } from "@/lib/store/hooks";
 import { decodeAccessToken } from "@/lib/utils";
 import type { ProjectTemplate } from "@/types/project-template";
-
-const sidebarItems = [
-  { label: "Project Templates", href: "/settings/projects/project-templates", active: true },
-  { label: "Project Statuses", href: "/settings/projects/project-statuses", active: false },
-  { label: "Approval Workflow", href: "/settings/projects/approval-workflow", active: false },
-  { label: "Project Defaults", href: "/settings/projects/project-defaults", active: false },
-];
 
 export default function ProjectTemplatesPage() {
   const [showModal, setShowModal] = useState(false);
@@ -93,8 +86,8 @@ export default function ProjectTemplatesPage() {
               Access Denied
             </h3>
             <p className="max-w-sm text-[13px] text-[#6B7280]">
-              You don&apos;t have permission to view project templates.
-              Contact your administrator for access.
+              You don&apos;t have permission to view project templates. Contact
+              your administrator for access.
             </p>
           </div>
         </div>
@@ -115,43 +108,10 @@ export default function ProjectTemplatesPage() {
 
       <div className="flex gap-5">
         {/* Left Sidebar */}
-        <div className="w-[240px] shrink-0">
-          <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
-            <div className="mb-3 flex items-center gap-2">
-              <FolderKanban className="h-5 w-5 text-[#3B82F6]" />
-              <h3 className="text-[14px] font-semibold text-[#111827]">
-                Project Settings
-              </h3>
-            </div>
-            <nav className="space-y-1">
-              {sidebarItems.map((item) => (
-                <a
-                  key={item.label}
-                  href={item.href}
-                  className={`block rounded-lg px-3 py-2 text-[13px] transition-colors ${
-                    item.active
-                      ? "bg-[#EEF2FF] font-medium text-[#3B82F6]"
-                      : "text-[#6B7280] hover:bg-[#F9FAFB] hover:text-[#374151]"
-                  }`}
-                >
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-          </div>
-        </div>
+        <ProjectSettingsNav />
 
         {/* Main Content */}
         <div className="flex-1 min-w-0">
-          <div className="mb-4">
-            <h2 className="text-[16px] font-semibold text-[#111827]">
-              Project Templates
-            </h2>
-            <p className="mt-1 text-[13px] text-[#6B7280]">
-              Create and manage templates to quickly start new projects.
-            </p>
-          </div>
-
           <ProjectTemplateTable
             templates={templates}
             loading={loading}

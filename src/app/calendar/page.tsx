@@ -2,7 +2,6 @@
 
 import {
   AlertCircle,
-  Bell,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -25,6 +24,7 @@ import {
   useGoogleCalendarStatus,
 } from "@/hooks/use-google-calendar";
 import { cn } from "@/lib/utils";
+import PageHeader from "@/components/navigation/PageHeader";
 import type { GoogleCalendarEvent } from "@/types/google-calendar";
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -536,13 +536,10 @@ export default function CalendarPage() {
   if (!isConnected) {
     return (
       <div className="space-y-4">
-        <header>
-          <h1 className="text-2xl font-semibold text-[#111827]">Calendar</h1>
-          <p className="mt-1 text-[13px] text-[#6B7280]">
-            Manage meetings, milestones, deadlines, and team schedules from one
-            centralized workspace.
-          </p>
-        </header>
+        <PageHeader
+          title="Calendar"
+          subtitle="Manage meetings, milestones, deadlines, and team schedules from one centralized workspace."
+        />
         <div className="rounded-xl border border-[#E5E7EB] bg-white px-6 py-5">
           <div className="space-y-3">
             <div className="flex items-center gap-2">
@@ -574,52 +571,46 @@ export default function CalendarPage() {
 
   /* ── Connected: full calendar workspace ── */
   return (
-    <div className="flex h-[calc(100vh-40px)] flex-col">
+    <div className="flex h-[calc(100vh-84px)] flex-col">
       {/* Header */}
-      <div className="flex items-center justify-between pb-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-[#111827]">Calendar</h1>
-          <p className="mt-0.5 text-[13px] text-[#6B7280]">
-            Manage meetings, milestones, deadlines, and team schedules from one
-            centralized workspace.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          {calendars.length > 0 && (
-            <select
-              value={selectedCalendarId ?? ""}
-              onChange={(e) => setSelectedCalendarId(e.target.value || null)}
-              className="h-[34px] rounded-lg border border-[#D9DBEA] bg-white px-3 text-[13px] text-[#111827] outline-none focus:border-[#5665F8]"
-            >
-              <option value="">Select calendar</option>
-              {calendars.map((cal) => (
-                <option key={cal.id} value={cal.id}>
-                  {cal.summary}
-                  {cal.primary ? " (primary)" : ""}
-                </option>
-              ))}
-            </select>
-          )}
-          <button
-            type="button"
-            className="flex h-[34px] w-[34px] items-center justify-center rounded-lg border border-[#D9DBEA] bg-white text-[#5F6799] hover:bg-gray-50"
-            title="Notifications"
-          >
-            <Bell className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setCreateModalDate(undefined);
-              setShowCreateModal(true);
-            }}
-            disabled={!selectedCalendarId}
-            className="inline-flex h-[34px] items-center gap-2 rounded-lg bg-[#4F46E5] px-4 text-[13px] font-medium text-white hover:bg-[#4338CA] disabled:opacity-50"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Create Event
-          </button>
-        </div>
+      <div className="pb-4">
+        <PageHeader
+          title="Calendar"
+          subtitle="Manage meetings, milestones, deadlines, and team schedules from one centralized workspace."
+          actions={
+            <div className="flex items-center gap-3">
+              {calendars.length > 0 && (
+                <select
+                  value={selectedCalendarId ?? ""}
+                  onChange={(e) =>
+                    setSelectedCalendarId(e.target.value || null)
+                  }
+                  className="h-[34px] rounded-lg border border-[#D9DBEA] bg-white px-3 text-[13px] text-[#111827] outline-none focus:border-[#5665F8]"
+                >
+                  <option value="">Select calendar</option>
+                  {calendars.map((cal) => (
+                    <option key={cal.id} value={cal.id}>
+                      {cal.summary}
+                      {cal.primary ? " (primary)" : ""}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setCreateModalDate(undefined);
+                  setShowCreateModal(true);
+                }}
+                disabled={!selectedCalendarId}
+                className="inline-flex h-[34px] items-center gap-2 rounded-lg bg-[#4F46E5] px-4 text-[13px] font-medium text-white hover:bg-[#4338CA] disabled:opacity-50"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Create Event
+              </button>
+            </div>
+          }
+        />
       </div>
 
       {/* Toolbar */}

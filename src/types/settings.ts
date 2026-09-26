@@ -6,4 +6,5 @@ export interface SettingsCategory {
   description: string;
   icon: LucideIcon;
   route: string;
+  disabled?: boolean;
 }

@@ -9,6 +9,24 @@ export default function SettingsCard({
 }) {
   const Icon = category.icon;
 
+  if (category.disabled) {
+    return (
+      <div className="flex h-[76px] cursor-default items-center rounded-[10px] border border-[#E5E7EB] bg-white p-4 opacity-60">
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#EEF2FF]">
+          <Icon className="h-[18px] w-[18px] text-[#4F46E5]" />
+        </div>
+        <div className="ml-3 flex-1">
+          <p className="text-[13px] font-semibold leading-[18px] text-[#111827]">
+            {category.title}
+          </p>
+          <p className="line-clamp-2 text-[11px] leading-[14px] text-[#6B7280]">
+            {category.description}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <Link
       href={category.route}

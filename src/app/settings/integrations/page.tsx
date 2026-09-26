@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import GoogleCalendarCard from "@/components/settings/GoogleCalendarCard";
 import GoogleDriveCard from "@/components/settings/GoogleDriveCard";
-import SettingsHeader from "@/components/settings/SettingsHeader";
+import PageHeader from "@/components/navigation/PageHeader";
 import { useConnectGoogleCalendar } from "@/hooks/use-google-calendar";
 import { useConnectGoogleDrive } from "@/hooks/use-google-drive";
 
@@ -104,16 +104,11 @@ function IntegrationsContent() {
 
   return (
     <div className="space-y-[16px]">
-      <SettingsHeader />
-
-      <div className="rounded-xl border border-[#E5E7EB] bg-white p-6">
-        <h2 className="text-[15px] font-semibold text-[#111827]">
-          Integrations
-        </h2>
-        <p className="mt-1 text-[13px] text-[#6B7280]">
-          Connect third-party services to enhance your workspace.
-        </p>
-      </div>
+      <PageHeader
+        breadcrumbs={[{ label: "Settings", href: "/settings" }]}
+        title="Integrations"
+        subtitle="Connect third-party services to enhance your workspace."
+      />
 
       <GoogleDriveCard onReconnect={handleConnect} />
 
@@ -136,15 +131,11 @@ function IntegrationsContent() {
 function IntegrationsFallback() {
   return (
     <div className="space-y-[16px]">
-      <SettingsHeader />
-      <div className="rounded-xl border border-[#E5E7EB] bg-white p-6">
-        <h2 className="text-[15px] font-semibold text-[#111827]">
-          Integrations
-        </h2>
-        <p className="mt-1 text-[13px] text-[#6B7280]">
-          Connect third-party services to enhance your workspace.
-        </p>
-      </div>
+      <PageHeader
+        breadcrumbs={[{ label: "Settings", href: "/settings" }]}
+        title="Integrations"
+        subtitle="Connect third-party services to enhance your workspace."
+      />
       <div className="rounded-xl border border-[#E5E7EB] bg-white p-6">
         <div className="flex items-center gap-3">
           <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#4F46E5] border-t-transparent" />

@@ -1,5 +1,6 @@
 "use client";
 
+import PageHeader from "@/components/navigation/PageHeader";
 import OrganizationInformationCard from "../components/OrganizationInformationCard";
 import OrganizationSidebar from "../components/OrganizationSidebar";
 import { useOrganization } from "../hooks/useOrganization";
@@ -28,14 +29,14 @@ export default function OrganizationSettingsPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-[16px] font-semibold text-[#111827]">
-          Settings / Organization Settings / Organizational Information
-        </h1>
-        <p className="mt-[4px] text-[12px] text-[#6B7280]">
-          Manage your workspace and system preferences.
-        </p>
-      </div>
+      <PageHeader
+        breadcrumbs={[
+          { label: "Settings", href: "/settings" },
+          { label: "Organization Settings" },
+        ]}
+        title="Organizational Information"
+        subtitle="Manage your workspace and system preferences."
+      />
 
       <div className="flex gap-4">
         <OrganizationSidebar active="organization-information" />

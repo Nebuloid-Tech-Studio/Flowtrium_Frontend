@@ -1,7 +1,17 @@
 "use client";
 
-import { AlertCircle, CheckCircle2, ExternalLink, HardDrive, Loader2, Unplug } from "lucide-react";
-import { useDisconnectGoogleDrive, useGoogleDriveStatus } from "@/hooks/use-google-drive";
+import {
+  AlertCircle,
+  CheckCircle2,
+  ExternalLink,
+  HardDrive,
+  Loader2,
+  Unplug,
+} from "lucide-react";
+import {
+  useDisconnectGoogleDrive,
+  useGoogleDriveStatus,
+} from "@/hooks/use-google-drive";
 import { cn } from "@/lib/utils";
 
 interface GoogleDriveCardProps {
@@ -34,7 +44,8 @@ export default function GoogleDriveCard({ onReconnect }: GoogleDriveCardProps) {
             Google Drive
           </h3>
           <p className="text-[13px] text-[#6B7280]">
-            Store task attachments and deliverable versions in your Google Drive.
+            Store task attachments and deliverable versions in your Google
+            Drive.
           </p>
         </div>
       </div>
