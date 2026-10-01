@@ -13,7 +13,12 @@ export function getAccessToken(): string | null {
   return localStorage.getItem("accessToken");
 }
 
-export function decodeAccessToken(): { userId?: number; email?: string; role?: string; orgId?: number } | null {
+export function decodeAccessToken(): {
+  userId?: number;
+  email?: string;
+  role?: string;
+  orgId?: number;
+} | null {
   const token = getAccessToken();
   if (!token) return null;
   try {
@@ -39,4 +44,21 @@ export function getAuthHeaders(): Record<string, string> {
     headers.Authorization = `Bearer ${token}`;
   }
   return headers;
+}
+
+export function isAccessTokenValid(): boolean {
+  const token = getAccessToken();
+  if (!token) return false;
+  try {
+    const payloadPart = token.split(".")[1];
+    if (!payloadPart) return false;
+    const base64 = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+    const payload = JSON.parse(atob(padded)) as { exp?: number };
+    if (typeof payload.exp !== "number") return true;
+    // 30s allowance guards against small client/server clock differences.
+    return payload.exp * 1000 + 30_000 > Date.now();
+  } catch {
+    return false;
+  }
 }

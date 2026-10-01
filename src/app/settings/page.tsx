@@ -1,5 +1,6 @@
-import SettingsGrid from "@/components/settings/SettingsGrid";
 import PageHeader from "@/components/navigation/PageHeader";
+import AccountSessionCard from "@/components/settings/AccountSessionCard";
+import SettingsGrid from "@/components/settings/SettingsGrid";
 
 export default function SettingsPage() {
   return (
@@ -9,6 +10,7 @@ export default function SettingsPage() {
         subtitle="Manage your workspace and system preferences."
       />
       <SettingsGrid />
+      <AccountSessionCard />
     </div>
   );
 }

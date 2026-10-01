@@ -35,6 +35,10 @@ export async function signin(email: string, password: string) {
   });
 }
 
+export async function signout() {
+  return request<null>("/auth/logout", { method: "POST" });
+}
+
 export async function signup(
   firstName: string,
   lastName: string,
