@@ -143,17 +143,13 @@ export default function AuthPage() {
 
       <div className="flex items-center justify-center gap-4 text-xs text-zinc-500">
         <a
-          href="https://docs.google.com/document/d/1SO-hR6m-FVrfmMyKe11i7-EgmtPv_Urh0tzcLWmR3R8/edit"
-          target="_blank"
-          rel="noopener noreferrer"
+          href="/privacy-policy"
           className="transition-colors hover:text-purple-300"
         >
           Privacy Policy
         </a>
         <a
-          href="https://docs.google.com/document/d/10IfiqGWPoqV7R7ulqqHljYK2XsGrtr9-ok9W_17tOzQ/edit"
-          target="_blank"
-          rel="noopener noreferrer"
+          href="/terms-and-conditions"
           className="transition-colors hover:text-purple-300"
         >
           Terms &amp; Conditions
