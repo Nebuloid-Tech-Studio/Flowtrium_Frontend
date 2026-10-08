@@ -62,3 +62,50 @@ export function isAccessTokenValid(): boolean {
     return false;
   }
 }
+
+export function isSuperAdmin(): boolean {
+  return decodeAccessToken()?.role === "SUPERADMIN";
+}
+
+export function getHomePath(): string {
+  return isSuperAdmin() ? "/super-admin" : "/dashboard";
+}
+
+async function refreshAccessToken(): Promise<boolean> {
+  const refreshToken = localStorage.getItem("refreshToken");
+  if (!refreshToken) return false;
+  try {
+    const res = await fetch(`${BASE_URL}/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken }),
+    });
+    if (!res.ok) return false;
+    const json = await res.json();
+    localStorage.setItem("accessToken", json.data.accessToken);
+    localStorage.setItem("refreshToken", json.data.refreshToken);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function authFetch(endpoint: string, options: RequestInit = {}): Promise<Response> {
+  const send = () =>
+    fetch(`${BASE_URL}${endpoint}`, {
+      ...options,
+      headers: { ...getAuthHeaders(), ...(options.headers as Record<string, string>) },
+    });
+
+  let res = await send();
+  if (res.status === 401) {
+    if (await refreshAccessToken()) {
+      res = await send();
+    } else {
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
+      window.location.href = "/auth";
+    }
+  }
+  return res;
+}

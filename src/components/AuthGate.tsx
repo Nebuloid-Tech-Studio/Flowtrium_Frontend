@@ -3,9 +3,11 @@
 import { Loader2 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
-import { isAccessTokenValid } from "@/lib/utils";
+import { getHomePath, isAccessTokenValid, isSuperAdmin } from "@/lib/utils";
 
 type AuthStatus = "checking" | "authenticated" | "unauthenticated";
+
+const SIGN_IN_PATHS = ["/", "/auth", "/auth/signin"];
 
 const PROTECTED_ROUTES = [
   "/activity-logs",
@@ -20,6 +22,7 @@ const PROTECTED_ROUTES = [
   "/projects",
   "/reports",
   "/settings",
+  "/super-admin",
   "/tasks",
   "/user-management",
   "/users",
@@ -69,10 +72,10 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       ? resolved.status
       : "checking";
 
-  const isRoot = pathname === "/";
+  const isSignInPage = SIGN_IN_PATHS.includes(pathname);
   const isProtected = isProtectedPath(pathname);
 
-  if (!isRoot && !isProtected) {
+  if (!isSignInPage && !isProtected) {
     return <>{children}</>;
   }
 
@@ -80,15 +83,21 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     return <AuthLoading />;
   }
 
-  if (isRoot) {
+  if (isSignInPage) {
     if (status === "authenticated") {
-      return <RedirectTo to="/dashboard" />;
+      return <RedirectTo to={getHomePath()} />;
     }
     return <>{children}</>;
   }
 
   if (status === "unauthenticated") {
     return <RedirectTo to="/auth" />;
+  }
+
+  // SuperAdmin has no organization, so the regular app pages have nothing to show them.
+  const onSuperAdminPage = pathname === "/super-admin" || pathname.startsWith("/super-admin/");
+  if (isSuperAdmin() !== onSuperAdminPage) {
+    return <RedirectTo to={getHomePath()} />;
   }
 
   return <>{children}</>;

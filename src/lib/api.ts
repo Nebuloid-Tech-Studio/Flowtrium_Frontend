@@ -53,3 +53,14 @@ export async function signup(
     body: JSON.stringify({ firstName, lastName, phoneNumber, email, password, companyName, businessAddress }),
   });
 }
+
+export async function getCurrentUser() {
+  return request<{
+    id: number;
+    email: string;
+    firstName: string;
+    lastName: string;
+    role: { id: number; name: string };
+  }>("/auth/me");
+}
+

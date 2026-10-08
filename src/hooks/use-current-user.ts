@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ApiResponse } from "@/lib/api";
 import { BASE_URL, getAuthHeaders } from "@/lib/utils";
@@ -35,11 +36,18 @@ async function fetchCurrentUser(): Promise<CurrentUser> {
 }
 
 export function useCurrentUser() {
+  const [isClient, setIsClient] = React.useState(false);
+
+  React.useEffect(() => {
+    setIsClient(true);
+  }, []);
+
   const query = useQuery({
     queryKey: ["currentUser"],
     queryFn: fetchCurrentUser,
     retry: 1,
     staleTime: 5 * 60 * 1000,
+    enabled: isClient && !!getAuthHeaders().Authorization,
   });
 
   const user = query.data ?? null;
