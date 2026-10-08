@@ -22,7 +22,6 @@ const PROTECTED_ROUTES = [
   "/projects",
   "/reports",
   "/settings",
-  "/super-admin",
   "/tasks",
   "/user-management",
   "/users",
@@ -95,9 +94,8 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   }
 
   // SuperAdmin has no organization, so the regular app pages have nothing to show them.
-  const onSuperAdminPage = pathname === "/super-admin" || pathname.startsWith("/super-admin/");
-  if (isSuperAdmin() !== onSuperAdminPage) {
-    return <RedirectTo to={getHomePath()} />;
+  if (isSuperAdmin()) {
+    return <RedirectTo to="/super-admin" />;
   }
 
   return <>{children}</>;

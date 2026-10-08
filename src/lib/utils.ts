@@ -102,9 +102,10 @@ export async function authFetch(endpoint: string, options: RequestInit = {}): Pr
     if (await refreshAccessToken()) {
       res = await send();
     } else {
+      const loginPath = isSuperAdmin() ? "/super-admin" : "/auth";
       localStorage.removeItem("accessToken");
       localStorage.removeItem("refreshToken");
-      window.location.href = "/auth";
+      window.location.href = loginPath;
     }
   }
   return res;

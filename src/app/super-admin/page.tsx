@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { Search, Users, Building2, CheckCircle, Clock, XCircle, LogOut } from "lucide-react";
+import SuperAdminLogin from "@/components/SuperAdminLogin";
 import { signout } from "@/lib/api";
-import { authFetch } from "@/lib/utils";
+import { authFetch, isAccessTokenValid, isSuperAdmin } from "@/lib/utils";
 
 interface AccessRequest {
   id: number;
@@ -39,7 +40,19 @@ interface User {
 
 type TabType = "requests" | "organizations" | "users";
 
-export default function SuperAdminDashboard() {
+export default function SuperAdminPage() {
+  const [access, setAccess] = useState<"checking" | "login" | "granted">("checking");
+
+  useEffect(() => {
+    setAccess(isAccessTokenValid() && isSuperAdmin() ? "granted" : "login");
+  }, []);
+
+  if (access === "checking") return <div className="min-h-screen bg-zinc-950" />;
+  if (access === "login") return <SuperAdminLogin onSuccess={() => setAccess("granted")} />;
+  return <SuperAdminDashboard />;
+}
+
+function SuperAdminDashboard() {
   const [activeTab, setActiveTab] = useState<TabType>("requests");
   const [requests, setRequests] = useState<AccessRequest[]>([]);
   const [organizations, setOrganizations] = useState<Organization[]>([]);
@@ -66,7 +79,7 @@ export default function SuperAdminDashboard() {
     }
     localStorage.removeItem("accessToken");
     localStorage.removeItem("refreshToken");
-    window.location.href = "/auth";
+    window.location.href = "/super-admin";
   }
 
   async function readError(res: Response, fallback: string): Promise<string> {
