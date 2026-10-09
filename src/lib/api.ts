@@ -12,6 +12,12 @@ interface TokenResponse {
   refreshToken: string;
 }
 
+/** Returned instead of normal tokens when the account is awaiting deletion. */
+export interface ClosureLoginResponse {
+  closure: "organization" | "user";
+  accessToken: string;
+}
+
 async function request<T>(
   endpoint: string,
   options?: RequestInit,
@@ -29,7 +35,7 @@ async function request<T>(
 }
 
 export async function signin(email: string, password: string) {
-  return request<TokenResponse>("/auth/signin", {
+  return request<TokenResponse | ClosureLoginResponse>("/auth/signin", {
     method: "POST",
     body: JSON.stringify({ email, password }),
   });

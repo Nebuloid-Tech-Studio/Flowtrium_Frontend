@@ -13,7 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import DashboardProviders from "@/app/dashboard/DashboardProviders";
 import RailCard from "@/components/dashboard/RailCard";
 import type { NavSection } from "@/components/dashboard/Sidebar";
@@ -50,6 +50,8 @@ interface Organization {
   businessAddress?: string;
   createdAt: string;
   userCount: number;
+  status: "ACTIVE" | "INACTIVE";
+  deletionScheduledFor?: string | null;
 }
 
 interface User {
@@ -58,12 +60,30 @@ interface User {
   lastName: string;
   email: string;
   status: string;
+  deletionScheduledFor?: string | null;
   createdAt: string;
   role?: { name: string };
-  organization?: { companyName: string };
+  organization?: { companyName: string; status: "ACTIVE" | "INACTIVE" };
 }
 
-type View = "dashboard" | "requests" | "organizations" | "users";
+interface AuditLog {
+  id: number;
+  actorEmail: string;
+  action: string;
+  targetType: string;
+  targetName: string;
+  createdAt: string;
+}
+
+type RowActions<T> = {
+  setStatus: (row: T, status: "ACTIVE" | "INACTIVE") => void;
+  scheduleDeletion: (row: T) => void;
+  cancelDeletion: (row: T) => void;
+  deleteNow: (row: T) => void;
+  download: (row: T) => void;
+};
+
+type View = "dashboard" | "requests" | "organizations" | "users" | "activity";
 
 const PER_PAGE = 8;
 
@@ -134,24 +154,28 @@ async function fetchList<T>(endpoint: string, label: string): Promise<T[]> {
 function SuperAdminDashboard() {
   const searchParams = useSearchParams();
   const tab = searchParams.get("tab");
-  const view: View = tab === "requests" || tab === "organizations" || tab === "users" ? tab : "dashboard";
+  const view: View =
+    tab === "requests" || tab === "organizations" || tab === "users" || tab === "activity" ? tab : "dashboard";
 
   const [requests, setRequests] = useState<AccessRequest[]>([]);
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [users, setUsers] = useState<User[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const loadAll = useCallback(async () => {
     try {
-      const [reqs, orgs, usrs] = await Promise.all([
+      const [reqs, orgs, usrs, logs] = await Promise.all([
         fetchList<AccessRequest>("/access/access-requests", "access requests"),
         fetchList<Organization>("/admin/organizations", "organizations"),
         fetchList<User>("/admin/users", "users"),
+        fetchList<AuditLog>("/admin/audit-logs", "activity logs"),
       ]);
       setRequests(reqs);
       setOrganizations(orgs);
       setUsers(usrs);
+      setAuditLogs(logs);
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load data");
@@ -206,6 +230,122 @@ function SuperAdminDashboard() {
     }
   }
 
+  async function adminAction(endpoint: string, init: RequestInit, confirmMessage: string, fallbackError: string) {
+    if (!confirm(confirmMessage)) return;
+    try {
+      const res = await authFetch(endpoint, init);
+      if (!res.ok) throw new Error(await readError(res, fallbackError));
+      const body = await res.json();
+      alert(body.message || "Done.");
+      loadAll();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : fallbackError);
+    }
+  }
+
+  function setUserStatus(user: User, status: "ACTIVE" | "INACTIVE") {
+    const name = `${user.firstName} ${user.lastName}`;
+    adminAction(
+      `/admin/users/${user.id}/status`,
+      { method: "PATCH", body: JSON.stringify({ status }) },
+      status === "INACTIVE"
+        ? `Deactivate ${name}? They will be signed out and unable to log in.`
+        : `Activate ${name}? They will be able to log in again.`,
+      "Failed to update user",
+    );
+  }
+
+  function setOrganizationStatus(org: Organization, status: "ACTIVE" | "INACTIVE") {
+    adminAction(
+      `/admin/organizations/${org.id}/status`,
+      { method: "PATCH", body: JSON.stringify({ status }) },
+      status === "INACTIVE"
+        ? `Deactivate ${org.companyName}? Everyone in it will be signed out and unable to log in.`
+        : `Activate ${org.companyName}? Its users will be able to log in again.`,
+      "Failed to update organization",
+    );
+  }
+
+  function sendPasswordReset(user: User) {
+    adminAction(
+      `/admin/users/${user.id}/password-reset`,
+      { method: "POST" },
+      `Send a password reset link to ${user.email}?`,
+      "Failed to send reset link",
+    );
+  }
+
+  const SCHEDULE_NOTE =
+    "Access is blocked immediately and everything is permanently deleted in 30 days unless you cancel.";
+
+  function purgeNow(endpoint: string, name: string, label: string) {
+    const typed = prompt(`This permanently deletes ${name} and cannot be undone.\n\nType ${label} to confirm:`);
+    if (typed === null) return;
+    adminAction(
+      endpoint,
+      { method: "POST", body: JSON.stringify({ confirm: typed }) },
+      `Permanently delete ${name} now?`,
+      "Failed to delete",
+    );
+  }
+
+  async function downloadExport(endpoint: string, fileName: string) {
+    try {
+      const res = await authFetch(endpoint);
+      if (!res.ok) throw new Error(await readError(res, "The download failed"));
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      link.click();
+      URL.revokeObjectURL(url);
+      loadAll();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "The download failed");
+    }
+  }
+
+  const organizationActions: RowActions<Organization> = {
+    setStatus: setOrganizationStatus,
+    scheduleDeletion: (o) =>
+      adminAction(
+        `/admin/organizations/${o.id}/deletion`,
+        { method: "POST" },
+        `Delete ${o.companyName}? ${SCHEDULE_NOTE}`,
+        "Failed to schedule deletion",
+      ),
+    cancelDeletion: (o) =>
+      adminAction(
+        `/admin/organizations/${o.id}/deletion`,
+        { method: "DELETE" },
+        `Cancel the deletion of ${o.companyName}?`,
+        "Failed to cancel deletion",
+      ),
+    deleteNow: (o) => purgeNow(`/admin/organizations/${o.id}/purge`, o.companyName, "the organization name"),
+    download: (o) => downloadExport(`/admin/organizations/${o.id}/export`, `${o.companyName}-export.zip`),
+  };
+
+  const userActions: RowActions<User> = {
+    setStatus: setUserStatus,
+    scheduleDeletion: (u) =>
+      adminAction(
+        `/admin/users/${u.id}/deletion`,
+        { method: "POST" },
+        `Delete ${u.firstName} ${u.lastName}? ${SCHEDULE_NOTE} Their projects and tasks will go to the organization Owner.`,
+        "Failed to schedule deletion",
+      ),
+    cancelDeletion: (u) =>
+      adminAction(
+        `/admin/users/${u.id}/deletion`,
+        { method: "DELETE" },
+        `Cancel the deletion of ${u.firstName} ${u.lastName}?`,
+        "Failed to cancel deletion",
+      ),
+    deleteNow: (u) => purgeNow(`/admin/users/${u.id}/purge`, `${u.firstName} ${u.lastName}`, "their email address"),
+    download: (u) => downloadExport(`/admin/users/${u.id}/export`, `${u.email}-export.zip`),
+  };
+
   const sidebarSections: NavSection[] = [
     {
       label: "MAIN",
@@ -222,7 +362,10 @@ function SuperAdminDashboard() {
         { label: "Users", icon: Users, href: "/super-admin?tab=users", active: view === "users" },
       ],
     },
-    { label: "MONITORING", items: [{ label: "Activity Logs", icon: Activity, href: "#" }] },
+    {
+      label: "MONITORING",
+      items: [{ label: "Activity Logs", icon: Activity, href: "/super-admin?tab=activity", active: view === "activity" }],
+    },
     { label: "SYSTEM", items: [{ label: "Settings", icon: Settings, href: "#" }] },
   ];
 
@@ -277,9 +420,11 @@ function SuperAdminDashboard() {
           <div className="grid gap-4" style={{ gridTemplateColumns: "minmax(0,1fr) 300px", alignItems: "start" }}>
             <div className="min-w-0">
               {view === "organizations" ? (
-                <OrganizationsTable organizations={organizations} />
+                <OrganizationsTable organizations={organizations} actions={organizationActions} />
               ) : view === "users" ? (
-                <UsersTable users={users} />
+                <UsersTable users={users} actions={userActions} onSendReset={sendPasswordReset} />
+              ) : view === "activity" ? (
+                <ActivityTable logs={auditLogs} />
               ) : (
                 <RequestsTable requests={requests} onApprove={approveRequest} onReject={rejectRequest} />
               )}
@@ -378,7 +523,70 @@ function RequestsTable({
   );
 }
 
-function OrganizationsTable({ organizations }: { organizations: Organization[] }) {
+function LifecycleStatus({ status, deletionScheduledFor }: { status: string; deletionScheduledFor?: string | null }) {
+  if (deletionScheduledFor) {
+    return <Badge variant="danger">Deletes {formatDate(deletionScheduledFor)}</Badge>;
+  }
+  return (
+    <Badge variant={status === "INACTIVE" ? "warning" : "success"}>
+      {status === "INACTIVE" ? "Inactive" : "Active"}
+    </Badge>
+  );
+}
+
+const dangerButton = "text-[#EF4444] hover:bg-[#EF44441A]";
+
+function LifecycleActions<T extends { status: string; deletionScheduledFor?: string | null }>({
+  row,
+  actions,
+  children,
+}: {
+  row: T;
+  actions: RowActions<T>;
+  children?: ReactNode;
+}) {
+  if (row.deletionScheduledFor) {
+    return (
+      <div className="flex items-center gap-1.5">
+        <Button size="sm" variant="ghost" onClick={() => actions.download(row)}>
+          Download data
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => actions.cancelDeletion(row)}>
+          Cancel deletion
+        </Button>
+        <Button size="sm" variant="ghost" className={dangerButton} onClick={() => actions.deleteNow(row)}>
+          Delete now
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-1.5">
+      {row.status === "INACTIVE" ? (
+        <Button size="sm" onClick={() => actions.setStatus(row, "ACTIVE")}>
+          Activate
+        </Button>
+      ) : (
+        <Button size="sm" variant="outline" onClick={() => actions.setStatus(row, "INACTIVE")}>
+          Deactivate
+        </Button>
+      )}
+      {children}
+      <Button size="sm" variant="ghost" className={dangerButton} onClick={() => actions.scheduleDeletion(row)}>
+        Delete
+      </Button>
+    </div>
+  );
+}
+
+function OrganizationsTable({
+  organizations,
+  actions,
+}: {
+  organizations: Organization[];
+  actions: RowActions<Organization>;
+}) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
 
@@ -401,7 +609,7 @@ function OrganizationsTable({ organizations }: { organizations: Organization[] }
         setPage(1);
       }}
       searchPlaceholder="Search by company or address..."
-      columns={["Organization", "Address", "Users", "Created"]}
+      columns={["Organization", "Address", "Users", "Created", "Status", "Actions"]}
       emptyText="No organizations found."
       total={filtered.length}
       page={safePage}
@@ -414,13 +622,27 @@ function OrganizationsTable({ organizations }: { organizations: Organization[] }
           <td className="px-3 py-0 text-[11px] text-[#5F6799]">{o.businessAddress || "—"}</td>
           <td className="px-3 py-0 text-[11px] text-[#5F6799]">{o.userCount}</td>
           <td className="px-3 py-0 text-[11px] text-[#5F6799]">{formatDate(o.createdAt)}</td>
+          <td className="px-3 py-0">
+            <LifecycleStatus status={o.status} deletionScheduledFor={o.deletionScheduledFor} />
+          </td>
+          <td className="px-3 py-0">
+            <LifecycleActions row={o} actions={actions} />
+          </td>
         </tr>
       ))}
     </TableCard>
   );
 }
 
-function UsersTable({ users }: { users: User[] }) {
+function UsersTable({
+  users,
+  actions,
+  onSendReset,
+}: {
+  users: User[];
+  actions: RowActions<User>;
+  onSendReset: (user: User) => void;
+}) {
   const [filter, setFilter] = useState<string>("ALL");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -454,7 +676,7 @@ function UsersTable({ users }: { users: User[] }) {
         setPage(1);
       }}
       searchPlaceholder="Search by name, email, or organization..."
-      columns={["Name", "Email", "Role", "Organization", "Status", "Joined"]}
+      columns={["Name", "Email", "Role", "Organization", "Status", "Joined", "Actions"]}
       emptyText="No users found."
       total={filtered.length}
       page={safePage}
@@ -470,11 +692,76 @@ function UsersTable({ users }: { users: User[] }) {
           <td className="px-3 py-0 text-[11px] text-[#5F6799]">{u.role?.name || "—"}</td>
           <td className="px-3 py-0 text-[11px] text-[#5F6799]">{u.organization?.companyName || "—"}</td>
           <td className="px-3 py-0">
-            <Badge variant={u.status === "ACTIVE" ? "success" : "danger"}>
-              {u.status === "ACTIVE" ? "Active" : "Inactive"}
-            </Badge>
+            <LifecycleStatus status={u.status} deletionScheduledFor={u.deletionScheduledFor} />
           </td>
           <td className="px-3 py-0 text-[11px] text-[#5F6799]">{formatDate(u.createdAt)}</td>
+          <td className="px-3 py-0">
+            <LifecycleActions row={u} actions={actions}>
+              <Button size="sm" variant="ghost" onClick={() => onSendReset(u)}>
+                Reset password
+              </Button>
+            </LifecycleActions>
+          </td>
+        </tr>
+      ))}
+    </TableCard>
+  );
+}
+
+const actionLabels: Record<string, string> = {
+  USER_ACTIVATED: "Activated user",
+  USER_DEACTIVATED: "Deactivated user",
+  PASSWORD_RESET_SENT: "Sent password reset",
+  USER_DELETION_SCHEDULED: "Scheduled user deletion",
+  USER_DELETION_CANCELLED: "Cancelled user deletion",
+  USER_DELETED: "Permanently deleted user",
+  ORGANIZATION_ACTIVATED: "Activated organization",
+  ORGANIZATION_DEACTIVATED: "Deactivated organization",
+  ORGANIZATION_DELETION_SCHEDULED: "Scheduled organization deletion",
+  ORGANIZATION_DELETION_CANCELLED: "Cancelled organization deletion",
+  ORGANIZATION_DELETED: "Permanently deleted organization",
+  ORGANIZATION_EXPORTED: "Downloaded organization data",
+  USER_EXPORTED: "Downloaded user data",
+};
+
+function ActivityTable({ logs }: { logs: AuditLog[] }) {
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+
+  const filtered = useMemo(() => {
+    const term = search.toLowerCase();
+    return logs.filter(
+      (l) =>
+        l.targetName.toLowerCase().includes(term) ||
+        l.actorEmail.toLowerCase().includes(term) ||
+        (actionLabels[l.action] || l.action).toLowerCase().includes(term),
+    );
+  }, [logs, search]);
+
+  const { page: safePage, rows } = paginate(filtered, page, PER_PAGE);
+
+  return (
+    <TableCard
+      title="Activity Logs"
+      search={search}
+      onSearchChange={(value) => {
+        setSearch(value);
+        setPage(1);
+      }}
+      searchPlaceholder="Search by action, name, or admin..."
+      columns={["When", "Action", "Target", "By"]}
+      emptyText="No activity yet."
+      total={filtered.length}
+      page={safePage}
+      perPage={PER_PAGE}
+      onPageChange={setPage}
+    >
+      {rows.map((l) => (
+        <tr key={l.id} className="h-[44px] border-b border-[#D9DBEA]/50 last:border-0">
+          <td className="px-4 py-0 text-[11px] text-[#5F6799]">{formatDistanceToNow(l.createdAt)}</td>
+          <td className="px-3 py-0 text-[11px] font-medium text-[#080D69]">{actionLabels[l.action] || l.action}</td>
+          <td className="px-3 py-0 text-[11px] text-[#5F6799]">{l.targetName}</td>
+          <td className="px-3 py-0 text-[11px] text-[#5F6799]">{l.actorEmail}</td>
         </tr>
       ))}
     </TableCard>

@@ -39,6 +39,12 @@ export default function SignInForm() {
     try {
       const res = await signin(email, password);
       if (!res.data) throw new Error("Sign in failed");
+      if ("closure" in res.data) {
+        // Tab-scoped so the limited session ends when the tab closes.
+        sessionStorage.setItem("closureToken", res.data.accessToken);
+        router.replace("/account-closure");
+        return;
+      }
       localStorage.setItem("accessToken", res.data.accessToken);
       localStorage.setItem("refreshToken", res.data.refreshToken);
       router.replace(getHomePath());
