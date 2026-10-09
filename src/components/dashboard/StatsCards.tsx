@@ -7,38 +7,14 @@ import {
 import Card from "@/components/ui/Card";
 import type { DashboardSummary } from "@/types/dashboard";
 
-export default function StatsCards({
-  summary,
-}: {
-  summary: DashboardSummary;
-}) {
-  const stats = [
-    {
-      label: "Active Projects",
-      value: String(summary.activeProjects),
-      color: "#3B82F6",
-      icon: FolderKanban,
-    },
-    {
-      label: "Delayed Projects",
-      value: String(summary.delayedProjects),
-      color: "#EF4444",
-      icon: AlertTriangle,
-    },
-    {
-      label: "Pending Approvals",
-      value: String(summary.pendingApprovals),
-      color: "#8B5CF6",
-      icon: Clock,
-    },
-    {
-      label: "Upcoming Deadlines",
-      value: String(summary.upcomingDeadlines),
-      color: "#F59E0B",
-      icon: CalendarClock,
-    },
-  ];
+export type StatCardItem = {
+  label: string;
+  value: string | number;
+  color: string;
+  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
+};
 
+export function StatCardGrid({ stats }: { stats: StatCardItem[] }) {
   return (
     <div
       className="mb-4 grid grid-cols-4 gap-4"
@@ -60,12 +36,29 @@ export default function StatsCards({
             <div className="flex-1 min-w-0">
               <p className="text-[10px] text-[#5F6799]">{stat.label}</p>
               <span className="text-lg font-bold text-[#080D69]">
-                {stat.value}
+                {String(stat.value)}
               </span>
             </div>
           </Card>
         );
       })}
     </div>
+  );
+}
+
+export default function StatsCards({
+  summary,
+}: {
+  summary: DashboardSummary;
+}) {
+  return (
+    <StatCardGrid
+      stats={[
+        { label: "Active Projects", value: summary.activeProjects, color: "#3B82F6", icon: FolderKanban },
+        { label: "Delayed Projects", value: summary.delayedProjects, color: "#EF4444", icon: AlertTriangle },
+        { label: "Pending Approvals", value: summary.pendingApprovals, color: "#8B5CF6", icon: Clock },
+        { label: "Upcoming Deadlines", value: summary.upcomingDeadlines, color: "#F59E0B", icon: CalendarClock },
+      ]}
+    />
   );
 }

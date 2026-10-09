@@ -4,7 +4,7 @@ import { CalendarClock, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Avatar from "@/components/ui/Avatar";
 import Button from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
+import RailCard from "./RailCard";
 import { formatDistanceToNow } from "@/lib/date-format";
 import type {
   DashboardPendingApprovalItem,
@@ -43,15 +43,11 @@ export default function RightSidebar({
 
   return (
     <aside className="w-full space-y-4">
-      <Card className="p-4">
-        <h3 className="mb-3 text-[13px] font-semibold text-[#080D69]">
-          Upcoming Deadlines
-        </h3>
-        {upcomingDeadlines.length === 0 ? (
-          <p className="text-[11px] text-[#5F6799]">
-            No deadlines in the next 7 days.
-          </p>
-        ) : (
+      <RailCard
+        title="Upcoming Deadlines"
+        isEmpty={upcomingDeadlines.length === 0}
+        emptyText="No deadlines in the next 7 days."
+      >
           <div className="space-y-2">
             {upcomingDeadlines.map((item) => (
               <button
@@ -82,16 +78,13 @@ export default function RightSidebar({
               </button>
             ))}
           </div>
-        )}
-      </Card>
+      </RailCard>
 
-      <Card className="p-4">
-        <h3 className="mb-3 text-[13px] font-semibold text-[#080D69]">
-          Pending Approvals
-        </h3>
-        {pendingApprovals.length === 0 ? (
-          <p className="text-[11px] text-[#5F6799]">No pending approvals.</p>
-        ) : (
+      <RailCard
+        title="Pending Approvals"
+        isEmpty={pendingApprovals.length === 0}
+        emptyText="No pending approvals."
+      >
           <div className="space-y-2">
             {pendingApprovals.map((approval) => (
               <div
@@ -120,18 +113,24 @@ export default function RightSidebar({
               </div>
             ))}
           </div>
-        )}
-      </Card>
+      </RailCard>
 
-      <Card className="p-4">
-        <h3 className="mb-3 text-[13px] font-semibold text-[#080D69]">
-          Recent Activity
-        </h3>
+      <RailCard
+        title="Recent Activity"
+        isEmpty={recentActivity.length === 0}
+        emptyText="No recent activity."
+        footer={
+          <button
+            type="button"
+            onClick={() => router.push("/tasks")}
+            className="mt-2.5 flex w-full items-center justify-center gap-1 text-[10px] text-[#5F6799] hover:text-[#080D69] transition-colors"
+          >
+            View All <ChevronRight className="h-3 w-3" />
+          </button>
+        }
+      >
         <div className="space-y-2.5">
-          {recentActivity.length === 0 ? (
-            <p className="text-[11px] text-[#5F6799]">No recent activity.</p>
-          ) : (
-            recentActivity.map((activity) => (
+          {recentActivity.map((activity) => (
               <div key={activity.id} className="flex items-start gap-2.5">
                 <Avatar
                   initials={getInitials(activity.user?.name || "NA")}
@@ -153,17 +152,9 @@ export default function RightSidebar({
                   </p>
                 </div>
               </div>
-            ))
-          )}
+          ))}
         </div>
-        <button
-          type="button"
-          onClick={() => router.push("/tasks")}
-          className="mt-2.5 flex w-full items-center justify-center gap-1 text-[10px] text-[#5F6799] hover:text-[#080D69] transition-colors"
-        >
-          View All <ChevronRight className="h-3 w-3" />
-        </button>
-      </Card>
+      </RailCard>
     </aside>
   );
 }

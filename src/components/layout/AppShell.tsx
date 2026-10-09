@@ -1,21 +1,25 @@
-import Sidebar from "@/components/dashboard/Sidebar";
+import Sidebar, { type NavSection } from "@/components/dashboard/Sidebar";
 import AppHeader from "./AppHeader";
 import { HeaderActionsProvider } from "./HeaderActionsSlot";
 
 export default function AppShell({
   activePage,
   fullBleed = false,
+  sidebarSections,
+  roleCaption,
   children,
 }: {
   activePage?: string;
   fullBleed?: boolean;
+  sidebarSections?: NavSection[];
+  roleCaption?: string;
   children: React.ReactNode;
 }) {
   if (fullBleed) {
     return (
       <HeaderActionsProvider>
         <div className="flex h-screen overflow-hidden bg-[#F6F7FB]">
-          <Sidebar activePage={activePage} />
+          <Sidebar activePage={activePage} sections={sidebarSections} roleCaption={roleCaption} />
           <main className="flex-1 overflow-hidden">
             <div className="flex h-full flex-col">
               <div className="px-5 pt-4">
@@ -32,7 +36,7 @@ export default function AppShell({
   return (
     <HeaderActionsProvider>
       <div className="flex h-screen overflow-hidden bg-[#F6F7FB]">
-        <Sidebar activePage={activePage} />
+        <Sidebar activePage={activePage} sections={sidebarSections} roleCaption={roleCaption} />
         <main className="flex-1 overflow-auto">
           <div className="mx-auto w-full max-w-[1750px] px-5 pb-5 pt-4">
             <AppHeader />

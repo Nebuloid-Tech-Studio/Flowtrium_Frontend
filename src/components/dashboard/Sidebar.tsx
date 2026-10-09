@@ -31,11 +31,18 @@ type SubNavItem = {
   href: string;
 };
 
-type NavItemData = {
+export type NavItemData = {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   href?: string;
   children?: SubNavItem[];
+  badge?: number;
+  active?: boolean;
+};
+
+export type NavSection = {
+  label: string;
+  items: NavItemData[];
 };
 
 const mainNavItems: NavItemData[] = [
@@ -69,8 +76,13 @@ const systemNavItems: NavItemData[] = [
 
 export default function Sidebar({
   activePage = "Dashboard",
+  sections,
+  roleCaption,
 }: {
   activePage?: string;
+  /** Replaces the default organization navigation; each item sets its own `active`. */
+  sections?: NavSection[];
+  roleCaption?: string;
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
@@ -116,6 +128,12 @@ export default function Sidebar({
     active: item.label === activePage,
   }));
 
+  const navSections: NavSection[] = sections ?? [
+    { label: "MAIN", items: mainNav },
+    { label: "WORKSPACE", items: workspaceNav },
+    { label: "SYSTEM", items: systemNav },
+  ];
+
   return (
     <aside
       className={cn(
@@ -144,36 +162,34 @@ export default function Sidebar({
       </div>
 
       <nav className="scrollbar-hidden flex-1 overflow-y-auto px-2 py-4">
-        <Section label="MAIN" collapsed={collapsed}>
-          {mainNav.map((item) =>
-            item.children ? (
-              <NavAccordionItem
-                key={item.label}
-                label={item.label}
-                icon={item.icon}
-                subItems={item.children}
-                collapsed={collapsed}
-                open={openAccordions.has(item.label)}
-                onToggle={() => toggleAccordion(item.label)}
-                pathname={pathname}
-              />
-            ) : (
-              <NavItem key={item.label} {...item} collapsed={collapsed} />
-            ),
-          )}
-        </Section>
-
-        <Section label="WORKSPACE" collapsed={collapsed}>
-          {workspaceNav.map((item) => (
-            <NavItem key={item.label} {...item} collapsed={collapsed} />
-          ))}
-        </Section>
-
-        <Section label="SYSTEM" collapsed={collapsed}>
-          {systemNav.map((item) => (
-            <NavItem key={item.label} {...item} collapsed={collapsed} />
-          ))}
-        </Section>
+        {navSections.map((section) => (
+          <Section key={section.label} label={section.label} collapsed={collapsed}>
+            {section.items.map((item) =>
+              item.children ? (
+                <NavAccordionItem
+                  key={item.label}
+                  label={item.label}
+                  icon={item.icon}
+                  subItems={item.children}
+                  collapsed={collapsed}
+                  open={openAccordions.has(item.label)}
+                  onToggle={() => toggleAccordion(item.label)}
+                  pathname={pathname}
+                />
+              ) : (
+                <NavItem
+                  key={item.label}
+                  label={item.label}
+                  icon={item.icon}
+                  href={item.href}
+                  badge={item.badge}
+                  active={!!item.active}
+                  collapsed={collapsed}
+                />
+              ),
+            )}
+          </Section>
+        ))}
       </nav>
 
       <div className="px-3 pb-4">
@@ -206,7 +222,7 @@ export default function Sidebar({
                     {user?.name || "Unknown User"}
                   </p>
                   <p className="text-[10px] leading-tight text-gray-400">
-                    {roleLabel || "User"}
+                    {roleCaption || roleLabel || "User"}
                   </p>
                 </>
               )}
@@ -257,15 +273,27 @@ function NavItem({
   active,
   collapsed,
   href,
+  badge,
 }: {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   active: boolean;
   collapsed: boolean;
   href?: string;
+  badge?: number;
 }) {
+  const badgeNode =
+    badge && badge > 0 ? (
+      collapsed ? (
+        <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#F59E0B]" />
+      ) : (
+        <span className="ml-auto rounded-full bg-[#F59E0B] px-1.5 text-[10px] font-semibold leading-[18px] text-[#030526]">
+          {badge}
+        </span>
+      )
+    ) : null;
   const classes = cn(
-    "flex w-[calc(100%-16px)] items-center rounded-lg transition-colors h-10 mx-auto",
+    "relative flex w-[calc(100%-16px)] items-center rounded-lg transition-colors h-10 mx-auto",
     active
       ? "bg-[rgba(173,179,223,0.21)] text-white"
       : "text-gray-400 hover:bg-white/5 hover:text-white",
@@ -287,6 +315,7 @@ function NavItem({
         {!collapsed && (
           <span className="ml-2 text-[13px] font-medium">{label}</span>
         )}
+        {badgeNode}
       </Link>
     );
   }
@@ -302,6 +331,7 @@ function NavItem({
       {!collapsed && (
         <span className="ml-2 text-[13px] font-medium">{label}</span>
       )}
+      {badgeNode}
     </button>
   );
 }
