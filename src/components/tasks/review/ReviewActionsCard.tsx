@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Clock, Loader2, Send, X } from "lucide-react";
+import { CheckCircle2, Clock, Loader2, RotateCcw, Send, X } from "lucide-react";
 import { useState } from "react";
 import Card from "@/components/ui/Card";
 import {
@@ -52,6 +52,10 @@ export default function ReviewActionsCard({
   // Manager / Owner / Admin variant. Never shown to the assignee themselves.
   const showApprove = !isAssignee && permissions.canApprove;
   const showReject = !isAssignee && permissions.canReject;
+  // On a finished task the same action is the Owner sending it back for changes.
+  const isReopen = showReject && isCompleted;
+  const rejectLabel = isReopen ? "Reopen Task" : "Reject";
+  const rejectPendingLabel = isReopen ? "Reopening..." : "Rejecting...";
 
   const hasContent = showSubmit || showWaiting || showApprove || showReject;
   if (!hasContent) return null;
@@ -70,7 +74,11 @@ export default function ReviewActionsCard({
 
   function handleReject() {
     if (!reason.trim()) {
-      setError("A rejection reason is required.");
+      setError(
+        isReopen
+          ? "A comment explaining what to change is required."
+          : "A rejection reason is required.",
+      );
       return;
     }
     setError(null);
@@ -145,10 +153,12 @@ export default function ReviewActionsCard({
                 >
                   {rejectMutation.isPending ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : isReopen ? (
+                    <RotateCcw className="h-4 w-4" />
                   ) : (
                     <X className="h-4 w-4" />
                   )}
-                  {rejectMutation.isPending ? "Rejecting..." : "Reject"}
+                  {rejectMutation.isPending ? rejectPendingLabel : rejectLabel}
                 </button>
               )}
             </div>
@@ -175,7 +185,9 @@ export default function ReviewActionsCard({
             className="relative flex w-[520px] flex-col rounded-2xl bg-white shadow-2xl animate-in fade-in zoom-in-95 duration-150"
           >
             <div className="flex items-center justify-between px-6 pt-6">
-              <h3 className="text-lg font-bold text-[#111827]">Reject Task</h3>
+              <h3 className="text-lg font-bold text-[#111827]">
+                {isReopen ? "Reopen Task" : "Reject Task"}
+              </h3>
               <button
                 type="button"
                 onClick={closeReject}
@@ -190,7 +202,7 @@ export default function ReviewActionsCard({
                 htmlFor="reject-reason"
                 className="mb-1 block text-[13px] font-medium text-[#374151]"
               >
-                Reason for rejection
+                {isReopen ? "Comment for the assignee" : "Reason for rejection"}
               </label>
               <textarea
                 id="reject-reason"
@@ -224,7 +236,7 @@ export default function ReviewActionsCard({
                 {rejectMutation.isPending && (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 )}
-                {rejectMutation.isPending ? "Rejecting..." : "Reject"}
+                {rejectMutation.isPending ? rejectPendingLabel : rejectLabel}
               </button>
             </div>
           </div>

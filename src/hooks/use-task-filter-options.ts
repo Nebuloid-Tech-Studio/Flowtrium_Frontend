@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { getDepartmentOptions } from "@/services/department.service";
 import { getProjects } from "@/services/project.service";
-import { getUsers } from "@/services/user.service";
+import { decodeAccessToken } from "@/lib/utils";
+import { getAssignableUsers } from "@/services/user.service";
 
 export interface TaskFilterOption {
   id: string;
@@ -27,30 +28,39 @@ export function useTaskFilterOptions(): TaskFilterOptions {
     let mounted = true;
     (async () => {
       try {
-        const [projectRes, deptRes, userRes] = await Promise.all([
-          getProjects({ limit: 100 }),
+        // Employees have no access to the project list, so it isn't requested for them.
+        const canListProjects = decodeAccessToken()?.role !== "EMPLOYEE";
+        // Loaded independently: a role without access to one list still gets the others.
+        const [projectRes, deptRes, userRes] = await Promise.allSettled([
+          canListProjects ? getProjects({ limit: 100 }) : Promise.resolve(null),
           getDepartmentOptions(),
-          getUsers({ limit: 100 }),
+          getAssignableUsers(),
         ]);
         if (!mounted) return;
-        setProjects(
-          (projectRes.data?.projects ?? []).map((p) => ({
-            id: String(p.id),
-            name: p.name,
-          })),
-        );
-        setDepartments(
-          (deptRes.data ?? []).map((d) => ({
-            id: String(d.id),
-            name: d.name,
-          })),
-        );
-        setAssignees(
-          (userRes.data?.users ?? []).map((u) => ({
-            id: String(u.id),
-            name: u.name,
-          })),
-        );
+        if (projectRes.status === "fulfilled") {
+          setProjects(
+            (projectRes.value?.data?.projects ?? []).map((p) => ({
+              id: String(p.id),
+              name: p.name,
+            })),
+          );
+        }
+        if (deptRes.status === "fulfilled") {
+          setDepartments(
+            (deptRes.value.data ?? []).map((d) => ({
+              id: String(d.id),
+              name: d.name,
+            })),
+          );
+        }
+        if (userRes.status === "fulfilled") {
+          setAssignees(
+            (userRes.value.data ?? []).map((u) => ({
+              id: String(u.id),
+              name: u.name,
+            })),
+          );
+        }
       } catch (err) {
         console.error("Failed to load task filter options:", err);
       } finally {

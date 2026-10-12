@@ -64,6 +64,8 @@ interface UsersDataTableProps {
   onEdit?: (user: User) => void;
   onDelete?: (user: User) => void;
   total: number;
+  /** Hidden for Managers, who only ever see Employees. */
+  showRoleFilter?: boolean;
 }
 
 export default function UsersDataTable({
@@ -85,6 +87,7 @@ export default function UsersDataTable({
   onEdit,
   onDelete,
   total,
+  showRoleFilter = true,
 }: UsersDataTableProps) {
   const departmentOptions = [
     ...new Map(
@@ -262,22 +265,26 @@ export default function UsersDataTable({
               >
                 <Eye className="h-3.5 w-3.5" />
               </button>
-              <button
-                type="button"
-                onClick={() => onEdit?.(user)}
-                className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#F9FAFB] transition-colors"
-                title="Edit"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onDelete?.(user)}
-                className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#F9FAFB] transition-colors"
-                title="Delete"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
+              {onEdit && (
+                <button
+                  type="button"
+                  onClick={() => onEdit(user)}
+                  className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#F9FAFB] transition-colors"
+                  title="Edit"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+              )}
+              {onDelete && (
+                <button
+                  type="button"
+                  onClick={() => onDelete(user)}
+                  className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#F9FAFB] transition-colors"
+                  title="Delete"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              )}
               <button
                 type="button"
                 className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#F9FAFB] transition-colors"
@@ -311,20 +318,22 @@ export default function UsersDataTable({
               className="h-8 w-60 rounded-md border border-[#E5E7EB] pl-9 pr-3 text-xs text-[#374151] outline-none placeholder:text-[#6B7280] focus:border-[#080D69]"
             />
           </div>
-          <div className="relative">
-            <select
-              value={roleFilter}
-              onChange={(e) => onRoleChange(e.target.value)}
-              className="h-8 appearance-none rounded-md border border-[#E5E7EB] bg-white pl-3 pr-8 text-xs font-medium text-[#374151] outline-none hover:bg-gray-50 transition-colors"
-            >
-              <option value="">All Roles</option>
-              <option value="Admin">Admin</option>
-              <option value="Manager">Manager</option>
-              <option value="Employee">Employee</option>
-              <option value="Freelancer">Freelancer</option>
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
-          </div>
+          {showRoleFilter && (
+            <div className="relative">
+              <select
+                value={roleFilter}
+                onChange={(e) => onRoleChange(e.target.value)}
+                className="h-8 appearance-none rounded-md border border-[#E5E7EB] bg-white pl-3 pr-8 text-xs font-medium text-[#374151] outline-none hover:bg-gray-50 transition-colors"
+              >
+                <option value="">All Roles</option>
+                <option value="Admin">Admin</option>
+                <option value="Manager">Manager</option>
+                <option value="Employee">Employee</option>
+                <option value="Freelancer">Freelancer</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
+            </div>
+          )}
           <div className="relative">
             <select
               value={departmentFilter}

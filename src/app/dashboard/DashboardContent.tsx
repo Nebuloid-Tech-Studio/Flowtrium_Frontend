@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AlertBanner from "@/components/dashboard/AlertBanner";
 import OperationalSummary from "@/components/dashboard/OperationalSummary";
 import ProjectsTable from "@/components/dashboard/ProjectsTable";
@@ -15,6 +15,7 @@ import Card from "@/components/ui/Card";
 import { useDashboard } from "@/hooks/use-dashboard";
 import { notifyProjectCreated } from "@/hooks/use-project-created";
 import { getEffectiveDeadline, isDateOverdue } from "@/lib/project-status";
+import { decodeAccessToken } from "@/lib/utils";
 import type { DashboardProject } from "@/types/dashboard";
 
 /**
@@ -41,6 +42,13 @@ export default function DashboardContent({
 }) {
   const { data, loading, error, refetch } = useDashboard(refreshKey);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [canCreateProject, setCanCreateProject] = useState(false);
+
+  // Read after mount: the token is in localStorage, which the server render can't see.
+  useEffect(() => {
+    const role = decodeAccessToken()?.role;
+    setCanCreateProject(role === "OWNER" || role === "MANAGER");
+  }, []);
 
   const pageHeader = (
     <>
@@ -48,17 +56,21 @@ export default function DashboardContent({
         title="Dashboard"
         subtitle="Here's what's happening with your organization today."
         actions={
-          <Button className="gap-2" onClick={() => setIsCreateOpen(true)}>
-            <Plus className="h-4 w-4" />
-            New Project
-          </Button>
+          canCreateProject && (
+            <Button className="gap-2" onClick={() => setIsCreateOpen(true)}>
+              <Plus className="h-4 w-4" />
+              New Project
+            </Button>
+          )
         }
       />
-      <CreateProjectModal
-        open={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-        onCreated={notifyProjectCreated}
-      />
+      {canCreateProject && (
+        <CreateProjectModal
+          open={isCreateOpen}
+          onClose={() => setIsCreateOpen(false)}
+          onCreated={notifyProjectCreated}
+        />
+      )}
     </>
   );
 

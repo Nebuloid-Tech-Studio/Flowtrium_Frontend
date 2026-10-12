@@ -80,3 +80,18 @@ export async function getDepartments(): Promise<
   if (!res.ok) throw json;
   return json;
 }
+
+export interface AssignableUser {
+  id: number;
+  name: string;
+  avatar: string | null;
+  designation: string | null;
+  role?: { name: string };
+}
+
+export async function getAssignableUsers(): Promise<ApiResponse<AssignableUser[]>> {
+  const res = await fetch(`${BASE_URL}/users/assignable`, { headers: getAuthHeaders() });
+  const json: ApiResponse<AssignableUser[]> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}

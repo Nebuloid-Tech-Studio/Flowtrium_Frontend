@@ -3,11 +3,13 @@
 import { Loader2 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
-import { getHomePath, isAccessTokenValid, isSuperAdmin } from "@/lib/utils";
+import { decodeAccessToken, getHomePath, isAccessTokenValid, isSuperAdmin } from "@/lib/utils";
 
 type AuthStatus = "checking" | "authenticated" | "unauthenticated";
 
 const SIGN_IN_PATHS = ["/", "/auth", "/auth/signin"];
+
+const EMPLOYEE_BLOCKED_ROUTES = ["/projects", "/user-management"];
 
 const PROTECTED_ROUTES = [
   "/activity-logs",
@@ -96,6 +98,14 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   // SuperAdmin has no organization, so the regular app pages have nothing to show them.
   if (isSuperAdmin()) {
     return <RedirectTo to="/super-admin" />;
+  }
+
+  // Sections hidden from Employees in the sidebar: a typed URL goes back to the dashboard.
+  if (
+    decodeAccessToken()?.role === "EMPLOYEE" &&
+    EMPLOYEE_BLOCKED_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`))
+  ) {
+    return <RedirectTo to="/dashboard" />;
   }
 
   return <>{children}</>;

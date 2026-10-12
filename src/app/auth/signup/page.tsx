@@ -30,7 +30,6 @@ export default function SignUpPage() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [email, setEmail] = useState("");
   const [companyName, setCompanyName] = useState("");
-  const [requestedRole, setRequestedRole] = useState("Owner");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -39,13 +38,8 @@ export default function SignUpPage() {
     e.preventDefault();
     setError("");
 
-    if (!firstName || !lastName || !phoneNumber || !email) {
+    if (!firstName || !lastName || !phoneNumber || !email || !companyName) {
       setError("All fields are required");
-      return;
-    }
-
-    if (requestedRole === "Owner" && !companyName) {
-      setError("Company name is required for Owner role");
       return;
     }
 
@@ -59,8 +53,9 @@ export default function SignUpPage() {
           lastName,
           phoneNumber,
           email,
-          requestedRole,
-          companyName: requestedRole === "Owner" ? companyName : undefined,
+          // Staff join by invitation, so public requests are always for a new organization.
+          requestedRole: "Owner",
+          companyName,
         }),
       });
 
@@ -153,30 +148,18 @@ export default function SignUpPage() {
             required
           />
 
-          <div>
-            <label className="mb-2 block text-sm font-medium text-zinc-300">Role</label>
-            <select
-              value={requestedRole}
-              onChange={(e) => setRequestedRole(e.target.value)}
-              required
-              className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2.5 text-zinc-100 placeholder-zinc-500 transition focus:border-purple-500 focus:outline-none focus:ring-1 focus:ring-purple-500"
-            >
-              <option value="Owner">Owner (Create Organization)</option>
-              <option value="Manager">Manager (Join Organization)</option>
-              <option value="Employee">Employee (Join Organization)</option>
-            </select>
-          </div>
+          <Input
+            label="Company Name"
+            type="text"
+            placeholder="Acme Inc."
+            value={companyName}
+            onChange={(e) => setCompanyName(e.target.value)}
+            required
+          />
 
-          {requestedRole === "Owner" && (
-            <Input
-              label="Company Name"
-              type="text"
-              placeholder="Acme Inc."
-              value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
-              required
-            />
-          )}
+          <p className="text-xs text-zinc-500">
+            Joining an existing company? Ask your Owner or Manager to send you an invitation instead.
+          </p>
 
           <button
             type="submit"

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { InviteMemberModal, PendingInvitationsCard } from "@/components/users/InviteMembers";
 import UserFormModal from "@/components/users/UserFormModal";
 import UsersAlertBanner from "@/components/users/UsersAlertBanner";
 import UsersDataTable from "@/components/users/UsersDataTable";
@@ -9,6 +10,7 @@ import UsersStatsCards from "@/components/users/UsersStatsCards";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 import { useDeleteUser } from "@/hooks/use-delete-user";
 import { useUsers } from "@/hooks/use-users";
+import { decodeAccessToken } from "@/lib/utils";
 import type { User } from "@/types/user";
 
 export default function UsersPage() {
@@ -16,6 +18,14 @@ export default function UsersPage() {
   const [modalMode, setModalMode] = useState<"create" | "edit">("create");
   const [editUser, setEditUser] = useState<User | null>(null);
   const [deleteUserTarget, setDeleteUserTarget] = useState<User | null>(null);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [invitesVersion, setInvitesVersion] = useState(0);
+  const [isOwner, setIsOwner] = useState(false);
+
+  // Read after mount: the token is in localStorage, which the server render can't see.
+  useEffect(() => {
+    setIsOwner(decodeAccessToken()?.role === "OWNER");
+  }, []);
   const {
     remove,
     isDeleting,
@@ -48,13 +58,7 @@ export default function UsersPage() {
   if (error === "ACCESS_DENIED") {
     return (
       <div className="space-y-[16px]">
-        <UsersHeader
-          onAddUser={() => {
-            setModalMode("create");
-            setEditUser(null);
-            setShowModal(true);
-          }}
-        />
+        <UsersHeader />
         <div className="flex h-[400px] items-center justify-center rounded-xl border border-[#E5E7EB] bg-white">
           <div className="flex flex-col items-center gap-3 text-center">
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#FEF2F2]">
@@ -89,12 +93,10 @@ export default function UsersPage() {
   return (
     <div className="space-y-[16px]">
       <UsersHeader
-        onAddUser={() => {
-          setModalMode("create");
-          setEditUser(null);
-          setShowModal(true);
-        }}
+        onInvite={() => setInviteOpen(true)}
       />
+
+      <PendingInvitationsCard key={invitesVersion} />
 
       {/* <UsersStatsCards
         totalUsers={totalUsers}
@@ -120,14 +122,17 @@ export default function UsersPage() {
         onStatusChange={setStatusFilter}
         onPageChange={setPage}
         onRetry={refetch}
-        onEdit={(user) => {
-          setModalMode("edit");
-          setEditUser(user);
-          setShowModal(true);
-        }}
-        onDelete={(user) => {
-          setDeleteUserTarget(user);
-        }}
+        showRoleFilter={isOwner}
+        onEdit={
+          isOwner
+            ? (user) => {
+                setModalMode("edit");
+                setEditUser(user);
+                setShowModal(true);
+              }
+            : undefined
+        }
+        onDelete={isOwner ? (user) => setDeleteUserTarget(user) : undefined}
         total={totalUsers}
       />
       <UserFormModal
@@ -139,6 +144,11 @@ export default function UsersPage() {
           setEditUser(null);
           refetch();
         }}
+      />
+      <InviteMemberModal
+        open={inviteOpen}
+        onClose={() => setInviteOpen(false)}
+        onInvited={() => setInvitesVersion((v) => v + 1)}
       />
       <DeleteConfirmationModal
         open={deleteUserTarget !== null}

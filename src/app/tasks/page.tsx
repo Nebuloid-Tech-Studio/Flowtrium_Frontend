@@ -72,7 +72,7 @@ export default function TasksPage() {
     if (decoded?.role) setTokenRole(decoded.role);
   }, []);
 
-  const canCreate = tokenRole === "OWNER" || tokenRole === "ADMIN";
+  const canCreate = tokenRole === "OWNER" || tokenRole === "MANAGER";
 
   const mode = modal?.mode ?? "create";
   const modalOpen = modal !== null;
@@ -211,15 +211,18 @@ export default function TasksPage() {
         }}
         onAddTask={() => setModal({ mode: "create" })}
       />
-      <TaskFormModal
-        open={modalOpen}
-        mode={mode}
-        onClose={() => setModal(null)}
-        onSubmit={handleSubmit}
-        initialValues={initialValues}
-        projects={modalProjects}
-        statuses={modalStatuses}
-      />
+      {canCreate && (
+        <TaskFormModal
+          open={modalOpen}
+          mode={mode}
+          onClose={() => setModal(null)}
+          onSubmit={handleSubmit}
+          initialValues={initialValues}
+          projects={modalProjects}
+          statuses={modalStatuses}
+        />
+      )}
+
       <DeleteConfirmationModal
         open={deleteTaskId !== null}
         title={isDeletingSubtask ? "Delete Subtask?" : "Delete Task?"}

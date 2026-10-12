@@ -24,7 +24,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
 import { useCurrentUser } from "@/hooks/use-current-user";
-import { cn } from "@/lib/utils";
+import { cn, decodeAccessToken } from "@/lib/utils";
 
 type SubNavItem = {
   label: string;
@@ -74,6 +74,11 @@ const systemNavItems: NavItemData[] = [
   { label: "Help & Support", icon: HelpCircle, href: "#" },
 ];
 
+/** Menu items a role has no access to, keyed by the role name in the access token. */
+const HIDDEN_FOR_ROLE: Record<string, string[]> = {
+  EMPLOYEE: ["Projects", "User Management"],
+};
+
 export default function Sidebar({
   activePage = "Dashboard",
   sections,
@@ -88,6 +93,12 @@ export default function Sidebar({
   const pathname = usePathname();
   const [openAccordions, setOpenAccordions] = useState<Set<string>>(new Set());
   const { user, isLoading, initials, roleLabel } = useCurrentUser();
+  const [tokenRole, setTokenRole] = useState<string | undefined>();
+
+  // Read after mount: the token is in localStorage, which the server render can't see.
+  useEffect(() => {
+    setTokenRole(decodeAccessToken()?.role);
+  }, []);
 
   useEffect(() => {
     if (pathname.startsWith("/user-management")) {
@@ -113,10 +124,13 @@ export default function Sidebar({
     });
   };
 
-  const mainNav = mainNavItems.map((item) => ({
-    ...item,
-    active: item.label === activePage,
-  }));
+  const hidden = (tokenRole && HIDDEN_FOR_ROLE[tokenRole]) || [];
+  const mainNav = mainNavItems
+    .filter((item) => !hidden.includes(item.label))
+    .map((item) => ({
+      ...item,
+      active: item.label === activePage,
+    }));
 
   const workspaceNav = workspaceNavItems.map((item) => ({
     ...item,
