@@ -1,4 +1,4 @@
-import { Building2, Calendar, Globe } from "lucide-react";
+import { Building2, Calendar, CalendarHeart, Globe } from "lucide-react";
 import Link from "next/link";
 
 const MENU_ITEMS = [
@@ -24,9 +24,8 @@ const MENU_ITEMS = [
   {
     id: "holidays",
     label: "Holidays",
-    icon: Calendar,
-    href: "#",
-    disabled: true,
+    icon: CalendarHeart,
+    href: "/settings/organization/holidays",
   },
 ];
 
