@@ -14,6 +14,7 @@ import {
   HelpCircle,
   LayoutDashboard,
   ListChecks,
+  LogOut,
   MessageSquare,
   Settings,
   Users,
@@ -24,6 +25,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { useLogout } from "@/hooks/use-logout";
 import { cn, decodeAccessToken } from "@/lib/utils";
 
 type SubNavItem = {
@@ -93,6 +95,7 @@ export default function Sidebar({
   const pathname = usePathname();
   const [openAccordions, setOpenAccordions] = useState<Set<string>>(new Set());
   const { user, isLoading, initials, roleLabel } = useCurrentUser();
+  const { handleLogout, isLoggingOut } = useLogout();
   const [tokenRole, setTokenRole] = useState<string | undefined>();
 
   // Read after mount: the token is in localStorage, which the server render can't see.
@@ -243,6 +246,29 @@ export default function Sidebar({
             </div>
           )}
         </div>
+      </div>
+
+      <div className="px-2 pb-3">
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={isLoggingOut}
+          className={cn(
+            "relative flex w-[calc(100%-16px)] items-center rounded-lg transition-colors h-10 mx-auto text-gray-400 hover:bg-white/5 hover:text-white disabled:opacity-60",
+            collapsed && "justify-center w-auto mx-0",
+          )}
+          style={
+            !collapsed
+              ? { paddingLeft: "14px", paddingRight: "14px" }
+              : undefined
+          }
+          title={collapsed ? "Logout" : undefined}
+        >
+          <LogOut className="h-4 w-4 shrink-0" />
+          {!collapsed && (
+            <span className="ml-2 text-[13px] font-medium">Logout</span>
+          )}
+        </button>
       </div>
 
       <button

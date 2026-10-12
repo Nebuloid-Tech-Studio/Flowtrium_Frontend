@@ -2,40 +2,18 @@
 
 import { LogOut } from "lucide-react";
 import { useCallback, useState } from "react";
-import { signout } from "@/lib/api";
-import { useAppDispatch } from "@/lib/store/hooks";
-import { logout } from "@/lib/store/slices/auth.slice";
+import { useLogout } from "@/hooks/use-logout";
 import LogoutConfirmationDialog from "./LogoutConfirmationDialog";
 
 export default function AccountSessionCard() {
-  const dispatch = useAppDispatch();
   const [open, setOpen] = useState(false);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const { handleLogout: handleConfirm, isLoggingOut } = useLogout();
 
   const handleCancel = useCallback(() => {
     if (!isLoggingOut) {
       setOpen(false);
     }
   }, [isLoggingOut]);
-
-  async function handleConfirm() {
-    if (isLoggingOut) return;
-    setIsLoggingOut(true);
-
-    try {
-      await Promise.race([
-        signout(),
-        new Promise((resolve) => setTimeout(resolve, 5000)),
-      ]);
-    } catch {
-      // Token may already be invalid/expired; local session cleanup still proceeds.
-    }
-
-    dispatch(logout());
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("refreshToken");
-    window.location.replace("/");
-  }
 
   return (
     <>
