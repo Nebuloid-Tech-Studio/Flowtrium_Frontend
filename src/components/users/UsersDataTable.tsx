@@ -8,6 +8,7 @@ import {
   LayoutGrid,
   List,
   MoreHorizontal,
+  KeyRound,
   Pencil,
   RefreshCw,
   Search,
@@ -63,6 +64,9 @@ interface UsersDataTableProps {
   onRetry: () => void;
   onEdit?: (user: User) => void;
   onDelete?: (user: User) => void;
+  onResetPassword?: (user: User) => void;
+  /** Whether the signed-in person may reset the password of, or delete, this user. */
+  canManage?: (user: User) => boolean;
   total: number;
   /** Hidden for Managers, who only ever see Employees. */
   showRoleFilter?: boolean;
@@ -86,6 +90,8 @@ export default function UsersDataTable({
   onRetry,
   onEdit,
   onDelete,
+  onResetPassword,
+  canManage,
   total,
   showRoleFilter = true,
 }: UsersDataTableProps) {
@@ -275,7 +281,17 @@ export default function UsersDataTable({
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
               )}
-              {onDelete && (
+              {onResetPassword && (!canManage || canManage(user)) && (
+                <button
+                  type="button"
+                  onClick={() => onResetPassword(user)}
+                  className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#F9FAFB] transition-colors"
+                  title="Send password reset link"
+                >
+                  <KeyRound className="h-3.5 w-3.5" />
+                </button>
+              )}
+              {onDelete && (!canManage || canManage(user)) && (
                 <button
                   type="button"
                   onClick={() => onDelete(user)}

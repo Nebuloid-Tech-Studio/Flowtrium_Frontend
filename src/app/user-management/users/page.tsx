@@ -11,6 +11,7 @@ import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal
 import { useDeleteUser } from "@/hooks/use-delete-user";
 import { useUsers } from "@/hooks/use-users";
 import { decodeAccessToken } from "@/lib/utils";
+import { sendUserPasswordReset } from "@/services/user.service";
 import type { User } from "@/types/user";
 
 export default function UsersPage() {
@@ -21,11 +22,49 @@ export default function UsersPage() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [invitesVersion, setInvitesVersion] = useState(0);
   const [isOwner, setIsOwner] = useState(false);
+  const [isManager, setIsManager] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState<number | null>(null);
+  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(
+    null,
+  );
 
   // Read after mount: the token is in localStorage, which the server render can't see.
   useEffect(() => {
-    setIsOwner(decodeAccessToken()?.role === "OWNER");
+    const token = decodeAccessToken();
+    setIsOwner(token?.role === "OWNER");
+    setIsManager(token?.role === "MANAGER");
+    setCurrentUserId(token?.userId ?? null);
   }, []);
+
+  // Owners manage Managers and staff; Managers manage staff only. Nobody manages an Owner
+  // or themselves. The server enforces the same rule.
+  function canManage(user: User): boolean {
+    const roleName = (user.role?.name ?? "").toLowerCase();
+    if (Number(user.id) === currentUserId || roleName === "owner") return false;
+    if (isOwner) return true;
+    return isManager && roleName !== "manager";
+  }
+
+  async function handleResetPassword(user: User) {
+    if (
+      !window.confirm(
+        `Send ${user.name} an email with a link to choose a new password?`,
+      )
+    ) {
+      return;
+    }
+    setNotice(null);
+    try {
+      const res = await sendUserPasswordReset(Number(user.id));
+      setNotice({ ok: true, text: res.message });
+    } catch (err) {
+      const e = err as { message?: string; errors?: string[] };
+      setNotice({
+        ok: false,
+        text: e?.errors?.[0] || e?.message || "Failed to send the reset link.",
+      });
+    }
+  }
   const {
     remove,
     isDeleting,
@@ -98,6 +137,18 @@ export default function UsersPage() {
 
       <PendingInvitationsCard key={invitesVersion} />
 
+      {notice && (
+        <div
+          className={`rounded-lg border px-4 py-3 text-[13px] font-medium ${
+            notice.ok
+              ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]"
+              : "border-[#FECACA] bg-[#FEF2F2] text-[#DC2626]"
+          }`}
+        >
+          {notice.text}
+        </div>
+      )}
+
       {/* <UsersStatsCards
         totalUsers={totalUsers}
         admins={admins}
@@ -132,7 +183,11 @@ export default function UsersPage() {
               }
             : undefined
         }
-        onDelete={isOwner ? (user) => setDeleteUserTarget(user) : undefined}
+        onDelete={
+          isOwner || isManager ? (user) => setDeleteUserTarget(user) : undefined
+        }
+        onResetPassword={isOwner || isManager ? handleResetPassword : undefined}
+        canManage={canManage}
         total={totalUsers}
       />
       <UserFormModal
@@ -155,9 +210,8 @@ export default function UsersPage() {
         title="Delete User?"
         description={`Are you sure you want to delete this "${deleteUserTarget?.name}"? This action cannot be undone.`}
         warningItems={[
-          "Remove the user",
-          "Deactivate their account and activity history",
-          "Remove all task's that assigned to this user",
+          "Remove the user and their sign-in",
+          "Move their projects and tasks to you",
         ]}
         confirmText="Delete User"
         confirmLoadingText="Deleting..."

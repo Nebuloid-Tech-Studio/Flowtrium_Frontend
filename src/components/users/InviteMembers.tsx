@@ -4,7 +4,7 @@ import { Loader2, Mail, RotateCw, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import Badge from "@/components/ui/Badge";
 import Card from "@/components/ui/Card";
-import { authFetch, decodeAccessToken } from "@/lib/utils";
+import { authFetch } from "@/lib/utils";
 
 export interface PendingInvitation {
   id: string;
@@ -15,12 +15,31 @@ export interface PendingInvitation {
   expired: boolean;
 }
 
-/** Owners invite Managers and Employees; Managers invite Employees only. */
-export function invitableRoles(): Array<"Manager" | "Employee"> {
-  const role = decodeAccessToken()?.role;
-  if (role === "OWNER") return ["Manager", "Employee"];
-  if (role === "MANAGER") return ["Employee"];
-  return [];
+/**
+ * The roles the signed-in person may invite someone into. The server decides the list
+ * (Owners get more than Managers), so it always matches what the server will accept.
+ */
+function useInvitableRoles(enabled: boolean): string[] {
+  const [roles, setRoles] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    authFetch("/invitations/roles")
+      .then(async (res) => {
+        if (!res.ok || cancelled) return;
+        const body = await res.json();
+        setRoles(body.data?.roles ?? []);
+      })
+      .catch(() => {
+        // The dialog shows its own message when no roles are available.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled]);
+
+  return roles;
 }
 
 async function readError(res: Response, fallback: string): Promise<string> {
@@ -41,9 +60,16 @@ export function InviteMemberModal({
   onClose: () => void;
   onInvited: () => void;
 }) {
-  const roles = invitableRoles();
+  const roles = useInvitableRoles(open);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<string>("Employee");
+
+  // Fall back to the first offered role if the remembered one isn't in the list.
+  useEffect(() => {
+    if (roles.length > 0 && !roles.includes(role)) {
+      setRole(roles.includes("Employee") ? "Employee" : roles[0]);
+    }
+  }, [roles, role]);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -167,7 +193,6 @@ export function InviteMemberModal({
 export function PendingInvitationsCard() {
   const [invitations, setInvitations] = useState<PendingInvitation[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const manageable = invitableRoles();
 
   const load = useCallback(async () => {
     try {
@@ -211,7 +236,7 @@ export function PendingInvitationsCard() {
       </div>
       <ul>
         {invitations.map((inv) => {
-          const canManage = inv.role !== null && (manageable as string[]).includes(inv.role);
+          const canManage = inv.role !== null;
           return (
             <li
               key={inv.id}

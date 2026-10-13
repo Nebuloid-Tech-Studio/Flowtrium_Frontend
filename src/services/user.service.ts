@@ -70,6 +70,19 @@ export async function deleteUser(id: number): Promise<ApiResponse<null>> {
   return json;
 }
 
+/** Emails the user a link to choose a new password. */
+export async function sendUserPasswordReset(
+  id: number,
+): Promise<ApiResponse<{ email: string }>> {
+  const res = await fetch(`${BASE_URL}/users/${id}/password-reset`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+  });
+  const json: ApiResponse<{ email: string }> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
 export async function getDepartments(): Promise<
   ApiResponse<DepartmentsResponse>
 > {

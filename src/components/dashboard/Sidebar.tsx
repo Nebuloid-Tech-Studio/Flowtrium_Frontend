@@ -66,14 +66,14 @@ const mainNavItems: NavItemData[] = [
 
 const workspaceNavItems: NavItemData[] = [
   { label: "File & Assets", icon: FileText, href: "/files-assets" },
-  { label: "Activity Logs", icon: Activity, href: "#" },
-  { label: "Reports", icon: BarChart3, href: "#" },
+  { label: "Activity Logs", icon: Activity, href: "/activity-logs" },
+  { label: "Reports", icon: BarChart3, href: "/reports" },
   { label: "Notifications", icon: Bell, href: "#" },
 ];
 
 const systemNavItems: NavItemData[] = [
   { label: "Settings", icon: Settings, href: "/settings" },
-  { label: "Help & Support", icon: HelpCircle, href: "#" },
+  { label: "Help & Support", icon: HelpCircle, href: "/help-support" },
 ];
 
 /** Menu items a role has no access to, keyed by the role name in the access token. */

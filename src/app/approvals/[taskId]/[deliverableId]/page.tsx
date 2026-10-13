@@ -516,7 +516,10 @@ export default function ApprovalReviewPage() {
     return false;
   }
 
-  const canTakeAction = selectedVersion?.approvalStatus === "PENDING_APPROVAL";
+  // Only someone who manages the task (project manager or Owner) can decide on a design.
+  const canTakeAction =
+    selectedVersion?.approvalStatus === "PENDING_APPROVAL" &&
+    taskDetail?.permissions?.canEdit === true;
 
   if (loading) {
     return (

@@ -1,20 +1,34 @@
-import { Building2, Calendar, CalendarHeart, Globe } from "lucide-react";
+import {
+  Building2,
+  Calendar,
+  CalendarHeart,
+  Globe,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 
-const MENU_ITEMS = [
+interface MenuItem {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  href: string;
+  disabled?: boolean;
+}
+
+const MENU_ITEMS: MenuItem[] = [
   {
     id: "organization-information",
     label: "Organizational Information",
     icon: Building2,
     href: "/settings/organization",
   },
-  {
+    {
     id: "regional-settings",
     label: "Regional Settings",
     icon: Globe,
-    href: "#",
-    disabled: true,
+    href: "/settings/organization/regional",
   },
+
   {
     id: "working-schedule",
     label: "Working Schedule",
