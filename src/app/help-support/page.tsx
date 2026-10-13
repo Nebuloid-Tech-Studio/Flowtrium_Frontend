@@ -6,7 +6,7 @@ import { useState } from "react";
 import PageHeader from "@/components/navigation/PageHeader";
 
 // The address people should write to for help.
-const SUPPORT_EMAIL = "CHANGE_ME";
+const SUPPORT_EMAIL = "your-address-here";
 
 const FAQS: { question: string; answer: string }[] = [
   {

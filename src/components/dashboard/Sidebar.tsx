@@ -26,6 +26,7 @@ import { useEffect, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useLogout } from "@/hooks/use-logout";
+import { usePermissions } from "@/hooks/use-permissions";
 import { cn, decodeAccessToken } from "@/lib/utils";
 
 type SubNavItem = {
@@ -76,10 +77,16 @@ const systemNavItems: NavItemData[] = [
   { label: "Help & Support", icon: HelpCircle, href: "/help-support" },
 ];
 
-/** Menu items a role has no access to, keyed by the role name in the access token. */
-const HIDDEN_FOR_ROLE: Record<string, string[]> = {
-  EMPLOYEE: ["Projects", "User Management"],
-};
+/**
+ * Menu items staff (everyone who is not an Owner or Manager) cannot open. User Management is
+ * never theirs; Projects and Reports depend on the permissions their role was given.
+ */
+function hiddenForStaff(permissions: string[] | null): string[] {
+  const hidden = ["User Management"];
+  if (!permissions?.includes("VIEW_PROJECTS")) hidden.push("Projects");
+  if (!permissions?.includes("VIEW_REPORTS")) hidden.push("Reports");
+  return hidden;
+}
 
 export default function Sidebar({
   activePage = "Dashboard",
@@ -127,7 +134,8 @@ export default function Sidebar({
     });
   };
 
-  const hidden = (tokenRole && HIDDEN_FOR_ROLE[tokenRole]) || [];
+  const permissions = usePermissions(tokenRole === "EMPLOYEE");
+  const hidden = tokenRole === "EMPLOYEE" ? hiddenForStaff(permissions) : [];
   const mainNav = mainNavItems
     .filter((item) => !hidden.includes(item.label))
     .map((item) => ({
@@ -135,7 +143,9 @@ export default function Sidebar({
       active: item.label === activePage,
     }));
 
-  const workspaceNav = workspaceNavItems.map((item) => ({
+  const workspaceNav = workspaceNavItems
+    .filter((item) => !hidden.includes(item.label))
+    .map((item) => ({
     ...item,
     active: !!item.href && item.href !== "#" && pathname.startsWith(item.href),
   }));

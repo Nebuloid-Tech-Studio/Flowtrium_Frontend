@@ -92,6 +92,7 @@ export default function TasksPage() {
       description: editTask.description ?? "",
       projectId: editTask.projectId,
       assigneeId: editTask.assigneeId ? String(editTask.assigneeId) : "",
+      assigneeName: editTask.assignee?.name ?? undefined,
       priority: editTask.priority,
       deadline: editTask.deadline ?? "",
       statusId: editTask.statusId,

@@ -48,10 +48,11 @@ export default function ReviewActionsCard({
   // Assignee variant.
   const showSubmit =
     isAssignee && permissions.canSubmitReview && !isCompleted && !isUnderReview;
-  const showWaiting = isAssignee && isUnderReview;
-  // Manager / Owner / Admin variant. Never shown to the assignee themselves.
-  const showApprove = !isAssignee && permissions.canApprove;
-  const showReject = !isAssignee && permissions.canReject;
+  // Who may approve or reject is decided by the server, which never lets people sign off
+  // their own work; the one exception is the Owner.
+  const showApprove = permissions.canApprove;
+  const showReject = permissions.canReject;
+  const showWaiting = isAssignee && isUnderReview && !showApprove;
   // On a finished task the same action is the Owner sending it back for changes.
   const isReopen = showReject && isCompleted;
   const rejectLabel = isReopen ? "Reopen Task" : "Reject";

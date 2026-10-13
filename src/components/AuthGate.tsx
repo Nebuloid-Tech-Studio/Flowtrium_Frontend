@@ -3,13 +3,24 @@
 import { Loader2 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
+import { usePermissions } from "@/hooks/use-permissions";
 import { decodeAccessToken, getHomePath, isAccessTokenValid, isSuperAdmin } from "@/lib/utils";
 
 type AuthStatus = "checking" | "authenticated" | "unauthenticated";
 
 const SIGN_IN_PATHS = ["/", "/auth", "/auth/signin"];
 
-const EMPLOYEE_BLOCKED_ROUTES = ["/projects", "/user-management"];
+// Staff (everyone who is not an Owner or Manager) never open User Management, and open
+// Projects only when their role was given the "view projects" permission.
+const STAFF_BLOCKED_ROUTES = ["/user-management"];
+const STAFF_PERMISSION_ROUTES: Record<string, string> = {
+  "/projects": "VIEW_PROJECTS",
+  "/reports": "VIEW_REPORTS",
+};
+
+function matchesRoute(pathname: string, route: string): boolean {
+  return pathname === route || pathname.startsWith(`${route}/`);
+}
 
 const PROTECTED_ROUTES = [
   "/activity-logs",
@@ -19,6 +30,7 @@ const PROTECTED_ROUTES = [
   "/departments",
   "/files",
   "/files-assets",
+  "/help-support",
   "/messages",
   "/notifications",
   "/projects",
@@ -73,6 +85,12 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       ? resolved.status
       : "checking";
 
+  const neededPermission = Object.entries(STAFF_PERMISSION_ROUTES).find(([route]) =>
+    matchesRoute(pathname, route),
+  )?.[1];
+  const isStaff = status === "authenticated" && decodeAccessToken()?.role === "EMPLOYEE";
+  const permissions = usePermissions(isStaff && !!neededPermission);
+
   const isSignInPage = SIGN_IN_PATHS.includes(pathname);
   const isProtected = isProtectedPath(pathname);
 
@@ -100,12 +118,17 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     return <RedirectTo to="/super-admin" />;
   }
 
-  // Sections hidden from Employees in the sidebar: a typed URL goes back to the dashboard.
-  if (
-    decodeAccessToken()?.role === "EMPLOYEE" &&
-    EMPLOYEE_BLOCKED_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`))
-  ) {
+  // Sections hidden from staff in the sidebar: a typed URL goes back to the dashboard.
+  if (isStaff && STAFF_BLOCKED_ROUTES.some((route) => matchesRoute(pathname, route))) {
     return <RedirectTo to="/dashboard" />;
+  }
+  if (isStaff && neededPermission) {
+    if (permissions === null) {
+      return <AuthLoading />;
+    }
+    if (!permissions.includes(neededPermission)) {
+      return <RedirectTo to="/dashboard" />;
+    }
   }
 
   return <>{children}</>;

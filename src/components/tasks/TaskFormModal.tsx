@@ -11,6 +11,8 @@ export interface TaskFormData {
   description: string;
   projectId: string;
   assigneeId: string;
+  /** Shown when the current assignee is someone the editor cannot pick themselves. */
+  assigneeName?: string;
   priority: string;
   deadline: string;
   statusId?: string;
@@ -329,6 +331,13 @@ export default function TaskFormModal({
                   {!isSubtask && (
                     <option value="">{assigneePlaceholder}</option>
                   )}
+                  {assigneeId &&
+                    !assigneeLoading &&
+                    !assigneeOptions.some((a) => a.id === assigneeId) && (
+                      <option value={assigneeId}>
+                        {initialValues?.assigneeName || "Current assignee"}
+                      </option>
+                    )}
                   {assigneeOptions.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name}
