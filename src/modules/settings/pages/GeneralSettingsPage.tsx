@@ -4,6 +4,7 @@ import PageHeader from "@/components/navigation/PageHeader";
 import ProfileCard from "../components/ProfileCard";
 import ProfileSidebar from "../components/ProfileSidebar";
 import { useProfile } from "../hooks/useProfile";
+import ChangePasswordCard from "../components/ChangePasswordCard";
 
 export default function GeneralSettingsPage() {
   const {
@@ -43,25 +44,28 @@ export default function GeneralSettingsPage() {
 
       <div className="flex gap-4">
         <ProfileSidebar />
-        <ProfileCard
-          profile={profile ?? null}
-          loading={isLoading}
-          error={
-            error
-              ? (error as { message?: string }).message ||
-                "Unable to load profile."
-              : null
-          }
-          onRetry={() => refetch()}
-          onSave={handleSave}
-          isSaving={isSaving}
-          saveError={
-            saveError
-              ? (saveError as { message?: string }).message ||
-                "Failed to save profile."
-              : null
-          }
-        />
+        <div className="flex flex-1 flex-col gap-4">
+          <ProfileCard
+            profile={profile ?? null}
+            loading={isLoading}
+            error={
+              error
+                ? (error as { message?: string }).message ||
+                  "Unable to load profile."
+                : null
+            }
+            onRetry={() => refetch()}
+            onSave={handleSave}
+            isSaving={isSaving}
+            saveError={
+              saveError
+                ? (saveError as { message?: string }).message ||
+                  "Failed to save profile."
+                : null
+            }
+          />
+          <ChangePasswordCard />
+        </div>
       </div>
     </div>
   );

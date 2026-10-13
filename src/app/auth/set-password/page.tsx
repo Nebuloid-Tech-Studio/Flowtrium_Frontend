@@ -43,8 +43,11 @@ function SetPasswordContent() {
       return;
     }
 
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters long");
+    // The same rule the server applies to every password.
+    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,128}$/.test(password)) {
+      setError(
+        "Password must be at least 8 characters, with an uppercase letter, a lowercase letter and a number",
+      );
       return;
     }
 
@@ -124,7 +127,10 @@ function SetPasswordContent() {
               </button>
             }
           />
-          <small className="text-xs text-zinc-400">Minimum 8 characters</small>
+          <small className="text-xs text-zinc-400">
+            At least 8 characters, with an uppercase letter, a lowercase letter
+            and a number
+          </small>
 
           <Input
             label="Confirm Password"

@@ -28,6 +28,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { useLogout } from "@/hooks/use-logout";
 import { usePermissions } from "@/hooks/use-permissions";
 import { cn, decodeAccessToken } from "@/lib/utils";
+import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 
 type SubNavItem = {
   label: string;
@@ -69,7 +70,7 @@ const workspaceNavItems: NavItemData[] = [
   { label: "File & Assets", icon: FileText, href: "/files-assets" },
   { label: "Activity Logs", icon: Activity, href: "/activity-logs" },
   { label: "Reports", icon: BarChart3, href: "/reports" },
-  { label: "Notifications", icon: Bell, href: "#" },
+  { label: "Notifications", icon: Bell, href: "/notifications" },
 ];
 
 const systemNavItems: NavItemData[] = [
@@ -77,10 +78,6 @@ const systemNavItems: NavItemData[] = [
   { label: "Help & Support", icon: HelpCircle, href: "/help-support" },
 ];
 
-/**
- * Menu items staff (everyone who is not an Owner or Manager) cannot open. User Management is
- * never theirs; Projects and Reports depend on the permissions their role was given.
- */
 function hiddenForStaff(permissions: string[] | null): string[] {
   const hidden = ["User Management"];
   if (!permissions?.includes("VIEW_PROJECTS")) hidden.push("Projects");
@@ -94,7 +91,6 @@ export default function Sidebar({
   roleCaption,
 }: {
   activePage?: string;
-  /** Replaces the default organization navigation; each item sets its own `active`. */
   sections?: NavSection[];
   roleCaption?: string;
 }) {
@@ -143,12 +139,15 @@ export default function Sidebar({
       active: item.label === activePage,
     }));
 
+  const unreadNotifications = useUnreadNotifications();
   const workspaceNav = workspaceNavItems
     .filter((item) => !hidden.includes(item.label))
     .map((item) => ({
-    ...item,
-    active: !!item.href && item.href !== "#" && pathname.startsWith(item.href),
-  }));
+      ...item,
+      badge: item.label === "Notifications" ? unreadNotifications : undefined,
+      active:
+        !!item.href && item.href !== "#" && pathname.startsWith(item.href),
+    }));
 
   const systemNav = systemNavItems.map((item) => ({
     ...item,
@@ -190,7 +189,11 @@ export default function Sidebar({
 
       <nav className="scrollbar-hidden flex-1 overflow-y-auto px-2 py-4">
         {navSections.map((section) => (
-          <Section key={section.label} label={section.label} collapsed={collapsed}>
+          <Section
+            key={section.label}
+            label={section.label}
+            collapsed={collapsed}
+          >
             {section.items.map((item) =>
               item.children ? (
                 <NavAccordionItem
