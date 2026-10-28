@@ -4,7 +4,13 @@ export interface ProjectMember {
   email: string;
 }
 
-export type ProjectStatus = "ACTIVE" | "ON_HOLD" | "DELAYED" | "COMPLETED";
+export type ProjectStatus =
+  | "DRAFT"
+  | "ACTIVE"
+  | "ON_HOLD"
+  | "DELAYED"
+  | "COMPLETED"
+  | "ARCHIVED";
 
 export type ProjectPriority = "HIGH" | "MEDIUM" | "LOW";
 

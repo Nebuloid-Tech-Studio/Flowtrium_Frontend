@@ -20,6 +20,7 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
 import Badge from "@/components/ui/Badge";
@@ -155,9 +156,12 @@ export default function ProjectsDataTable({
                 {project.name.charAt(0)}
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-medium text-[#111827]">
+                <Link
+                  href={`/projects/${project.id}`}
+                  className="block truncate text-sm font-medium text-[#111827] hover:text-[#5665F8] hover:underline"
+                >
                   {project.name}
-                </p>
+                </Link>
                 <p className="text-xs text-[#6B7280]">{project.type}</p>
               </div>
             </div>

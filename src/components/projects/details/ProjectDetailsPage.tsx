@@ -1,0 +1,175 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { decodeAccessToken } from "@/lib/utils";
+import type { ProjectStatus } from "@/types/project";
+import CreateProjectModal from "@/components/projects/create/CreateProjectModal";
+import PageHeader from "@/components/navigation/PageHeader";
+import { useProjectById } from "@/hooks/use-project-by-id";
+import { useSetProjectStatus } from "@/hooks/use-set-project-status";
+import {
+  useProjectActivity,
+  useProjectFiles,
+  useProjectMembers,
+  useProjectTasks,
+} from "@/hooks/use-project-details";
+import {
+  ActivityTab,
+  ApprovalsTab,
+  FilesTab,
+  OverviewTab,
+  TasksTab,
+  TeamTab,
+  TimelineTab,
+  type TabKey,
+} from "./tabs";
+
+const STATUS_OPTIONS: { value: ProjectStatus; label: string }[] = [
+  { value: "DRAFT", label: "Draft" },
+  { value: "ACTIVE", label: "Active" },
+  { value: "ON_HOLD", label: "On hold" },
+  { value: "DELAYED", label: "Delayed" },
+  { value: "COMPLETED", label: "Completed" },
+  { value: "ARCHIVED", label: "Archived" },
+];
+
+const TABS: { key: TabKey; label: string }[] = [
+  { key: "overview", label: "Overview" },
+  { key: "tasks", label: "Tasks" },
+  { key: "files", label: "Files" },
+  { key: "timeline", label: "Timeline" },
+  { key: "activity", label: "Activity" },
+  { key: "team", label: "Team" },
+  { key: "approvals", label: "Approvals" },
+];
+
+export default function ProjectDetailsPage({ projectId }: { projectId: string }) {
+  const [tab, setTab] = useState<TabKey>("overview");
+  const { data: project, isLoading, error } = useProjectById(projectId);
+  const tasks = useProjectTasks(projectId);
+  const members = useProjectMembers(projectId);
+  const activity = useProjectActivity(projectId);
+  const files = useProjectFiles(projectId);
+  const setStatus = useSetProjectStatus(projectId);
+  const [editOpen, setEditOpen] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [viewer, setViewer] = useState<{ userId?: number; role?: string } | null>(null);
+
+  // Read after mount: the token is in localStorage, which the server render can't see.
+  useEffect(() => {
+    setViewer(decodeAccessToken());
+  }, []);
+
+  // Owners manage any project's team; a manager manages the team of the projects they run.
+  const canManageTeam =
+    !!viewer && (viewer.role === "OWNER" || (!!project && viewer.userId === project.managerId));
+
+  if (isLoading) return <div className="h-40 animate-pulse rounded-xl bg-gray-100" />;
+
+  if (error || !project) {
+    return (
+      <p className="text-[13px] font-medium text-[#DC2626]">
+        This project couldn&apos;t be loaded. It may have been deleted, or you may not have access to it.
+      </p>
+    );
+  }
+
+  const taskList = tasks.data?.tasks ?? [];
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        breadcrumbs={[{ label: "Projects", href: "/projects" }, { label: project.name }]}
+        title={project.name}
+        subtitle={project.projectCode}
+      />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <select
+          value={project.status}
+          disabled={setStatus.isPending}
+          onChange={(e) => {
+            setActionError(null);
+            setStatus.mutate(e.target.value as ProjectStatus, {
+              onError: (err) =>
+                setActionError((err as { message?: string })?.message || "Couldn't change the status."),
+            });
+          }}
+          className="h-9 rounded-lg border border-[#D9DBEA] bg-white px-3 text-[13px] outline-none focus:border-[#5665F8] disabled:opacity-50"
+        >
+          {STATUS_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+
+        <button
+          type="button"
+          onClick={() => setEditOpen(true)}
+          className="inline-flex h-9 items-center rounded-lg border border-[#D8DCE8] bg-white px-4 text-[13px] font-medium text-[#374151] hover:bg-gray-50"
+        >
+          Edit project
+        </button>
+
+        {project.status === "ARCHIVED" ? (
+          <button
+            type="button"
+            disabled={setStatus.isPending}
+            onClick={() => setStatus.mutate("ACTIVE")}
+            className="inline-flex h-9 items-center rounded-lg border border-[#D8DCE8] bg-white px-4 text-[13px] font-medium text-[#374151] hover:bg-gray-50 disabled:opacity-50"
+          >
+            Restore project
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={setStatus.isPending}
+            onClick={() => {
+              if (window.confirm("Archive this project? It will be hidden from the project list until it is restored.")) {
+                setStatus.mutate("ARCHIVED");
+              }
+            }}
+            className="inline-flex h-9 items-center rounded-lg border border-[#FECACA] bg-white px-4 text-[13px] font-medium text-[#DC2626] hover:bg-[#FEF2F2] disabled:opacity-50"
+          >
+            Archive project
+          </button>
+        )}
+      </div>
+      {actionError && <p className="text-[13px] font-medium text-[#DC2626]">{actionError}</p>}
+      <CreateProjectModal open={editOpen} onClose={() => setEditOpen(false)} editingProjectId={projectId} />
+
+      <div className="flex gap-1 overflow-x-auto border-b border-[#E5E7EB]">
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            onClick={() => setTab(t.key)}
+            className={`whitespace-nowrap border-b-2 px-4 py-2.5 text-[13px] font-medium transition-colors ${
+              tab === t.key
+                ? "border-[#5665F8] text-[#111827]"
+                : "border-transparent text-[#6B7280] hover:text-[#111827]"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "overview" && <OverviewTab project={project} tasks={taskList} />}
+      {tab === "tasks" && <TasksTab tasks={taskList} loading={tasks.isLoading} />}
+      {tab === "files" && <FilesTab files={files.data ?? []} loading={files.isLoading} />}
+      {tab === "timeline" && <TimelineTab project={project} tasks={taskList} />}
+      {tab === "activity" && <ActivityTab logs={activity.data ?? []} loading={activity.isLoading} />}
+      {tab === "team" && (
+        <TeamTab
+          projectId={projectId}
+          members={members.data ?? []}
+          loading={members.isLoading}
+          canManage={canManageTeam}
+        />
+      )}
+      {tab === "approvals" && <ApprovalsTab tasks={taskList} />}
+    </div>
+  );
+}
