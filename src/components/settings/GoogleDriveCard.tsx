@@ -139,8 +139,7 @@ export default function GoogleDriveCard({ onReconnect }: GoogleDriveCardProps) {
                   Connection requires attention
                 </p>
                 <p className="mt-1 text-[13px] text-[#6B7280]">
-                  The Google Drive connection encountered an error. Please
-                  reconnect.
+                  Google no longer accepts this connection, so uploads are not being saved. Reconnect to fix it.
                 </p>
               </div>
             </div>

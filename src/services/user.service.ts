@@ -108,3 +108,13 @@ export async function getAssignableUsers(): Promise<ApiResponse<AssignableUser[]
   if (!res.ok) throw json;
   return json;
 }
+
+/** The roles the user list can be filtered by, with their ids. */
+export async function getRoleOptions(): Promise<{ id: number; name: string }[]> {
+  const res = await fetch(`${BASE_URL}/users/role-options`, {
+    headers: getAuthHeaders(),
+  });
+  const json = await res.json();
+  if (!res.ok) throw json;
+  return (json.data?.roles ?? []) as { id: number; name: string }[];
+}

@@ -58,6 +58,8 @@ interface UsersDataTableProps {
   statusFilter: string;
   onSearchChange: (search: string) => void;
   onRoleChange: (role: string) => void;
+  /** Roles to filter by; the value sent back is the role's id. */
+  roleOptions?: { id: number; name: string }[];
   onDepartmentChange: (department: string) => void;
   onStatusChange: (status: string) => void;
   onPageChange: (page: number) => void;
@@ -84,6 +86,7 @@ export default function UsersDataTable({
   statusFilter,
   onSearchChange,
   onRoleChange,
+  roleOptions = [],
   onDepartmentChange,
   onStatusChange,
   onPageChange,
@@ -342,10 +345,11 @@ export default function UsersDataTable({
                 className="h-8 appearance-none rounded-md border border-[#E5E7EB] bg-white pl-3 pr-8 text-xs font-medium text-[#374151] outline-none hover:bg-gray-50 transition-colors"
               >
                 <option value="">All Roles</option>
-                <option value="Admin">Admin</option>
-                <option value="Manager">Manager</option>
-                <option value="Employee">Employee</option>
-                <option value="Freelancer">Freelancer</option>
+                {roleOptions.map((role) => (
+                  <option key={role.id} value={String(role.id)}>
+                    {role.name}
+                  </option>
+                ))}
               </select>
               <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
             </div>

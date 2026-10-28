@@ -1,50 +1,37 @@
 "use client";
 
-import type {
-  ApprovalWorkflow,
-  ApprovalWorkflowField,
-} from "@/types/approval-workflow";
+import { Check } from "lucide-react";
+import type { ApprovalWorkflow } from "@/types/approval-workflow";
 import ApprovalWorkflowPreview from "./ApprovalWorkflowPreview";
-import ApprovalWorkflowRow from "./ApprovalWorkflowRow";
 
 interface ApprovalWorkflowCardProps {
   workflow: ApprovalWorkflow;
-  isSaving: boolean;
-  onToggle?: (field: ApprovalWorkflowField, value: boolean) => void;
+  /** Kept so the page can pass the same props; the rules below are fixed and no longer switchable. */
+  isSaving?: boolean;
+  onToggle?: unknown;
 }
 
-const workflowRows: {
-  title: string;
-  subtitle: string;
-  field: ApprovalWorkflowField;
-}[] = [
+// These describe how approval works in the app today. They are not switches: the app always
+// enforces them, so showing toggles would promise settings that do nothing.
+const RULES: { title: string; description: string }[] = [
   {
-    title: "Approval Required Before Completion",
-    subtitle: "Project Must Be Approved Before Being Marked Completed",
-    field: "approvalRequiredBeforeCompletion",
+    title: "Every submitted task needs one approval",
+    description:
+      "The assignee submits the task for review. It can't be completed without that approval.",
   },
   {
-    title: "Multi-Level Approval",
-    subtitle: "Require Multiple Approvals Before Completion",
-    field: "multiLevelApproval",
+    title: "The project manager or the Owner approves",
+    description:
+      "Either one can approve. An approval completes the task straight away.",
   },
   {
-    title: "Auto Notify Manager",
-    subtitle: "Automatically Notify Manager When Approval Is Requested",
-    field: "autoNotifyManager",
-  },
-  {
-    title: "Auto Notify Admin",
-    subtitle: "Automatically Notify Admin When Approval Is Requested",
-    field: "autoNotifyAdmin",
+    title: "The Owner can reopen a completed task",
+    description:
+      "Reopening needs a comment. The task returns to the assignee with that comment and the earlier files.",
   },
 ];
 
-export default function ApprovalWorkflowCard({
-  workflow,
-  isSaving,
-  onToggle,
-}: ApprovalWorkflowCardProps) {
+export default function ApprovalWorkflowCard({ workflow }: ApprovalWorkflowCardProps) {
   return (
     <div className="rounded-xl border border-[#E5E7EB] bg-white p-6 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
       <div className="mb-5">
@@ -52,25 +39,28 @@ export default function ApprovalWorkflowCard({
           Approval Workflow
         </h2>
         <p className="mt-1 text-[13px] text-[#6B7280]">
-          Manage project workflow stages and their order.
+          How tasks are reviewed and completed in every project.
         </p>
       </div>
 
       <div className="flex gap-5">
-        <div className="min-w-0 flex-1">
-          {workflowRows.map((row, index) => (
-            <ApprovalWorkflowRow
-              key={row.field}
-              title={row.title}
-              subtitle={row.subtitle}
-              field={row.field}
-              checked={workflow[row.field]}
-              disabled={isSaving}
-              onChange={onToggle}
-              isLast={index === workflowRows.length - 1}
-            />
+        <ul className="min-w-0 flex-1 space-y-4">
+          {RULES.map((rule) => (
+            <li key={rule.title} className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#3B82F6]">
+                <Check className="h-3.5 w-3.5 text-white" strokeWidth={2.5} />
+              </span>
+              <div>
+                <p className="text-[13px] font-medium text-[#111827]">
+                  {rule.title}
+                </p>
+                <p className="mt-0.5 text-[12px] text-[#6B7280]">
+                  {rule.description}
+                </p>
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
 
         <div className="w-[240px] shrink-0 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4">
           <ApprovalWorkflowPreview workflow={workflow} />

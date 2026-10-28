@@ -9,6 +9,7 @@ import UsersHeader from "@/components/users/UsersHeader";
 import UsersStatsCards from "@/components/users/UsersStatsCards";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 import { useDeleteUser } from "@/hooks/use-delete-user";
+import { useRoleOptions } from "@/hooks/use-role-options";
 import { useUsers } from "@/hooks/use-users";
 import { decodeAccessToken } from "@/lib/utils";
 import { sendUserPasswordReset } from "@/services/user.service";
@@ -22,6 +23,7 @@ export default function UsersPage() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [invitesVersion, setInvitesVersion] = useState(0);
   const [isOwner, setIsOwner] = useState(false);
+  const roleOptions = useRoleOptions();
   const [isManager, setIsManager] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<number | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(
@@ -165,6 +167,7 @@ export default function UsersPage() {
         totalPages={totalPages}
         search={search}
         roleFilter={roleFilter}
+        roleOptions={roleOptions}
         departmentFilter={departmentFilter}
         statusFilter={statusFilter}
         onSearchChange={setSearch}

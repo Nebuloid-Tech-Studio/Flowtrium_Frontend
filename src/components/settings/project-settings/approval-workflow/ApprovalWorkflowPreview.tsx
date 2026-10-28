@@ -12,33 +12,13 @@ interface PreviewStep {
   subtitle: string;
 }
 
-function getPreviewSteps(workflow: ApprovalWorkflow): PreviewStep[] {
-  if (!workflow.approvalRequiredBeforeCompletion) {
-    return [
-      { title: "Project Completion", subtitle: "Project Marked As Completed" },
-      { title: "Completed", subtitle: "Project is Completed" },
-    ];
-  }
-
-  const steps: PreviewStep[] = [
-    { title: "Project Completion", subtitle: "Project Marked As Completed" },
+// The flow the app enforces for every project, whatever the workflow record says.
+function getPreviewSteps(_workflow: ApprovalWorkflow): PreviewStep[] {
+  return [
+    { title: "Submitted for review", subtitle: "Assignee submits the task" },
+    { title: "Approval", subtitle: "Project manager or Owner approves" },
+    { title: "Completed", subtitle: "Task is completed" },
   ];
-
-  steps.push({
-    title: "Manager Approval",
-    subtitle: "Project Manager Reviews",
-  });
-
-  if (workflow.multiLevelApproval && workflow.ownerApprovalRequired) {
-    steps.push({
-      title: "Owner Approval",
-      subtitle: "Project Owner Reviews",
-    });
-  }
-
-  steps.push({ title: "Completed", subtitle: "Project is Completed" });
-
-  return steps;
 }
 
 export default function ApprovalWorkflowPreview({

@@ -5,9 +5,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import GoogleCalendarCard from "@/components/settings/GoogleCalendarCard";
 import GoogleDriveCard from "@/components/settings/GoogleDriveCard";
+import GoogleDriveStaffCard from "@/components/settings/GoogleDriveStaffCard";
 import PageHeader from "@/components/navigation/PageHeader";
 import { useConnectGoogleCalendar } from "@/hooks/use-google-calendar";
 import { useConnectGoogleDrive } from "@/hooks/use-google-drive";
+import { decodeAccessToken } from "@/lib/utils";
 
 function IntegrationsContent() {
   const searchParams = useSearchParams();
@@ -18,6 +20,12 @@ function IntegrationsContent() {
     type: "success" | "error";
     message: string;
   } | null>(null);
+
+  // Read after mount: the token is in localStorage, which the server render can't see.
+  const [role, setRole] = useState<string | null>(null);
+  useEffect(() => {
+    setRole(decodeAccessToken()?.role ?? null);
+  }, []);
 
   const googleDriveParam = searchParams.get("googleDrive");
   const googleCalendarParam = searchParams.get("googleCalendar");
@@ -110,7 +118,11 @@ function IntegrationsContent() {
         subtitle="Connect third-party services to enhance your workspace."
       />
 
-      <GoogleDriveCard onReconnect={handleConnect} />
+      {role === "OWNER" ? (
+        <GoogleDriveCard onReconnect={handleConnect} />
+      ) : role ? (
+        <GoogleDriveStaffCard />
+      ) : null}
 
       <GoogleCalendarCard onReconnect={handleConnectCalendar} />
 
