@@ -19,6 +19,7 @@ export function useSetProjectStatus(projectId: string) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["projects"] });
+      queryClient.invalidateQueries({ queryKey: ["project-activity", projectId] });
     },
   });
 }

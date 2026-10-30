@@ -4,44 +4,19 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import TableCard from "@/components/dashboard/TableCard";
 import PageHeader from "@/components/navigation/PageHeader";
+import { describeActivity } from "@/lib/activity-labels";
 import {
+  type ActivityKind,
   type ActivityLog,
   getActivityLogs,
 } from "@/services/activity-log.service";
 
-const ACTION_LABELS: Record<string, string> = {
-  CREATED: "Created the task",
-  UPDATED: "Updated the task",
-  STATUS_CHANGED: "Changed the status",
-  ASSIGNED: "Assigned the task",
-  COMMENT_ADDED: "Added a comment",
-  ATTACHMENT_UPLOADED: "Uploaded a file",
-  SUBTASK_CREATED: "Created a subtask",
-  SUBTASK_COMPLETED: "Completed a subtask",
-  OWNER_CHANGED: "Changed the owner",
-  PRIORITY_CHANGED: "Changed the priority",
-  COMPLETED: "Completed the task",
-  DELIVERABLE_UPLOADED: "Uploaded a design",
-  DELIVERABLE_SUBMITTED: "Submitted a design",
-  DELIVERABLE_APPROVED: "Approved a design",
-  DELIVERABLE_REJECTED: "Rejected a design",
-  DELIVERABLE_CHANGES_REQUESTED: "Requested design changes",
-  DELIVERABLE_ANNOTATION_CREATED: "Commented on a design",
-};
-
-// Status changes carry more detail than the bare action name.
-function describe(log: ActivityLog): string {
-  const d = log.details ?? {};
-  if (d.transition === "SUBMITTED_FOR_REVIEW") return "Submitted for review";
-  if (d.transition === "APPROVED") return "Approved the task";
-  if (d.transition === "REJECTED") {
-    return d.reopened ? "Reopened the task" : "Rejected the task";
-  }
-  if (log.action === "STATUS_CHANGED" && typeof d.toName === "string") {
-    return `Changed the status to ${d.toName}`;
-  }
-  return ACTION_LABELS[log.action] ?? log.action;
-}
+const KINDS: { value: ActivityKind; label: string }[] = [
+  { value: "ALL", label: "All" },
+  { value: "TASKS", label: "Tasks" },
+  { value: "PROJECTS", label: "Projects & teams" },
+  { value: "SIGN_INS", label: "Sign-ins" },
+];
 
 function formatWhen(iso: string): string {
   return new Date(iso).toLocaleString([], {
@@ -57,6 +32,7 @@ export default function ActivityLogsPage() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [kind, setKind] = useState<ActivityKind>("ALL");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -65,7 +41,7 @@ export default function ActivityLogsPage() {
     setLoading(true);
     // A short pause so typing in the search box doesn't send a request per letter.
     const timer = setTimeout(() => {
-      getActivityLogs(page, search)
+      getActivityLogs(page, search, { kind })
         .then((data) => {
           if (cancelled) return;
           setLogs(data.logs);
@@ -87,19 +63,38 @@ export default function ActivityLogsPage() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [page, search]);
+  }, [page, search, kind]);
 
   return (
     <div className="space-y-5">
       <PageHeader
         title="Activity Logs"
-        subtitle="Everything that has happened on the tasks you can see."
+        subtitle="Sign-ins, project changes and task activity you can see."
       />
       {error && (
         <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-[13px] font-medium text-[#DC2626]">
           {error}
         </div>
       )}
+      <div className="flex flex-wrap gap-2">
+        {KINDS.map((k) => (
+          <button
+            key={k.value}
+            type="button"
+            onClick={() => {
+              setKind(k.value);
+              setPage(1);
+            }}
+            className={`h-8 rounded-lg px-3 text-[12px] font-medium ${
+              kind === k.value
+                ? "bg-[#030526] text-white"
+                : "border border-[#D9DBEA] bg-white text-[#374151] hover:bg-gray-50"
+            }`}
+          >
+            {k.label}
+          </button>
+        ))}
+      </div>
       <TableCard
         title="Recent activity"
         search={search}
@@ -107,7 +102,7 @@ export default function ActivityLogsPage() {
           setSearch(value);
           setPage(1);
         }}
-        searchPlaceholder="Search by task name..."
+        searchPlaceholder="Search by task, project or milestone..."
         columns={["When", "Who", "What", "Task", "Project"]}
         emptyText={loading ? "Loading..." : "No activity yet."}
         total={total}
@@ -117,7 +112,7 @@ export default function ActivityLogsPage() {
       >
         {logs.map((log) => (
           <tr
-            key={log.id}
+            key={`${log.source}-${log.id}`}
             className="h-[44px] border-b border-[#D9DBEA]/50 last:border-0"
           >
             <td className="whitespace-nowrap px-4 py-0 text-[11px] text-[#5F6799]">
@@ -127,18 +122,31 @@ export default function ActivityLogsPage() {
               {log.user?.name ?? "Unknown"}
             </td>
             <td className="px-3 py-0 text-[11px] text-[#5F6799]">
-              {describe(log)}
+              {describeActivity(log)}
             </td>
             <td className="px-3 py-0 text-[11px]">
-              <Link
-                href={`/tasks/${log.task.id}`}
-                className="font-medium text-[#5665F8] hover:underline"
-              >
-                {log.task.title}
-              </Link>
+              {log.task ? (
+                <Link
+                  href={`/tasks/${log.task.id}`}
+                  className="font-medium text-[#5665F8] hover:underline"
+                >
+                  {log.task.title}
+                </Link>
+              ) : (
+                <span className="text-[#9CA3AF]">-</span>
+              )}
             </td>
             <td className="px-3 py-0 text-[11px] text-[#5F6799]">
-              {log.project?.name ?? "-"}
+              {log.project ? (
+                <Link
+                  href={`/projects/${log.project.id}`}
+                  className="hover:text-[#5665F8] hover:underline"
+                >
+                  {log.project.name}
+                </Link>
+              ) : (
+                "-"
+              )}
             </td>
           </tr>
         ))}

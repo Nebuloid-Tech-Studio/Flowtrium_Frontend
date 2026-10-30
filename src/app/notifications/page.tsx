@@ -2,6 +2,7 @@
 
 import {
   AlarmClock,
+  AtSign,
   Bell,
   CheckCheck,
   CheckCircle2,
@@ -36,6 +37,7 @@ const ICONS: Record<string, { icon: typeof Bell; color: string }> = {
   DESIGN_DECISION: { icon: CheckCircle2, color: "#5665F8" },
   ADDED_TO_PROJECT: { icon: FolderPlus, color: "#16A34A" },
   DEADLINE_REMINDER: { icon: AlarmClock, color: "#F59E0B" },
+  MENTION: { icon: AtSign, color: "#8B5CF6" },
 };
 
 type Filter = "all" | "unread";
@@ -119,7 +121,10 @@ export default function NotificationsPage() {
             {(
               [
                 { value: "all", label: "All" },
-                { value: "unread", label: `Unread${unread ? ` (${unread})` : ""}` },
+                {
+                  value: "unread",
+                  label: `Unread${unread ? ` (${unread})` : ""}`,
+                },
               ] as const
             ).map((tab) => (
               <button

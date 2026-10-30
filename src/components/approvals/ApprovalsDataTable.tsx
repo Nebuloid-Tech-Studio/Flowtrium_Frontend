@@ -11,6 +11,7 @@ import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import ProjectsPagination from "@/components/projects/ProjectsPagination";
 import Avatar from "@/components/ui/Avatar";
+import BlobImage from "@/components/ui/BlobImage";
 import type { ApprovalListItem, DeliverableApprovalState } from "@/types/deliverable";
 
 interface ApprovalsDataTableProps {
@@ -78,13 +79,15 @@ function PriorityBadge({ priority }: { priority: string }) {
 function FileThumbnail({ item }: { item: ApprovalListItem }) {
   const url = item.latestVersion?.url;
 
+  // Files are served behind sign-in, so they are fetched with the token rather than linked directly.
   if (url) {
     return (
       <div className="h-10 w-10 overflow-hidden rounded-lg border border-[#E5E7EB] bg-[#F6F7FB]">
-        <img
+        <BlobImage
           src={url}
           alt={item.name}
           className="h-full w-full object-cover"
+          fallbackClassName="flex h-full w-full items-center justify-center"
         />
       </div>
     );

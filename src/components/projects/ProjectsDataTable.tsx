@@ -34,6 +34,8 @@ const statusBadge: Record<string, "success" | "warning" | "danger" | "info"> = {
   delayed: "danger",
   "on-hold": "info",
   completed: "success",
+  draft: "info",
+  archived: "info",
 };
 
 const statusLabel: Record<string, string> = {
@@ -42,6 +44,8 @@ const statusLabel: Record<string, string> = {
   delayed: "Delayed",
   "on-hold": "On Hold",
   completed: "Completed",
+  draft: "Draft",
+  archived: "Archived",
 };
 
 const priorityBadge: Record<string, "high" | "medium" | "low"> = {
@@ -50,7 +54,14 @@ const priorityBadge: Record<string, "high" | "medium" | "low"> = {
   low: "low",
 };
 
-const filterPills = ["All", "Active", "On Hold", "Delayed", "Completed"];
+const filterPills = [
+  "All",
+  "Active",
+  "On Hold",
+  "Delayed",
+  "Completed",
+  "Archived",
+];
 
 const placeholderThumbnailColors = [
   "#3B82F6",
@@ -87,7 +98,7 @@ function formatDeadline(deadline: string | null): {
 
   let countdown: string;
   if (diffDays < 0) {
-    countdown = `${Math.abs(diffDays)} days overdue`;
+    countdown = `${Math.abs(diffDays)} ${Math.abs(diffDays) === 1 ? "day" : "days"} overdue`;
   } else if (diffDays === 0) {
     countdown = "Due today";
   } else if (diffDays === 1) {
@@ -417,7 +428,14 @@ export default function ProjectsDataTable({
         className="border-b border-[#F3F4F6] last:border-b-0 h-16 hover:bg-[#FAFBFC] transition-colors"
       >
         {row.getVisibleCells().map((cell) => (
-          <td key={cell.id} className="px-3 py-0">
+          <td
+            key={cell.id}
+            className={
+              cell.column.id === "actions"
+                ? "sticky right-0 bg-white px-3 py-0 shadow-[-6px_0_6px_-6px_rgba(16,24,40,0.15)]"
+                : "px-3 py-0"
+            }
+          >
             {flexRender(cell.column.columnDef.cell, cell.getContext())}
           </td>
         ))}
@@ -428,11 +446,11 @@ export default function ProjectsDataTable({
   return (
     <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
       {/* Card Header - Filter Pills */}
-      <div className="flex h-14 items-center justify-between border-b border-[#E5E7EB] px-5">
+      <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] px-5 py-3">
         <h3 className="text-base font-semibold text-[#111827]">
-          Active Projects
+          {selectedStatus === "Archived" ? "Archived Projects" : "Projects"}
         </h3>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {filterPills.map((pill) => (
             <button
               key={pill}
@@ -484,7 +502,11 @@ export default function ProjectsDataTable({
                 {headerGroup.headers.map((header) => (
                   <th
                     key={header.id}
-                    className="px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]"
+                    className={`px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] ${
+                      header.column.id === "actions"
+                        ? "sticky right-0 bg-[#F9FAFB]"
+                        : ""
+                    }`}
                     style={{ width: header.getSize() }}
                   >
                     {flexRender(

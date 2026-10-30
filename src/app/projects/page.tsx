@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import CreateProjectModal from "@/components/projects/create/CreateProjectModal";
 import ProjectOverviewModal from "@/components/projects/ProjectOverviewModal";
 import ProjectsAlertBanner from "@/components/projects/ProjectsAlertBanner";
@@ -60,6 +60,24 @@ export default function ProjectsPage() {
     clearEditingProject();
     setIsModalOpen(true);
   };
+
+  // "+ Project" in the top bar links here with ?new=1 to open the form straight away.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("new") !== "1") return;
+    setIsModalOpen(true);
+    url.searchParams.delete("new");
+    window.history.replaceState(null, "", url.pathname + url.search);
+  }, []);
+
+  useEffect(() => {
+    const open = () => {
+      clearEditingProject();
+      setIsModalOpen(true);
+    };
+    window.addEventListener("flowtrium:new-project", open);
+    return () => window.removeEventListener("flowtrium:new-project", open);
+  }, [clearEditingProject]);
 
   const handleCloseModal = () => {
     setIsModalOpen(false);

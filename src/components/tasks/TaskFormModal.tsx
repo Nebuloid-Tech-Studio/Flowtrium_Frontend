@@ -16,6 +16,8 @@ export interface TaskFormData {
   priority: string;
   deadline: string;
   statusId?: string;
+  /** Hours as typed; empty means no estimate. */
+  estimatedHours?: string;
 }
 
 interface TaskFormModalProps {
@@ -70,6 +72,7 @@ export default function TaskFormModal({
   const [priority, setPriority] = useState("MEDIUM");
   const [deadline, setDeadline] = useState("");
   const [statusId, setStatusId] = useState("");
+  const [estimatedHours, setEstimatedHours] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -96,6 +99,7 @@ export default function TaskFormModal({
       setPriority(initialValues?.priority ?? "MEDIUM");
       setDeadline(initialValues?.deadline ?? "");
       setStatusId(initialValues?.statusId ?? "");
+      setEstimatedHours(initialValues?.estimatedHours ?? "");
       setErrors({});
       setFormError(null);
       setSubmitting(false);
@@ -141,18 +145,21 @@ export default function TaskFormModal({
         ? "Select assignee"
         : "No assignees available";
 
+  // A task can be created without an assignee; it stays Pending until someone is assigned.
   const canSubmit =
     Boolean(title.trim()) &&
     Boolean(projectId) &&
-    (isSubtask || Boolean(assigneeId)) &&
     (mode === "create" || Boolean(statusId));
 
   function validate(): boolean {
     const next: Record<string, string> = {};
     if (!title.trim()) next.title = "Task name is required";
     if (!projectId) next.projectId = "Project is required";
-    if (!isSubtask && !assigneeId) next.assigneeId = "Assignee is required";
     if (mode === "edit" && !statusId) next.statusId = "Status is required";
+    const hours = Number(estimatedHours);
+    if (estimatedHours.trim() && (Number.isNaN(hours) || hours < 0 || hours > 1000)) {
+      next.estimatedHours = "Enter hours between 0 and 1000";
+    }
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -177,6 +184,7 @@ export default function TaskFormModal({
         priority,
         deadline,
         statusId,
+        estimatedHours: estimatedHours.trim(),
       });
     } catch (err) {
       setFormError(
@@ -315,7 +323,6 @@ export default function TaskFormModal({
             <div>
               <label className="mb-[6px] block text-[13px] font-medium text-[#374151]">
                 Assignee
-                {!isSubtask && <span className="text-[#EF4444]"> *</span>}
               </label>
               <SelectWrapper>
                 <select
@@ -327,10 +334,9 @@ export default function TaskFormModal({
                   disabled={assigneeDisabled}
                   className={`${selectClasses} ${errors.assigneeId ? "border-[#EF4444]" : ""}`}
                 >
-                  {isSubtask && <option value="">No assignee</option>}
-                  {!isSubtask && (
-                    <option value="">{assigneePlaceholder}</option>
-                  )}
+                  <option value="">
+                    {assigneeDisabled ? assigneePlaceholder : "No assignee"}
+                  </option>
                   {assigneeId &&
                     !assigneeLoading &&
                     !assigneeOptions.some((a) => a.id === assigneeId) && (
@@ -376,17 +382,50 @@ export default function TaskFormModal({
             </div>
           </div>
 
-          {/* Deadline */}
-          <div>
-            <label className="mb-[6px] block text-[13px] font-medium text-[#374151]">
-              Deadline
-            </label>
-            <input
-              type="date"
-              value={deadline}
-              onChange={(e) => setDeadline(e.target.value)}
-              className={inputClasses}
-            />
+          {/* Deadline + estimate */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label
+                htmlFor="task-deadline"
+                className="mb-[6px] block text-[13px] font-medium text-[#374151]"
+              >
+                Deadline
+              </label>
+              <input
+                id="task-deadline"
+                type="date"
+                value={deadline}
+                onChange={(e) => setDeadline(e.target.value)}
+                className={inputClasses}
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="task-estimate"
+                className="mb-[6px] block text-[13px] font-medium text-[#374151]"
+              >
+                Estimated hours
+              </label>
+              <input
+                id="task-estimate"
+                type="number"
+                min={0}
+                max={1000}
+                step={0.5}
+                value={estimatedHours}
+                onChange={(e) => {
+                  setEstimatedHours(e.target.value);
+                  setErrors((prev) => ({ ...prev, estimatedHours: "" }));
+                }}
+                placeholder="e.g. 6"
+                className={`${inputClasses} ${errors.estimatedHours ? "border-[#EF4444]" : ""}`}
+              />
+              {errors.estimatedHours && (
+                <p className="mt-1 text-[11px] text-[#EF4444]">
+                  {errors.estimatedHours}
+                </p>
+              )}
+            </div>
           </div>
 
           {mode === "edit" && (

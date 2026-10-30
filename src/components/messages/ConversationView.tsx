@@ -1,15 +1,20 @@
 "use client";
 
-import { Hash, Loader2, Send, User, Users } from "lucide-react";
+import { ExternalLink, Hash, Loader2, Paperclip, Send, User, Users, X } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
 import {
   PENDING_PREFIX,
   useConversationMessages,
+  useSendConversationFile,
   useSendConversationMessage,
 } from "@/hooks/use-google-chat-conversations";
-import type { Conversation } from "@/services/google-chat-conversations.service";
-import type { GoogleChatMessage } from "@/types/google-chat";
+import {
+  CHAT_FILE_MAX_BYTES,
+  type Conversation,
+  downloadConversationAttachment,
+} from "@/services/google-chat-conversations.service";
+import type { GoogleChatAttachment, GoogleChatMessage } from "@/types/google-chat";
 
 // Messages from the same person within this gap are shown as one block.
 const GROUP_GAP_MS = 5 * 60 * 1000;
@@ -75,6 +80,9 @@ export default function ConversationView({
     conversation.spaceId,
   );
   const send = useSendConversationMessage(conversation.spaceId, selfId);
+  const sendFile = useSendConversationFile(conversation.spaceId);
+  const [file, setFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [input, setInput] = useState("");
   const [sendError, setSendError] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -119,8 +127,59 @@ export default function ConversationView({
     el.style.height = `${Math.min(el.scrollHeight, MAX_INPUT_HEIGHT_PX)}px`;
   }
 
+  function pickFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = e.target.files?.[0] ?? null;
+    e.target.value = "";
+    setSendError(null);
+    if (picked && picked.size > CHAT_FILE_MAX_BYTES) {
+      setSendError("That file is larger than 25MB.");
+      return;
+    }
+    setFile(picked);
+  }
+
+  async function openAttachment(attachment: GoogleChatAttachment) {
+    setSendError(null);
+    if (attachment.driveFileId) {
+      window.open(
+        `https://drive.google.com/file/d/${attachment.driveFileId}/view`,
+        "_blank",
+        "noopener,noreferrer",
+      );
+      return;
+    }
+    try {
+      await downloadConversationAttachment(conversation.spaceId, attachment);
+    } catch (err) {
+      setSendError(
+        (err as { message?: string })?.message ||
+          "The file could not be downloaded.",
+      );
+    }
+  }
+
   function handleSend() {
     const text = input.trim();
+    if (file) {
+      setSendError(null);
+      stickToBottom.current = true;
+      sendFile.mutate(
+        { text, file },
+        {
+          onSuccess: () => {
+            setFile(null);
+            setInput("");
+            requestAnimationFrame(resizeInput);
+          },
+          onError: (err) =>
+            setSendError(
+              (err as { message?: string })?.message ||
+                "The file could not be sent.",
+            ),
+        },
+      );
+      return;
+    }
     if (!text) return;
     setInput("");
     setSendError(null);
@@ -233,16 +292,33 @@ export default function ConversationView({
                           {formatClock(msg.createTime)}
                         </p>
                       )}
-                      <div
-                        title={formatClock(msg.createTime)}
-                        className={`whitespace-pre-wrap break-words rounded-xl px-4 py-2 text-sm leading-relaxed transition-opacity ${
-                          isOwn
-                            ? "bg-[#5665F8] text-white"
-                            : "border border-[#D9DBEA] bg-white text-[#030526]"
-                        } ${isPending ? "opacity-60" : ""}`}
-                      >
-                        {msg.text}
-                      </div>
+                      {msg.text && (
+                        <div
+                          title={formatClock(msg.createTime)}
+                          className={`whitespace-pre-wrap break-words rounded-xl px-4 py-2 text-sm leading-relaxed transition-opacity ${
+                            isOwn
+                              ? "bg-[#5665F8] text-white"
+                              : "border border-[#D9DBEA] bg-white text-[#030526]"
+                          } ${isPending ? "opacity-60" : ""}`}
+                        >
+                          {msg.text}
+                        </div>
+                      )}
+                      {msg.attachments?.map((a) => (
+                        <button
+                          key={a.name || a.contentName}
+                          type="button"
+                          onClick={() => openAttachment(a)}
+                          title={a.driveFileId ? "Open in Google Drive" : "Download"}
+                          className="mt-1 flex max-w-full items-center gap-2 rounded-xl border border-[#D9DBEA] bg-white px-3 py-2 text-left text-[13px] text-[#030526] hover:bg-[#F7F8FC]"
+                        >
+                          <Paperclip className="h-3.5 w-3.5 shrink-0 text-[#5F6799]" />
+                          <span className="truncate font-medium">{a.contentName}</span>
+                          {a.driveFileId && (
+                            <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#9CA3AF]" />
+                          )}
+                        </button>
+                      ))}
                     </div>
                   </div>
                 </Fragment>
@@ -268,7 +344,37 @@ export default function ConversationView({
             )}
           </p>
         )}
+        {file && (
+          <div className="mb-2 flex items-center gap-2 rounded-lg bg-[#F0F1FF] px-3 py-2 text-xs text-[#030526]">
+            <Paperclip className="h-3.5 w-3.5 shrink-0" />
+            <span className="min-w-0 flex-1 truncate">{file.name}</span>
+            <button
+              type="button"
+              onClick={() => setFile(null)}
+              aria-label="Remove file"
+              className="text-[#6B7280] hover:text-[#DC2626]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+        <input
+          ref={fileInputRef}
+          type="file"
+          onChange={pickFile}
+          className="hidden"
+          aria-label="Choose a file to send"
+        />
         <div className="flex items-end gap-2">
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            aria-label="Attach a file"
+            title="Attach a file (up to 25MB). It is shared through Google Chat."
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D9DBEA] bg-white text-[#5F6799] hover:bg-[#F7F8FC]"
+          >
+            <Paperclip className="h-4 w-4" />
+          </button>
           <textarea
             ref={inputRef}
             value={input}
@@ -289,11 +395,11 @@ export default function ConversationView({
           <button
             type="button"
             onClick={handleSend}
-            disabled={!input.trim()}
+            disabled={(!input.trim() && !file) || sendFile.isPending}
             aria-label="Send"
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#030526] text-white transition-colors hover:bg-[#0a0f3a] disabled:opacity-50"
           >
-            {send.isPending ? (
+            {send.isPending || sendFile.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
               <Send className="h-4 w-4" />

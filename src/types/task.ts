@@ -88,6 +88,7 @@ export interface CreateTaskPayload {
   priority?: string;
   deadline?: string | null;
   assigneeId?: number | null;
+  estimatedHours?: number | null;
 }
 
 export interface UpdateTaskPayload {
@@ -97,6 +98,7 @@ export interface UpdateTaskPayload {
   deadline?: string | null;
   assigneeId?: number | null;
   statusId?: string;
+  estimatedHours?: number | null;
 }
 
 export interface TaskDetail {

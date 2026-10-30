@@ -12,8 +12,12 @@ function getRemainingDays(deadline: string | null): {
   const now = new Date();
   const dl = new Date(deadline);
   const diff = Math.ceil((dl.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-  if (diff < 0) return { days: diff, label: `${Math.abs(diff)} days overdue`, color: "text-[#EF4444]" };
+  if (diff < 0) {
+    const late = Math.abs(diff);
+    return { days: diff, label: `${late} ${late === 1 ? "day" : "days"} overdue`, color: "text-[#EF4444]" };
+  }
   if (diff === 0) return { days: 0, label: "Due today", color: "text-[#EF4444]" };
+  if (diff === 1) return { days: 1, label: "1 day remaining", color: "text-[#EF4444]" };
   if (diff <= 3) return { days: diff, label: `${diff} days remaining`, color: "text-[#EF4444]" };
   if (diff <= 7) return { days: diff, label: `${diff} days remaining`, color: "text-[#F59E0B]" };
   return { days: diff, label: `${diff} days remaining`, color: "text-[#22C55E]" };

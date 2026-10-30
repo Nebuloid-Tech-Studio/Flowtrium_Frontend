@@ -55,7 +55,12 @@ function parseSkills(raw: unknown): string[] {
   return [];
 }
 
-export default function UserFormModal({ open, mode, user, onClose }: UserFormModalProps) {
+export default function UserFormModal({
+  open,
+  mode,
+  user,
+  onClose,
+}: UserFormModalProps) {
   const queryClient = useQueryClient();
   const { roles, isLoading: rolesLoading } = useRoles();
   const { departments, loading: departmentsLoading } = useDepartments();
@@ -189,7 +194,9 @@ export default function UserFormModal({ open, mode, user, onClose }: UserFormMod
         status?: number;
       };
       if (apiErr?.status === 403) {
-        setServerError("Permission denied. You don't have access to create users.");
+        setServerError(
+          "Permission denied. You don't have access to create users.",
+        );
       } else if (apiErr?.status === 409) {
         setServerError(apiErr.message || "User with this email already exists");
       } else if (apiErr?.errors && apiErr.errors.length > 0) {
@@ -212,8 +219,13 @@ export default function UserFormModal({ open, mode, user, onClose }: UserFormMod
   const isEdit = mode === "edit";
 
   const allDesignationOptions =
-    isEdit && user?.designation && !HARDCODED_DESIGNATIONS.includes(user.designation)
-      ? [{ value: user.designation, label: user.designation }, ...HARDCODED_DESIGNATIONS.map((d) => ({ value: d, label: d }))]
+    isEdit &&
+    user?.designation &&
+    !HARDCODED_DESIGNATIONS.includes(user.designation)
+      ? [
+          { value: user.designation, label: user.designation },
+          ...HARDCODED_DESIGNATIONS.map((d) => ({ value: d, label: d })),
+        ]
       : HARDCODED_DESIGNATIONS.map((d) => ({ value: d, label: d }));
 
   return (
@@ -355,10 +367,11 @@ export default function UserFormModal({ open, mode, user, onClose }: UserFormMod
                         value={phoneNumber}
                         onChange={(e) => setPhoneNumber(e.target.value)}
                         placeholder="Enter Phone Number"
-                        className={`h-[42px] flex-1 rounded-r-[10px] border bg-white px-3 text-[13px] text-[#111827] outline-none transition-colors ${errors.phoneNumber
+                        className={`h-[42px] flex-1 rounded-r-[10px] border bg-white px-3 text-[13px] text-[#111827] outline-none transition-colors ${
+                          errors.phoneNumber
                             ? "border-[#EF4444] focus:border-[#EF4444]"
                             : "border-[#b8bdf8] focus:border-[#5665F8]"
-                          }`}
+                        }`}
                       />
                     </div>
                     {errors.phoneNumber && (

@@ -1,6 +1,7 @@
 import type { ApiResponse } from "@/lib/api";
-import { BASE_URL, getAuthHeaders } from "@/lib/utils";
+import { authFetch, BASE_URL, getAuthHeaders } from "@/lib/utils";
 import type {
+  GoogleChatAttachment,
   GoogleChatMessage,
   GoogleChatMessagesResponse,
 } from "@/types/google-chat";
@@ -68,6 +69,55 @@ export function getConversationMessages(
   return send<GoogleChatMessagesResponse>(
     `/conversations/${spaceId}/messages`,
   );
+}
+
+/** Largest file Google Chat accepts through Flowtrium (the server's upload limit). */
+export const CHAT_FILE_MAX_BYTES = 25 * 1024 * 1024;
+
+/** Sends a file (with optional text) to Google Chat as an attachment. */
+export async function sendConversationFile(
+  spaceId: string,
+  text: string,
+  file: File,
+): Promise<GoogleChatMessage> {
+  const form = new FormData();
+  form.append("text", text);
+  form.append("file", file);
+  const res = await authFetch(
+    `/organization/google-chat/conversations/${spaceId}/messages`,
+    { method: "POST", body: form },
+  );
+  const json: ApiResponse<GoogleChatMessage> = await res.json();
+  if (!res.ok) throw json;
+  return json.data as GoogleChatMessage;
+}
+
+/** Downloads a file attached in Google Chat, using the person's own Google access. */
+export async function downloadConversationAttachment(
+  spaceId: string,
+  attachment: GoogleChatAttachment,
+): Promise<void> {
+  if (!attachment.resourceName) return;
+  const params = new URLSearchParams({
+    resource: attachment.resourceName,
+    name: attachment.contentName,
+  });
+  const res = await authFetch(
+    `/organization/google-chat/conversations/${spaceId}/attachments?${params}`,
+  );
+  if (!res.ok) {
+    const json = await res.json().catch(() => null);
+    throw new Error(json?.message || "The file could not be downloaded.");
+  }
+  const blob = await res.blob();
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = attachment.contentName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.URL.revokeObjectURL(url);
 }
 
 export function sendConversationMessage(

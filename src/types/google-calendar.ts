@@ -44,6 +44,8 @@ export interface CreateCalendarEventRequest {
   start: string;
   end: string;
   recurrence?: string[];
+  /** Colleagues to invite; Google emails them and adds the event to their calendars. */
+  attendeeUserIds?: number[];
 }
 
 export interface UpdateCalendarEventRequest {

@@ -13,6 +13,15 @@ export interface GoogleChatSpace {
   spaceType: string | null;
 }
 
+/** A file on a Google Chat message: uploaded to Chat (resourceName) or shared from Drive (driveFileId). */
+export interface GoogleChatAttachment {
+  name: string;
+  contentName: string;
+  contentType: string;
+  resourceName?: string;
+  driveFileId?: string;
+}
+
 export interface GoogleChatMessage {
   name: string;
   sender: {
@@ -25,6 +34,7 @@ export interface GoogleChatMessage {
   thread?: {
     name: string;
   };
+  attachments?: GoogleChatAttachment[];
 }
 
 export interface GoogleChatMessagesResponse {

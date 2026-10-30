@@ -33,7 +33,10 @@ export default function ApprovalsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Approvals" subtitle="Review All" />
+      <PageHeader
+        title="Approvals"
+        subtitle="Designs and deliverables waiting for your decision. Task reviews are on each project's Approvals tab."
+      />
 
       <section>
         <h2 className="mb-3 text-sm font-semibold text-[#080D69]">

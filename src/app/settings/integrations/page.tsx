@@ -55,6 +55,13 @@ function IntegrationsContent() {
         message: "Google Drive connection failed. Please try again.",
       });
       cleanParam("googleDrive");
+    } else if (googleDriveParam === "missing_permissions") {
+      setToast({
+        type: "error",
+        message:
+          "Google Drive was not connected because its permission was not allowed. Connect again and tick every box on Google's permission screen.",
+      });
+      cleanParam("googleDrive");
     }
   }, [googleDriveParam, cleanParam]);
 
@@ -69,6 +76,13 @@ function IntegrationsContent() {
       setToast({
         type: "error",
         message: "Google Calendar connection failed. Please try again.",
+      });
+      cleanParam("googleCalendar");
+    } else if (googleCalendarParam === "missing_permissions") {
+      setToast({
+        type: "error",
+        message:
+          "Google Calendar was not connected because its permission was not allowed. Connect again and tick every box on Google's permission screen.",
       });
       cleanParam("googleCalendar");
     }

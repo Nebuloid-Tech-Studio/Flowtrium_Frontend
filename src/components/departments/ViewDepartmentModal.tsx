@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { X, Loader2 } from "lucide-react";
 import { getDepartmentById } from "@/services/department.service";
 import type { DepartmentDetail } from "@/types/department";
+import TeamCapacityCard from "./TeamCapacityCard";
 
 interface ViewDepartmentModalProps {
   open: boolean;
@@ -172,7 +173,7 @@ export default function ViewDepartmentModal({
                             backgroundColor:
                               avatarColors[
                                 department.headOfDepartment.name.charCodeAt(0) %
-                                avatarColors.length
+                                  avatarColors.length
                               ],
                           }}
                         >
@@ -238,7 +239,9 @@ export default function ViewDepartmentModal({
                             </p>
                           </div>
                           <span className="shrink-0 rounded-full bg-[#6B72801A] px-2 py-0.5 text-[10px] font-medium text-[#6B7280]">
-                            {member.designation || member.role?.name || "Employee"}
+                            {member.designation ||
+                              member.role?.name ||
+                              "Employee"}
                           </span>
                         </div>
                       );
@@ -250,6 +253,8 @@ export default function ViewDepartmentModal({
                   </p>
                 )}
               </div>
+
+              <TeamCapacityCard departmentId={department.id} />
             </>
           )}
         </div>

@@ -8,6 +8,7 @@ import {
   Palette,
   Settings,
   Shield,
+  SlidersHorizontal,
   Users,
 } from "lucide-react";
 import type { SettingsCategory } from "@/types/settings";
@@ -67,10 +68,16 @@ const categories: SettingsCategory[] = [
   {
     id: "notifications",
     title: "Notification Settings",
-    description: "Control email, in-app, and push notification preferences.",
+    description: "Choose which in-app notifications you receive.",
     icon: Bell,
     route: "/settings/notifications",
-    disabled: true,
+  },
+  {
+    id: "preferences",
+    title: "Preferences",
+    description: "Pick your start page and how the calendar opens.",
+    icon: SlidersHorizontal,
+    route: "/settings/preferences",
   },
   {
     id: "branding",

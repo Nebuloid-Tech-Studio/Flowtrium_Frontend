@@ -13,6 +13,7 @@ import { useCreateTask } from "@/hooks/use-create-task";
 import { useDeleteTask } from "@/hooks/use-delete-task";
 import { useTaskById } from "@/hooks/use-task-by-id";
 import { useTaskFilterOptions } from "@/hooks/use-task-filter-options";
+import { useTaskStatuses } from "@/hooks/use-task-statuses";
 import { useTasks } from "@/hooks/use-tasks";
 import { useUpdateTask } from "@/hooks/use-update-task";
 import { decodeAccessToken } from "@/lib/utils";
@@ -74,6 +75,23 @@ export default function TasksPage() {
 
   const canCreate = tokenRole === "OWNER" || tokenRole === "MANAGER";
 
+  // "+ Task" in the top bar links here with ?new=1 to open the form straight away.
+  useEffect(() => {
+    if (!canCreate) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("new") !== "1") return;
+    setModal({ mode: "create" });
+    url.searchParams.delete("new");
+    window.history.replaceState(null, "", url.pathname + url.search);
+  }, [canCreate]);
+
+  useEffect(() => {
+    if (!canCreate) return;
+    const open = () => setModal({ mode: "create" });
+    window.addEventListener("flowtrium:new-task", open);
+    return () => window.removeEventListener("flowtrium:new-task", open);
+  }, [canCreate]);
+
   const mode = modal?.mode ?? "create";
   const modalOpen = modal !== null;
   const editTaskId = modal?.mode === "edit" ? modal.taskId : null;
@@ -96,6 +114,10 @@ export default function TasksPage() {
       priority: editTask.priority,
       deadline: editTask.deadline ?? "",
       statusId: editTask.statusId,
+      estimatedHours:
+        editTask.estimatedHours !== null && editTask.estimatedHours !== undefined
+          ? String(editTask.estimatedHours)
+          : "",
     };
   }, [isEdit, editTask]);
 
@@ -112,15 +134,26 @@ export default function TasksPage() {
     return projects;
   }, [isEdit, editTask, tasks, projects]);
 
+  const orgStatuses = useTaskStatuses();
   const modalStatuses = useMemo(() => {
-    const list = allStatuses.map((s) => ({ id: s.id, name: s.name }));
+    const source = orgStatuses.length ? orgStatuses : allStatuses;
+    // Review and completion happen through Submit / Approve / Ask for revision. Only the
+    // Owner may close a task straight from this form; the server enforces the same rule.
+    const list = source
+      .filter((s) => {
+        const name = s.name.trim().toLowerCase();
+        if (name === "under review" || name === "revision required") return false;
+        if (name === "completed" && tokenRole !== "OWNER") return false;
+        return true;
+      })
+      .map((s) => ({ id: s.id, name: s.name }));
     if (isEdit && editTask) {
       if (!list.some((s) => s.id === editTask.statusId)) {
         list.push({ id: editTask.statusId, name: editTask.taskStatus.name });
       }
     }
     return list;
-  }, [allStatuses, isEdit, editTask]);
+  }, [orgStatuses, allStatuses, isEdit, editTask, tokenRole]);
 
   function showToast(message: string) {
     setToast(message);
@@ -138,6 +171,7 @@ export default function TasksPage() {
           deadline: data.deadline || null,
           assigneeId: data.assigneeId ? Number(data.assigneeId) : null,
           statusId: data.statusId,
+          estimatedHours: data.estimatedHours ? Number(data.estimatedHours) : null,
         },
       });
       refetch();
@@ -152,6 +186,7 @@ export default function TasksPage() {
         priority: data.priority,
         deadline: data.deadline || null,
         assigneeId: data.assigneeId ? Number(data.assigneeId) : null,
+        estimatedHours: data.estimatedHours ? Number(data.estimatedHours) : null,
       },
     });
     refetch();
@@ -264,7 +299,7 @@ export default function TasksPage() {
         onResetError={resetError}
       />
       {toast && (
-        <div className="fixed right-5 top-5 z-[60] flex items-center gap-2 rounded-lg bg-[#030526] px-4 py-3 text-[13px] font-medium text-white shadow-lg animate-in slide-in-from-top-2 duration-150">
+        <div className="fixed bottom-5 right-5 z-[60] flex items-center gap-2 rounded-lg bg-[#030526] px-4 py-3 text-[13px] font-medium text-white shadow-lg animate-in slide-in-from-bottom-2 duration-150">
           <CheckCircle2 className="h-4 w-4 text-green-400" />
           {toast}
         </div>

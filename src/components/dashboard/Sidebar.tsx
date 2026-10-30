@@ -52,7 +52,7 @@ export type NavSection = {
 const mainNavItems: NavItemData[] = [
   { label: "Dashboard", icon: LayoutDashboard, href: "/dashboard" },
   { label: "Projects", icon: FolderKanban, href: "/projects" },
-  { label: "Task", icon: ListChecks, href: "/tasks" },
+  { label: "Tasks", icon: ListChecks, href: "/tasks" },
   { label: "Approvals", icon: CheckSquare, href: "/approvals" },
   {
     label: "User Management",

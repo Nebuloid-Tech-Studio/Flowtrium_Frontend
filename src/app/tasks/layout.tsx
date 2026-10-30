@@ -8,7 +8,7 @@ export default function TasksLayout({
 }) {
   return (
     <TasksProviders>
-      <AppShell activePage="Task">{children}</AppShell>
+      <AppShell activePage="Tasks">{children}</AppShell>
     </TasksProviders>
   );
 }

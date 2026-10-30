@@ -1,27 +1,28 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { decodeAccessToken } from "@/lib/utils";
-import type { ProjectStatus } from "@/types/project";
-import CreateProjectModal from "@/components/projects/create/CreateProjectModal";
 import PageHeader from "@/components/navigation/PageHeader";
+import CreateProjectModal from "@/components/projects/create/CreateProjectModal";
 import { useProjectById } from "@/hooks/use-project-by-id";
-import { useSetProjectStatus } from "@/hooks/use-set-project-status";
 import {
   useProjectActivity,
   useProjectFiles,
   useProjectMembers,
   useProjectTasks,
 } from "@/hooks/use-project-details";
+import { useProjectMilestones } from "@/hooks/use-project-milestones";
+import { useSetProjectStatus } from "@/hooks/use-set-project-status";
+import { decodeAccessToken } from "@/lib/utils";
+import type { ProjectStatus } from "@/types/project";
 import {
   ActivityTab,
   ApprovalsTab,
   FilesTab,
   OverviewTab,
+  type TabKey,
   TasksTab,
   TeamTab,
   TimelineTab,
-  type TabKey,
 } from "./tabs";
 
 const STATUS_OPTIONS: { value: ProjectStatus; label: string }[] = [
@@ -43,17 +44,25 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: "approvals", label: "Approvals" },
 ];
 
-export default function ProjectDetailsPage({ projectId }: { projectId: string }) {
+export default function ProjectDetailsPage({
+  projectId,
+}: {
+  projectId: string;
+}) {
   const [tab, setTab] = useState<TabKey>("overview");
   const { data: project, isLoading, error } = useProjectById(projectId);
   const tasks = useProjectTasks(projectId);
   const members = useProjectMembers(projectId);
   const activity = useProjectActivity(projectId);
   const files = useProjectFiles(projectId);
+  const milestones = useProjectMilestones(projectId);
   const setStatus = useSetProjectStatus(projectId);
   const [editOpen, setEditOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [viewer, setViewer] = useState<{ userId?: number; role?: string } | null>(null);
+  const [viewer, setViewer] = useState<{
+    userId?: number;
+    role?: string;
+  } | null>(null);
 
   // Read after mount: the token is in localStorage, which the server render can't see.
   useEffect(() => {
@@ -62,24 +71,37 @@ export default function ProjectDetailsPage({ projectId }: { projectId: string })
 
   // Owners manage any project's team; a manager manages the team of the projects they run.
   const canManageTeam =
-    !!viewer && (viewer.role === "OWNER" || (!!project && viewer.userId === project.managerId));
+    !!viewer &&
+    (viewer.role === "OWNER" ||
+      (!!project && viewer.userId === project.managerId));
 
-  if (isLoading) return <div className="h-40 animate-pulse rounded-xl bg-gray-100" />;
+  if (isLoading)
+    return <div className="h-40 animate-pulse rounded-xl bg-gray-100" />;
 
   if (error || !project) {
     return (
       <p className="text-[13px] font-medium text-[#DC2626]">
-        This project couldn&apos;t be loaded. It may have been deleted, or you may not have access to it.
+        This project couldn&apos;t be loaded. It may have been deleted, or you
+        may not have access to it.
       </p>
     );
   }
 
   const taskList = tasks.data?.tasks ?? [];
 
+  const due = (project.deadline ?? project.endDate)?.slice(0, 10) ?? null;
+  const pastDue =
+    !!due &&
+    !["COMPLETED", "ARCHIVED"].includes(project.status) &&
+    due < new Date().toLocaleDateString("en-CA");
+
   return (
     <div className="space-y-5">
       <PageHeader
-        breadcrumbs={[{ label: "Projects", href: "/projects" }, { label: project.name }]}
+        breadcrumbs={[
+          { label: "Projects", href: "/projects" },
+          { label: project.name },
+        ]}
         title={project.name}
         subtitle={project.projectCode}
       />
@@ -92,7 +114,10 @@ export default function ProjectDetailsPage({ projectId }: { projectId: string })
             setActionError(null);
             setStatus.mutate(e.target.value as ProjectStatus, {
               onError: (err) =>
-                setActionError((err as { message?: string })?.message || "Couldn't change the status."),
+                setActionError(
+                  (err as { message?: string })?.message ||
+                    "Couldn't change the status.",
+                ),
             });
           }}
           className="h-9 rounded-lg border border-[#D9DBEA] bg-white px-3 text-[13px] outline-none focus:border-[#5665F8] disabled:opacity-50"
@@ -103,6 +128,14 @@ export default function ProjectDetailsPage({ projectId }: { projectId: string })
             </option>
           ))}
         </select>
+        {pastDue && (
+          <span
+            title="The deadline has passed. The project list shows it as Delayed."
+            className="rounded-full bg-[#FEF2F2] px-2.5 py-1 text-[12px] font-medium text-[#DC2626]"
+          >
+            Past deadline
+          </span>
+        )}
 
         <button
           type="button"
@@ -126,7 +159,11 @@ export default function ProjectDetailsPage({ projectId }: { projectId: string })
             type="button"
             disabled={setStatus.isPending}
             onClick={() => {
-              if (window.confirm("Archive this project? It will be hidden from the project list until it is restored.")) {
+              if (
+                window.confirm(
+                  "Archive this project? It will be hidden from the project list until it is restored.",
+                )
+              ) {
                 setStatus.mutate("ARCHIVED");
               }
             }}
@@ -136,8 +173,14 @@ export default function ProjectDetailsPage({ projectId }: { projectId: string })
           </button>
         )}
       </div>
-      {actionError && <p className="text-[13px] font-medium text-[#DC2626]">{actionError}</p>}
-      <CreateProjectModal open={editOpen} onClose={() => setEditOpen(false)} editingProjectId={projectId} />
+      {actionError && (
+        <p className="text-[13px] font-medium text-[#DC2626]">{actionError}</p>
+      )}
+      <CreateProjectModal
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        editingProjectId={projectId}
+      />
 
       <div className="flex gap-1 overflow-x-auto border-b border-[#E5E7EB]">
         {TABS.map((t) => (
@@ -157,10 +200,24 @@ export default function ProjectDetailsPage({ projectId }: { projectId: string })
       </div>
 
       {tab === "overview" && <OverviewTab project={project} tasks={taskList} />}
-      {tab === "tasks" && <TasksTab tasks={taskList} loading={tasks.isLoading} />}
-      {tab === "files" && <FilesTab files={files.data ?? []} loading={files.isLoading} />}
-      {tab === "timeline" && <TimelineTab project={project} tasks={taskList} />}
-      {tab === "activity" && <ActivityTab logs={activity.data ?? []} loading={activity.isLoading} />}
+      {tab === "tasks" && (
+        <TasksTab tasks={taskList} loading={tasks.isLoading} />
+      )}
+      {tab === "files" && (
+        <FilesTab files={files.data ?? []} loading={files.isLoading} />
+      )}
+      {tab === "timeline" && (
+        <TimelineTab
+          projectId={projectId}
+          project={project}
+          tasks={taskList}
+          milestones={milestones.data ?? []}
+          canManage={canManageTeam}
+        />
+      )}
+      {tab === "activity" && (
+        <ActivityTab logs={activity.data ?? []} loading={activity.isLoading} />
+      )}
       {tab === "team" && (
         <TeamTab
           projectId={projectId}
@@ -169,7 +226,14 @@ export default function ProjectDetailsPage({ projectId }: { projectId: string })
           canManage={canManageTeam}
         />
       )}
-      {tab === "approvals" && <ApprovalsTab tasks={taskList} />}
+      {tab === "approvals" && (
+        <ApprovalsTab
+          projectId={projectId}
+          tasks={taskList}
+          canDecide={canManageTeam}
+          viewerId={viewer?.userId ?? null}
+        />
+      )}
     </div>
   );
 }

@@ -1,0 +1,102 @@
+export interface ActivityLike {
+  source?: "TASK" | "EVENT";
+  action: string;
+  details: Record<string, unknown> | null;
+  subject?: string | null;
+}
+
+const TASK_ACTIONS: Record<string, string> = {
+  CREATED: "Created the task",
+  UPDATED: "Updated the task",
+  STATUS_CHANGED: "Changed the status",
+  ASSIGNED: "Assigned the task",
+  COMMENT_ADDED: "Added a comment",
+  ATTACHMENT_UPLOADED: "Uploaded a file",
+  SUBTASK_CREATED: "Created a subtask",
+  SUBTASK_COMPLETED: "Completed a subtask",
+  OWNER_CHANGED: "Changed the assignee",
+  PRIORITY_CHANGED: "Changed the priority",
+  COMPLETED: "Completed the task",
+  DELIVERABLE_UPLOADED: "Uploaded a design",
+  DELIVERABLE_SUBMITTED: "Submitted a design",
+  DELIVERABLE_APPROVED: "Approved a design",
+  DELIVERABLE_REJECTED: "Rejected a design",
+  DELIVERABLE_CHANGES_REQUESTED: "Requested design changes",
+  DELIVERABLE_ANNOTATION_CREATED: "Commented on a design",
+};
+
+const PROJECT_STATUS: Record<string, string> = {
+  DRAFT: "Draft",
+  ACTIVE: "Active",
+  ON_HOLD: "On hold",
+  DELAYED: "Delayed",
+  COMPLETED: "Completed",
+  ARCHIVED: "Archived",
+};
+
+const FIELD_NAMES: Record<string, string> = {
+  name: "name",
+  description: "description",
+  priority: "priority",
+  managerId: "manager",
+  startDate: "start date",
+  endDate: "end date",
+  deadline: "deadline",
+  departmentId: "department",
+  projectType: "type",
+  visibility: "visibility",
+};
+
+/** A plain-English line for one activity entry, task or organization. */
+export function describeActivity(log: ActivityLike): string {
+  const d = log.details ?? {};
+  if (log.source === "EVENT") {
+    const subject = log.subject ? `"${log.subject}"` : "";
+    switch (log.action) {
+      case "SIGNED_IN":
+        return "Signed in";
+      case "PROJECT_CREATED":
+        return `Created the project ${subject}`;
+      case "PROJECT_UPDATED": {
+        const fields = Array.isArray(d.fields)
+          ? (d.fields as string[]).map((f) => FIELD_NAMES[f] ?? f)
+          : [];
+        return fields.length
+          ? `Changed the project's ${fields.join(", ")}`
+          : "Edited the project";
+      }
+      case "PROJECT_STATUS_CHANGED":
+        return `Changed the project status to ${PROJECT_STATUS[String(d.to)] ?? d.to}`;
+      case "PROJECT_ARCHIVED":
+        return "Archived the project";
+      case "PROJECT_RESTORED":
+        return "Restored the project";
+      case "PROJECT_DELETED":
+        return `Deleted the project ${subject}`;
+      case "TASK_DELETED":
+        return `Deleted the task ${subject}`;
+      case "PROJECT_MEMBER_ADDED":
+        return `Added ${log.subject ?? "someone"} to the project`;
+      case "PROJECT_MEMBER_REMOVED":
+        return `Removed ${log.subject ?? "someone"} from the project`;
+      case "MILESTONE_ADDED":
+        return `Added the milestone ${subject}`;
+      case "MILESTONE_COMPLETED":
+        return `Completed the milestone ${subject}`;
+      case "MILESTONE_REOPENED":
+        return `Reopened the milestone ${subject}`;
+      case "MILESTONE_REMOVED":
+        return `Removed the milestone ${subject}`;
+      default:
+        return log.action;
+    }
+  }
+  if (d.transition === "SUBMITTED_FOR_REVIEW") return "Submitted for review";
+  if (d.transition === "APPROVED") return "Approved the task";
+  if (d.transition === "REJECTED")
+    return d.reopened ? "Reopened the task" : "Asked for a revision";
+  if (log.action === "STATUS_CHANGED" && typeof d.toName === "string") {
+    return `Changed the status to ${d.toName}`;
+  }
+  return TASK_ACTIONS[log.action] ?? log.action;
+}

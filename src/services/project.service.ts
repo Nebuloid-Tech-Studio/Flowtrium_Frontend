@@ -12,6 +12,7 @@ export async function getProjects(params?: {
   search?: string;
   status?: string;
   priority?: string;
+  archived?: boolean;
 }): Promise<ApiResponse<ProjectsListResponse>> {
   const searchParams = new URLSearchParams();
   if (params?.page) searchParams.set("page", String(params.page));
@@ -19,6 +20,7 @@ export async function getProjects(params?: {
   if (params?.search) searchParams.set("search", params.search);
   if (params?.status) searchParams.set("status", params.status);
   if (params?.priority) searchParams.set("priority", params.priority);
+  if (params?.archived) searchParams.set("archived", "true");
   const qs = searchParams.toString();
   const url = `${BASE_URL}/projects${qs ? `?${qs}` : ""}`;
   const res = await fetch(url, { headers: getAuthHeaders() });

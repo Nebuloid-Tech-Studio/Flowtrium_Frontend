@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Input from "@/components/Input";
 import { signin } from "@/lib/api";
+import { startPagePath } from "@/hooks/use-preferences";
 import { getHomePath } from "@/lib/utils";
 
 function GoogleIcon() {
@@ -66,7 +67,7 @@ export default function SignInForm() {
       }
       localStorage.setItem("accessToken", res.data.accessToken);
       localStorage.setItem("refreshToken", res.data.refreshToken);
-      router.replace(getHomePath());
+      router.replace(await startPagePath(getHomePath()));
     } catch (err: unknown) {
       const apiErr = err as { message?: string; errors?: string[] };
       setError(

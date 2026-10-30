@@ -23,7 +23,9 @@ function formatAction(log: TaskActivityLog): string {
       return `${actor} updated this task`;
     case "STATUS_CHANGED":
       if (log.details?.transition === "REJECTED") {
-        return `${actor} rejected this task.`;
+        return log.details?.reopened
+          ? `${actor} reopened this task`
+          : `${actor} asked for a revision`;
       }
       return `${actor} changed the status`;
     case "ASSIGNED":

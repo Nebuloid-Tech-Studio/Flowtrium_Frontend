@@ -12,13 +12,42 @@ export interface TaskReport {
   byStatus: { label: string; count: number; color?: string }[];
   byPriority: { label: string; count: number }[];
   byProject: { id: string; name: string; total: number; completed: number }[];
-  byPerson: { name: string; total: number; completed: number; overdue: number }[];
+  byPerson: {
+    name: string;
+    total: number;
+    completed: number;
+    overdue: number;
+  }[];
   overdue: {
     id: string;
     title: string;
     deadline: string;
     project: string;
     assignee: string;
+  }[];
+  pendingApprovals: {
+    id: string;
+    title: string;
+    project: string;
+    assignee: string;
+    deadline: string | null;
+  }[];
+  pendingApprovalCount: number;
+  /** Tasks completed in the last 30 days, per person, and how many were on time. */
+  productivity: {
+    name: string;
+    completed30d: number;
+    onTime30d: number;
+    open: number;
+    onTimeRate: number | null;
+  }[];
+  delayedProjects: {
+    id: string;
+    name: string;
+    status: string;
+    deadline: string | null;
+    progress: number;
+    manager: string | null;
   }[];
 }
 

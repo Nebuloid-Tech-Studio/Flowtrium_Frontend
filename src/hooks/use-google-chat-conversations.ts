@@ -9,6 +9,7 @@ import {
   getConversationMessages,
   getConversations,
   openDirectMessage,
+  sendConversationFile,
   sendConversationMessage,
 } from "@/services/google-chat-conversations.service";
 import type { GoogleChatMessagesResponse } from "@/types/google-chat";
@@ -86,6 +87,16 @@ export function useConversationMessages(spaceId: string | null) {
     staleTime: 3_000,
     // Google gives us no push updates here, so an open conversation is re-read every few seconds.
     refetchInterval: spaceId ? 5_000 : false,
+  });
+}
+
+/** Sends a file (and optional text); the conversation reloads once Google has it. */
+export function useSendConversationFile(spaceId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ text, file }: { text: string; file: File }) =>
+      sendConversationFile(spaceId as string, text, file),
+    onSuccess: () => qc.invalidateQueries({ queryKey: messagesKey(spaceId) }),
   });
 }
 

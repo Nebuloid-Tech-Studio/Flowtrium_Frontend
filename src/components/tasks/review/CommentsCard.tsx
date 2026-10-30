@@ -13,10 +13,13 @@ import { useTaskComments } from "@/hooks/use-task-review";
 import { decodeAccessToken } from "@/lib/utils";
 import { formatDistanceToNow } from "@/lib/date-format";
 import type { TaskComment, TaskReviewPermissions } from "@/types/task";
+import MentionInput from "./MentionInput";
 
 function getErrorMessage(err: unknown): string {
   const e = err as { message?: string; errors?: string[] } | null;
-  return e?.message || e?.errors?.[0] || "Something went wrong. Please try again.";
+  return (
+    e?.message || e?.errors?.[0] || "Something went wrong. Please try again."
+  );
 }
 
 function getInitials(name: string): string {
@@ -86,7 +89,8 @@ export default function CommentsCard({
 
   function canModify(comment: TaskComment): boolean {
     if (permissions.canEdit) return true;
-    if (currentUser?.userId && comment.user?.id === currentUser.userId) return true;
+    if (currentUser?.userId && comment.user?.id === currentUser.userId)
+      return true;
     return false;
   }
 
@@ -98,10 +102,7 @@ export default function CommentsCard({
       <div className="max-h-[300px] space-y-4 overflow-y-auto">
         {comments.map((c) => (
           <div key={c.id} className="flex gap-3">
-            <Avatar
-              initials={getInitials(c.user?.name || "?")}
-              size="sm"
-            />
+            <Avatar initials={getInitials(c.user?.name || "?")} size="sm" />
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
                 <span className="text-[12px] font-medium text-[#080D69]">
@@ -140,9 +141,7 @@ export default function CommentsCard({
                   </button>
                 </div>
               ) : (
-                <p className="mt-0.5 text-[12px] text-[#374151]">
-                  {c.comment}
-                </p>
+                <p className="mt-0.5 text-[12px] text-[#374151]">{c.comment}</p>
               )}
               {canModify(c) && editingId !== c.id && (
                 <div className="mt-1 flex gap-2">
@@ -176,14 +175,13 @@ export default function CommentsCard({
       )}
       {permissions.canComment && (
         <div className="mt-4 flex gap-2">
-          <input
-            type="text"
+          <MentionInput
+            taskId={taskId}
             value={newComment}
-            onChange={(e) => setNewComment(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-            placeholder="Write a comment..."
+            onChange={setNewComment}
+            onSubmit={handleSubmit}
+            placeholder="Write a comment... type @ to mention someone"
             disabled={addMutation.isPending}
-            className="flex-1 rounded-lg border border-[#D9DBEA] px-3 py-2 text-[12px] outline-none focus:border-[#5665F8] placeholder:text-[#9CA3AF] disabled:opacity-50"
           />
           <button
             type="button"

@@ -91,11 +91,15 @@ async function refreshAccessToken(): Promise<boolean> {
 }
 
 export async function authFetch(endpoint: string, options: RequestInit = {}): Promise<Response> {
-  const send = () =>
-    fetch(`${BASE_URL}${endpoint}`, {
-      ...options,
-      headers: { ...getAuthHeaders(), ...(options.headers as Record<string, string>) },
-    });
+  const send = () => {
+    const headers: Record<string, string> = {
+      ...getAuthHeaders(),
+      ...(options.headers as Record<string, string>),
+    };
+    // A file upload sets its own multipart content type; a JSON one would break it.
+    if (options.body instanceof FormData) delete headers["Content-Type"];
+    return fetch(`${BASE_URL}${endpoint}`, { ...options, headers });
+  };
 
   let res = await send();
   if (res.status === 401) {

@@ -32,7 +32,7 @@ export default function TaskReviewHeader({
   const isSubtask = kind === "subtask";
 
   const breadcrumbs = [
-    { label: "Task", href: "/tasks" },
+    { label: "Tasks", href: "/tasks" },
     ...(isSubtask && parentTask
       ? [
           {
@@ -49,7 +49,7 @@ export default function TaskReviewHeader({
       <PageHeader
         breadcrumbs={breadcrumbs}
         title={task.title}
-        subtitle="Plan, assign, track, and manage all project tasks from one place"
+        subtitle="Details, progress, files and review for this task"
       />
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="success">{task.status?.name || "Unknown"}</Badge>

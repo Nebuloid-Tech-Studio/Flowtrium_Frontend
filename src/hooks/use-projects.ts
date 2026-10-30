@@ -14,6 +14,8 @@ const STATUS_MAP: Record<string, Project["status"]> = {
   ON_HOLD: "on-hold",
   DELAYED: "delayed",
   COMPLETED: "completed",
+  DRAFT: "draft",
+  ARCHIVED: "archived",
 };
 
 const STATUS_FILTER_MAP: Record<string, string | undefined> = {
@@ -22,6 +24,8 @@ const STATUS_FILTER_MAP: Record<string, string | undefined> = {
   "On Hold": "ON_HOLD",
   Delayed: "DELAYED",
   Completed: "COMPLETED",
+  // Archived projects are asked for separately; they are hidden from every other filter.
+  Archived: undefined,
 };
 
 function getInitials(name: string): string {
@@ -44,7 +48,13 @@ function getInitials(name: string): string {
 function resolveStatus(bp: BackendProject): Project["status"] {
   const mapped = STATUS_MAP[bp.status] || "on-track";
 
-  if (mapped === "completed" || mapped === "on-hold" || mapped === "delayed") {
+  if (
+    mapped === "completed" ||
+    mapped === "on-hold" ||
+    mapped === "delayed" ||
+    mapped === "draft" ||
+    mapped === "archived"
+  ) {
     return mapped;
   }
 
@@ -108,6 +118,7 @@ export function useProjects(initialLimit = 8) {
         limit,
         search: debouncedSearch || undefined,
         status: statusParam,
+        archived: statusFilter === "Archived" ? true : undefined,
       });
       if (res.data) {
         setBackendProjects(res.data.projects);
@@ -122,7 +133,7 @@ export function useProjects(initialLimit = 8) {
     } finally {
       setLoading(false);
     }
-  }, [page, limit, debouncedSearch, statusParam]);
+  }, [page, limit, debouncedSearch, statusParam, statusFilter]);
 
   useEffect(() => {
     fetchData();

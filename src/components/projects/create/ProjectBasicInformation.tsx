@@ -42,7 +42,9 @@ export default function ProjectBasicInformation({ control, errors }: Props) {
     const e = new Date(endField.value as string);
     if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime()) || e < s)
       return null;
-    const days = Math.ceil((e.getTime() - s.getTime()) / (1000 * 60 * 60 * 24));
+    // Both the start and the end day are working days: Oct 1 to Oct 10 is 10 days.
+    const days =
+      Math.round((e.getTime() - s.getTime()) / (1000 * 60 * 60 * 24)) + 1;
     return days;
   }, [startField.value, endField.value]);
 

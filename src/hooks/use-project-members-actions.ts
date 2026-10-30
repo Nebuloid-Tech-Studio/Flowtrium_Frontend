@@ -20,6 +20,7 @@ export function useAddProjectMember(projectId: string) {
       send(`/projects/${projectId}/members`, "POST", input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["project-members", projectId] });
+      queryClient.invalidateQueries({ queryKey: ["project-activity", projectId] });
     },
   });
 }
@@ -30,6 +31,7 @@ export function useRemoveProjectMember(projectId: string) {
     mutationFn: (userId: number) => send(`/projects/${projectId}/members/${userId}`, "DELETE"),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["project-members", projectId] });
+      queryClient.invalidateQueries({ queryKey: ["project-activity", projectId] });
     },
   });
 }

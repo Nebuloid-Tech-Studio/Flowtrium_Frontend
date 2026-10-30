@@ -13,7 +13,7 @@ export interface Project {
   type: string;
   manager: ProjectManager;
   team: ProjectMember[];
-  status: "on-track" | "at-risk" | "delayed" | "on-hold" | "completed";
+  status: "on-track" | "at-risk" | "delayed" | "on-hold" | "completed" | "draft" | "archived";
   progress: number;
   deadline: string;
   priority: "high" | "medium" | "low";
