@@ -6,7 +6,7 @@ import {
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Calendar, CheckCircle2, ExternalLink, FileImage, XCircle } from "lucide-react";
+import { Calendar, CheckCircle2, ExternalLink, File, FileImage, FileText, XCircle } from "lucide-react";
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import ProjectsPagination from "@/components/projects/ProjectsPagination";
@@ -76,11 +76,37 @@ function PriorityBadge({ priority }: { priority: string }) {
   );
 }
 
+/** An icon for the file's type, used when there is no picture to show. */
+function TypeIcon({ mimeType }: { mimeType: string }) {
+  if (mimeType === "application/pdf") {
+    return (
+      <div className="flex h-10 w-10 flex-col items-center justify-center rounded-lg border border-[#FECACA] bg-[#FEF2F2]" title="PDF">
+        <FileText className="h-4 w-4 text-[#DC2626]" />
+        <span className="text-[8px] font-bold leading-none text-[#DC2626]">PDF</span>
+      </div>
+    );
+  }
+  if (mimeType.startsWith("image/")) {
+    return (
+      <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#E5E7EB] bg-[#F5F3FF]" title="Image">
+        <FileImage className="h-5 w-5 text-[#8B5CF6]" />
+      </div>
+    );
+  }
+  return (
+    <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#E5E7EB] bg-[#F6F7FB]" title="File">
+      <File className="h-5 w-5 text-[#6B7280]" />
+    </div>
+  );
+}
+
 function FileThumbnail({ item }: { item: ApprovalListItem }) {
   const url = item.latestVersion?.url;
+  const mimeType = item.latestVersion?.mimeType ?? "";
 
-  // Files are served behind sign-in, so they are fetched with the token rather than linked directly.
-  if (url) {
+  // Only images get a preview; it is fetched with the sign-in token, and falls back to the
+  // image icon if it can't be loaded. PDFs and other files show their type's icon.
+  if (url && mimeType.startsWith("image/")) {
     return (
       <div className="h-10 w-10 overflow-hidden rounded-lg border border-[#E5E7EB] bg-[#F6F7FB]">
         <BlobImage
@@ -88,16 +114,13 @@ function FileThumbnail({ item }: { item: ApprovalListItem }) {
           alt={item.name}
           className="h-full w-full object-cover"
           fallbackClassName="flex h-full w-full items-center justify-center"
+          fallback={<TypeIcon mimeType={mimeType} />}
         />
       </div>
     );
   }
 
-  return (
-    <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#E5E7EB] bg-[#F6F7FB]">
-      <FileImage className="h-5 w-5 text-[#8B5CF6]" />
-    </div>
-  );
+  return <TypeIcon mimeType={mimeType} />;
 }
 
 function formatDate(dateStr: string | null | undefined): string {

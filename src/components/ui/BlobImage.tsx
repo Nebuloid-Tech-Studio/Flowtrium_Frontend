@@ -1,6 +1,6 @@
 "use client";
 
-import type { MouseEventHandler } from "react";
+import { type MouseEventHandler, type ReactNode, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useBlobPreview } from "@/hooks/use-blob-preview";
 
@@ -12,6 +12,8 @@ interface BlobImageProps {
   onClick?: MouseEventHandler<HTMLImageElement>;
   /** Shown instead of "Failed to load" when the file can't be fetched. */
   errorText?: string;
+  /** Shown in place of the image when it can't be fetched or isn't a picture the browser can draw. */
+  fallback?: ReactNode;
 }
 
 export default function BlobImage({
@@ -21,10 +23,14 @@ export default function BlobImage({
   fallbackClassName,
   onClick,
   errorText,
+  fallback,
 }: BlobImageProps) {
   const { blobUrl, loading, error } = useBlobPreview(src);
+  const [broken, setBroken] = useState(false);
 
-  if (error) {
+  if ((error || broken) && fallback) return <>{fallback}</>;
+
+  if (error || broken) {
     return (
       <div
         className={
@@ -51,5 +57,13 @@ export default function BlobImage({
   }
 
   // biome-ignore lint/performance/noImgElement: image is served from backend via blob URL
-  return <img src={blobUrl} alt={alt} className={className} onClick={onClick} />;
+  return (
+    <img
+      src={blobUrl}
+      alt={alt}
+      className={className}
+      onClick={onClick}
+      onError={() => setBroken(true)}
+    />
+  );
 }
