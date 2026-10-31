@@ -333,14 +333,16 @@ export default function DesignPreviewCard({
             </div>
             <div className="px-6 py-5">
               <span className="mb-1 block text-[13px] font-medium text-[#374151]">
-                Image Upload
+                File
               </span>
+              <p className="mb-2 text-[12px] text-[#6B7280]">
+                Any file up to 25MB: images, PDFs and more. Images can be commented on spot by spot during review.
+              </p>
               <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-[#D9DBEA] px-3 py-6 text-[13px] text-[#5F6799] transition-colors hover:border-[#5665F8] hover:text-[#5665F8]">
                 <Upload className="h-4 w-4" />
-                {selectedFile ? selectedFile.name : "Click to choose an image"}
+                {selectedFile ? selectedFile.name : "Click to choose a file"}
                 <input
                   type="file"
-                  accept="image/*"
                   className="hidden"
                   onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
                 />

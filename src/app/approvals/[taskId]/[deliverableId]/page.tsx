@@ -26,6 +26,7 @@ import BackLink from "@/components/navigation/BackLink";
 import PageHeader from "@/components/navigation/PageHeader";
 import Avatar from "@/components/ui/Avatar";
 import Badge from "@/components/ui/Badge";
+import BlobFrame from "@/components/ui/BlobFrame";
 import BlobImage from "@/components/ui/BlobImage";
 import Card from "@/components/ui/Card";
 import {
@@ -715,7 +716,19 @@ export default function ApprovalReviewPage() {
 
             {/* Image Canvas */}
             <div className="flex min-h-[500px] items-center justify-center overflow-auto p-4">
-              {selectedVersion?.url ? (
+              {selectedVersion?.url && selectedVersion.mimeType === "application/pdf" ? (
+                <BlobFrame
+                  src={selectedVersion.url}
+                  title={selectedVersion.originalName}
+                  errorText="This file couldn't be opened. It may have been removed from Google Drive. Upload it again as a new version."
+                />
+              ) : selectedVersion?.url &&
+                selectedVersion.mimeType &&
+                !selectedVersion.mimeType.startsWith("image/") ? (
+                <p className="max-w-sm text-center text-[13px] text-white/60">
+                  There is no preview for this type of file. Use the Download button above to open it.
+                </p>
+              ) : selectedVersion?.url ? (
                 <div
                   className="relative w-fit max-w-full transition-transform duration-200"
                   style={{ transform: `scale(${zoom / 100})` }}
@@ -729,6 +742,7 @@ export default function ApprovalReviewPage() {
                       commentMode ? "cursor-crosshair" : ""
                     }`}
                     fallbackClassName="flex min-h-[500px] items-center justify-center text-white/40"
+                    errorText="This file couldn't be opened. It may have been removed from Google Drive. Upload it again as a new version."
                   />
                   {/* Annotation markers */}
                   {annotations.map((a, i) => {

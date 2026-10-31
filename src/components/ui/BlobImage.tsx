@@ -10,6 +10,8 @@ interface BlobImageProps {
   className?: string;
   fallbackClassName?: string;
   onClick?: MouseEventHandler<HTMLImageElement>;
+  /** Shown instead of "Failed to load" when the file can't be fetched. */
+  errorText?: string;
 }
 
 export default function BlobImage({
@@ -18,6 +20,7 @@ export default function BlobImage({
   className,
   fallbackClassName,
   onClick,
+  errorText,
 }: BlobImageProps) {
   const { blobUrl, loading, error } = useBlobPreview(src);
 
@@ -29,7 +32,7 @@ export default function BlobImage({
           "flex h-full w-full items-center justify-center bg-[#F6F7FB]"
         }
       >
-        <span className="text-[11px] text-[#9CA3AF]">Failed to load</span>
+        <span className="px-4 text-center text-[11px] text-[#9CA3AF]">{errorText ?? "Failed to load"}</span>
       </div>
     );
   }
