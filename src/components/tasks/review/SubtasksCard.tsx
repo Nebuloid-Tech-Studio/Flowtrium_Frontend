@@ -11,7 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
 import TaskFormModal, {
   type TaskFormData,
@@ -27,6 +27,7 @@ import {
   useUpdateSubtask,
 } from "@/hooks/use-task-review";
 import { useTaskStatuses } from "@/hooks/use-task-statuses";
+import { authFetch } from "@/lib/utils";
 import type { TaskPermissions, TaskPriority } from "@/types/task";
 
 function getErrorMessage(err: unknown): string {
@@ -103,6 +104,31 @@ export default function SubtasksCard({
 
   const completedCount = subtasks.filter((s) => s.completed).length;
   const canManage = permissions.canEdit;
+  // The task's assignee may also split it into subtasks and hand them to people on the project.
+  const canAdd = canManage || permissions.canAddSubtasks === true;
+  const [assignees, setAssignees] = useState<{ id: string; name: string }[] | undefined>();
+
+  useEffect(() => {
+    if (!canAdd) return;
+    let cancelled = false;
+    authFetch(`/tasks/${taskId}/subtask-assignees`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (cancelled || !json?.data) return;
+        setAssignees(
+          (json.data as { id: number; name: string }[]).map((p) => ({
+            id: String(p.id),
+            name: p.name,
+          })),
+        );
+      })
+      .catch(() => {
+        // Falls back to the usual list.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [canAdd, taskId]);
 
   const initialValues = useMemo<Partial<TaskFormData> | undefined>(() => {
     if (!editingTask) return undefined;
@@ -174,7 +200,7 @@ export default function SubtasksCard({
             <span className="text-[11px] font-medium text-[#5F6799]">
               {completedCount}/{subtasks.length} done
             </span>
-            {canManage && (
+            {canAdd && (
               <button
                 type="button"
                 onClick={() => setModal({ mode: "create" })}
@@ -317,6 +343,7 @@ export default function SubtasksCard({
           selectedProjectId={parentProjectId}
           projects={[{ id: parentProjectId, name: parentProjectName }]}
           statuses={modalStatuses}
+          assignees={assignees}
         />
       </Card>
 

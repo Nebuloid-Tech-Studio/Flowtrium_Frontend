@@ -27,6 +27,8 @@ export default function ProjectsPage() {
     setSearch,
     statusFilter,
     setStatusFilter,
+    priorityFilter,
+    setPriorityFilter,
     activeProjects,
     delayedProjects,
     upcomingDeadlines,
@@ -127,6 +129,8 @@ export default function ProjectsPage() {
         selectedStatus={statusFilter}
         onSearchChange={setSearch}
         onStatusChange={setStatusFilter}
+        priority={priorityFilter}
+        onPriorityChange={setPriorityFilter}
         onPageChange={setPage}
         onDelete={handleDeleteClick}
         onEdit={handleEdit}

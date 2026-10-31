@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { decodeAccessToken } from "@/lib/utils";
 import GlobalSearch from "./GlobalSearch";
+import MessageToast from "./MessageToast";
+import NotificationToast from "./NotificationToast";
 import { useHeaderActionsSlot } from "./HeaderActionsSlot";
 import NotificationBell from "./NotificationBell";
 
@@ -55,6 +57,8 @@ export default function AppHeader() {
           </>
         )}
         <NotificationBell />
+        <MessageToast />
+        <NotificationToast />
         <div
           ref={registerSlot}
           className="flex items-center gap-3 empty:hidden"

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefreshOnReturn } from "@/hooks/use-refresh-on-return";
 import { useCallback, useEffect, useState } from "react";
 import {
   deleteProject as deleteProjectApi,
@@ -101,6 +102,7 @@ export function useProjects(initialLimit = 8) {
   const [limit] = useState(initialLimit);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [priorityFilter, setPriorityFilter] = useState("");
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [backendProjects, setBackendProjects] = useState<BackendProject[]>([]);
@@ -119,6 +121,7 @@ export function useProjects(initialLimit = 8) {
         search: debouncedSearch || undefined,
         status: statusParam,
         archived: statusFilter === "Archived" ? true : undefined,
+        priority: priorityFilter || undefined,
       });
       if (res.data) {
         setBackendProjects(res.data.projects);
@@ -133,11 +136,14 @@ export function useProjects(initialLimit = 8) {
     } finally {
       setLoading(false);
     }
-  }, [page, limit, debouncedSearch, statusParam, statusFilter]);
+  }, [page, limit, debouncedSearch, statusParam, statusFilter, priorityFilter]);
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // Show changes made meanwhile when the person comes back to the page.
+  useRefreshOnReturn(fetchData);
 
   const activeProjects = backendProjects.filter(
     (p) => p.status === "ACTIVE",
@@ -198,6 +204,11 @@ export function useProjects(initialLimit = 8) {
     statusFilter,
     setStatusFilter: (s: string) => {
       setStatusFilter(s);
+      setPage(1);
+    },
+    priorityFilter,
+    setPriorityFilter: (p: string) => {
+      setPriorityFilter(p);
       setPage(1);
     },
     activeProjects,

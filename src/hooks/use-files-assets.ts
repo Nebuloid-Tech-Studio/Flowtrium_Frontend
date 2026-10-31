@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRefreshOnReturn } from "@/hooks/use-refresh-on-return";
 import { getFilesAssets } from "@/services/files-assets.service";
 import type {
   FileAssetItem,
@@ -58,6 +59,9 @@ export function useFilesAssets(initialParams?: FilesAssetsQueryParams) {
   useEffect(() => {
     fetchData(params);
   }, [params, fetchData]);
+
+  // Show changes made meanwhile when the person comes back to the page.
+  useRefreshOnReturn(() => fetchData(params));
 
   const updateParams = useCallback((newParams: FilesAssetsQueryParams) => {
     setParams((prev) => ({ ...prev, ...newParams }));

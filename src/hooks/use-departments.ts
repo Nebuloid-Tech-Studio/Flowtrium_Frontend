@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefreshOnReturn } from "@/hooks/use-refresh-on-return";
 import { useCallback, useEffect, useState } from "react";
 import { getDepartments } from "@/services/department.service";
 import type { Department } from "@/types/department";
@@ -57,6 +58,9 @@ export function useDepartments(initialLimit = 10) {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // Show changes made meanwhile when the person comes back to the page.
+  useRefreshOnReturn(fetchData);
 
   const totalDepartments = total;
   const totalEmployees = departments.reduce(

@@ -97,6 +97,9 @@ export async function getDepartments(): Promise<
 export interface AssignableUser {
   id: number;
   name: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  email?: string | null;
   avatar: string | null;
   designation: string | null;
   role?: { name: string };

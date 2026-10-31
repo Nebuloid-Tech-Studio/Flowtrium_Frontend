@@ -12,7 +12,8 @@ export default function ApprovalsProviders({
     () =>
       new QueryClient({
         defaultOptions: {
-          queries: { staleTime: 5 * 60 * 1000, retry: 1 },
+          // Short, so returning to a page or tab shows current data without a refresh.
+          queries: { staleTime: 15_000, retry: 1, refetchOnWindowFocus: true },
         },
       }),
   );

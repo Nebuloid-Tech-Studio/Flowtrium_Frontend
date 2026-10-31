@@ -35,6 +35,8 @@ export interface TaskPermissions {
   canManageMembers: boolean;
   canChangeStatus: boolean;
   canUpdateProgress: boolean;
+  /** May split the task into subtasks (whoever manages it, or the person it is assigned to). */
+  canAddSubtasks?: boolean;
 }
 
 export interface TaskListItem {

@@ -12,6 +12,8 @@ export interface Conversation {
   spaceId: string;
   type: ConversationType;
   displayName: string;
+  /** Invited but not yet accepted in Google Chat; it can't be opened here until then. */
+  pending?: boolean;
 }
 
 export interface Colleague {
@@ -92,12 +94,12 @@ export async function sendConversationFile(
   return json.data as GoogleChatMessage;
 }
 
-/** Downloads a file attached in Google Chat, using the person's own Google access. */
-export async function downloadConversationAttachment(
+/** A Chat attachment's contents, fetched with the person's own Google access. */
+export async function fetchConversationAttachment(
   spaceId: string,
   attachment: GoogleChatAttachment,
-): Promise<void> {
-  if (!attachment.resourceName) return;
+): Promise<Blob> {
+  if (!attachment.resourceName) throw new Error("This file can't be opened here.");
   const params = new URLSearchParams({
     resource: attachment.resourceName,
     name: attachment.contentName,
@@ -107,17 +109,31 @@ export async function downloadConversationAttachment(
   );
   if (!res.ok) {
     const json = await res.json().catch(() => null);
-    throw new Error(json?.message || "The file could not be downloaded.");
+    throw new Error(json?.message || "The file could not be loaded.");
   }
-  const blob = await res.blob();
+  // The server always sends a generic type; restore the real one so images display.
+  return new Blob([await res.blob()], { type: attachment.contentType });
+}
+
+/** Saves a Chat attachment to the computer. */
+export function saveBlob(blob: Blob, fileName: string): void {
   const url = window.URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = attachment.contentName;
+  link.download = fileName;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
   window.URL.revokeObjectURL(url);
+}
+
+/** Downloads a file attached in Google Chat, using the person's own Google access. */
+export async function downloadConversationAttachment(
+  spaceId: string,
+  attachment: GoogleChatAttachment,
+): Promise<void> {
+  if (!attachment.resourceName) return;
+  saveBlob(await fetchConversationAttachment(spaceId, attachment), attachment.contentName);
 }
 
 export function sendConversationMessage(

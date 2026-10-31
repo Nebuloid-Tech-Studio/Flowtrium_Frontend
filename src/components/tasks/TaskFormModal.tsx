@@ -30,6 +30,8 @@ interface TaskFormModalProps {
   selectedProjectId?: string;
   projects: TaskFilterOption[];
   statuses: TaskFilterOption[];
+  /** People to offer as assignee instead of the usual list (subtasks use the task's own list). */
+  assignees?: TaskFilterOption[];
 }
 
 const priorityOptions = [
@@ -64,6 +66,7 @@ export default function TaskFormModal({
   selectedProjectId,
   projects,
   statuses,
+  assignees,
 }: TaskFormModalProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -83,11 +86,12 @@ export default function TaskFormModal({
 
   const assigneeOptions: TaskFilterOption[] = useMemo(
     () =>
+      assignees ??
       activeUsers.map((u) => ({
         id: String(u.id),
         name: u.name,
       })),
-    [activeUsers],
+    [activeUsers, assignees],
   );
 
   useEffect(() => {

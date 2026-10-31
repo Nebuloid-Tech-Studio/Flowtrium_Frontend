@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefreshOnReturn } from "@/hooks/use-refresh-on-return";
 import { useCallback, useEffect, useState } from "react";
 import { getUsers } from "@/services/user.service";
 import type { User } from "@/types/user";
@@ -61,6 +62,9 @@ export function useUsers(initialLimit = 10) {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // Show changes made meanwhile when the person comes back to the page.
+  useRefreshOnReturn(fetchData);
 
   const totalUsers = total;
   const admins = users.filter(

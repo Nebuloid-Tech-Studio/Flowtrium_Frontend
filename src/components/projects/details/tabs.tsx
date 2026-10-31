@@ -548,6 +548,16 @@ export function TeamTab({
 
   const memberIds = new Set(members.map((m) => m.userId));
   const candidates = users.filter((u) => !memberIds.has(u.id));
+  // Never an empty row: fall back to first and last name, then email.
+  const labelOf = (u: (typeof users)[number]) => {
+    const name =
+      u.name?.trim() ||
+      [u.firstName, u.lastName].filter(Boolean).join(" ").trim() ||
+      u.email ||
+      `Person #${u.id}`;
+    const role = u.designation || u.role?.name;
+    return role ? `${name} (${role})` : name;
+  };
 
   function messageOf(err: unknown): string {
     return (
@@ -595,11 +605,19 @@ export function TeamTab({
                 className="h-10 w-full rounded-lg border border-[#D9DBEA] bg-white px-3 text-[13px] outline-none focus:border-[#5665F8] disabled:opacity-50"
               >
                 <option value="">
-                  {usersLoading ? "Loading people..." : "Choose a person"}
+                  {usersLoading
+                    ? "Loading people..."
+                    : candidates.length === 0
+                      ? "Everyone is already on this project"
+                      : "Choose a person"}
                 </option>
                 {candidates.map((u) => (
-                  <option key={u.id} value={String(u.id)}>
-                    {u.name}
+                  <option
+                    key={u.id}
+                    value={String(u.id)}
+                    className="text-[#111827]"
+                  >
+                    {labelOf(u)}
                   </option>
                 ))}
               </select>

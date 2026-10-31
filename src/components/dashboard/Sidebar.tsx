@@ -28,6 +28,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { useLogout } from "@/hooks/use-logout";
 import { usePermissions } from "@/hooks/use-permissions";
 import { cn, decodeAccessToken } from "@/lib/utils";
+import { useUnreadMessages } from "@/hooks/use-unread-messages";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 
 type SubNavItem = {
@@ -132,10 +133,12 @@ export default function Sidebar({
 
   const permissions = usePermissions(tokenRole === "EMPLOYEE");
   const hidden = tokenRole === "EMPLOYEE" ? hiddenForStaff(permissions) : [];
+  const unreadChats = useUnreadMessages().total;
   const mainNav = mainNavItems
     .filter((item) => !hidden.includes(item.label))
     .map((item) => ({
       ...item,
+      badge: item.label === "Message" ? unreadChats : undefined,
       active: item.label === activePage,
     }));
 

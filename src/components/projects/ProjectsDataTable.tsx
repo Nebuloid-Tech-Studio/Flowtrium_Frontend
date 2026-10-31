@@ -124,6 +124,9 @@ interface ProjectsDataTableProps {
   selectedStatus: string;
   onSearchChange: (search: string) => void;
   onStatusChange: (status: string) => void;
+  /** "" for all priorities, otherwise URGENT, HIGH, MEDIUM or LOW. */
+  priority?: string;
+  onPriorityChange?: (priority: string) => void;
   onPageChange: (page: number) => void;
   onDelete: (id: string) => void;
   onEdit: (id: string) => void;
@@ -140,6 +143,8 @@ export default function ProjectsDataTable({
   selectedStatus,
   onSearchChange,
   onStatusChange,
+  priority = "",
+  onPriorityChange,
   onPageChange,
   onDelete,
   onEdit,
@@ -472,13 +477,23 @@ export default function ProjectsDataTable({
 
       {/* Search + Filter Row */}
       <div className="flex h-[52px] items-center justify-between border-b border-[#E5E7EB] px-5">
-        <button
-          type="button"
-          className="flex h-8 w-20 items-center justify-center gap-1.5 rounded-md border border-[#E5E7EB] bg-white text-xs font-medium text-[#374151] hover:bg-gray-50 transition-colors"
-        >
-          <ChevronDown className="h-3.5 w-3.5" />
-          Filter
-        </button>
+        <div className="relative">
+          <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
+          <select
+            value={priority}
+            onChange={(e) => onPriorityChange?.(e.target.value)}
+            aria-label="Filter by priority"
+            className={`h-8 appearance-none rounded-md border bg-white pl-3 pr-7 text-xs font-medium outline-none transition-colors hover:bg-gray-50 focus:border-[#080D69] ${
+              priority ? "border-[#080D69] text-[#080D69]" : "border-[#E5E7EB] text-[#374151]"
+            }`}
+          >
+            <option value="">All priorities</option>
+            <option value="URGENT">Urgent</option>
+            <option value="HIGH">High</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="LOW">Low</option>
+          </select>
+        </div>
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
           <input

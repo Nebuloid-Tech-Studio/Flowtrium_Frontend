@@ -35,7 +35,7 @@ export default function ApprovalsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Approvals"
-        subtitle="Designs and deliverables waiting for your decision. Task reviews are on each project's Approvals tab."
+        subtitle="Designs waiting for your decision, or, for your own work, where each submitted design stands. Task reviews are on each project's Approvals tab."
       />
 
       <section>

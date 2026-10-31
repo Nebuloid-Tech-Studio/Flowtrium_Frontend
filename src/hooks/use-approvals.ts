@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefreshOnReturn } from "@/hooks/use-refresh-on-return";
 import { useCallback, useEffect, useState } from "react";
 import { getApprovals } from "@/services/approvals.service";
 import type {
@@ -70,6 +71,9 @@ export function useApprovals(limit = 20) {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // Show changes made meanwhile when the person comes back to the page.
+  useRefreshOnReturn(fetchData);
 
   return {
     items,

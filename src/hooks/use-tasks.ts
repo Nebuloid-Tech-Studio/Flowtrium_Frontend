@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefreshOnReturn } from "@/hooks/use-refresh-on-return";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getTasks } from "@/services/task.service";
 import type {
@@ -97,6 +98,9 @@ export function useTasks(initialLimit = 20) {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // Show changes made meanwhile when the person comes back to the page.
+  useRefreshOnReturn(fetchData);
 
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = {};

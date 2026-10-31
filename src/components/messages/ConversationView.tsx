@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Hash, Loader2, Paperclip, Send, User, Users, X } from "lucide-react";
+import { Download, ExternalLink, Hash, Loader2, Paperclip, Send, User, Users, X } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
 import {
@@ -9,10 +9,13 @@ import {
   useSendConversationFile,
   useSendConversationMessage,
 } from "@/hooks/use-google-chat-conversations";
+import { markChatRead } from "@/hooks/use-unread-messages";
 import {
   CHAT_FILE_MAX_BYTES,
   type Conversation,
   downloadConversationAttachment,
+  fetchConversationAttachment,
+  saveBlob,
 } from "@/services/google-chat-conversations.service";
 import type { GoogleChatAttachment, GoogleChatMessage } from "@/types/google-chat";
 
@@ -69,6 +72,66 @@ function startsNewGroup(
   );
 }
 
+function isImage(a: GoogleChatAttachment): boolean {
+  return a.contentType.startsWith("image/") && !!a.resourceName;
+}
+
+/** An image in a message, loaded through the person's own Google access and shown inline. */
+function ChatImage({
+  spaceId,
+  attachment,
+  onOpen,
+}: {
+  spaceId: string;
+  attachment: GoogleChatAttachment;
+  onOpen: (image: { url: string; blob: Blob; name: string }) => void;
+}) {
+  const [image, setImage] = useState<{ url: string; blob: Blob } | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  // Keyed on the file itself: the conversation re-reads every few seconds and must not refetch images.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reload only when the file changes
+  useEffect(() => {
+    let cancelled = false;
+    let objectUrl: string | null = null;
+    fetchConversationAttachment(spaceId, attachment)
+      .then((blob) => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setImage({ url: objectUrl, blob });
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [spaceId, attachment.resourceName]);
+
+  if (failed) {
+    return (
+      <p className="mt-1 text-[12px] text-[#9CA3AF]">
+        {attachment.contentName} (image could not be loaded)
+      </p>
+    );
+  }
+  if (!image) {
+    return <div className="mt-1 h-40 w-56 animate-pulse rounded-xl bg-gray-100" />;
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen({ ...image, name: attachment.contentName })}
+      title="Open image"
+      className="mt-1 block overflow-hidden rounded-xl border border-[#D9DBEA]"
+    >
+      {/* biome-ignore lint/performance/noImgElement: blob image fetched with the person's own access */}
+      <img src={image.url} alt={attachment.contentName} className="max-h-60 max-w-[260px] object-cover" />
+    </button>
+  );
+}
+
 export default function ConversationView({
   conversation,
   selfId,
@@ -81,6 +144,7 @@ export default function ConversationView({
   );
   const send = useSendConversationMessage(conversation.spaceId, selfId);
   const sendFile = useSendConversationFile(conversation.spaceId);
+  const [viewing, setViewing] = useState<{ url: string; blob: Blob; name: string } | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [input, setInput] = useState("");
@@ -112,6 +176,11 @@ export default function ConversationView({
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
+
+  // Reading the conversation (and every new message while it is open) clears its unread badge.
+  useEffect(() => {
+    if (lastMessageName) void markChatRead(conversation.spaceId);
+  }, [conversation.spaceId, lastMessageName]);
 
   function handleScroll() {
     const list = listRef.current;
@@ -304,7 +373,15 @@ export default function ConversationView({
                           {msg.text}
                         </div>
                       )}
-                      {msg.attachments?.map((a) => (
+                      {msg.attachments?.map((a) =>
+                        isImage(a) ? (
+                          <ChatImage
+                            key={a.name || a.contentName}
+                            spaceId={conversation.spaceId}
+                            attachment={a}
+                            onOpen={setViewing}
+                          />
+                        ) : (
                         <button
                           key={a.name || a.contentName}
                           type="button"
@@ -318,7 +395,8 @@ export default function ConversationView({
                             <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#9CA3AF]" />
                           )}
                         </button>
-                      ))}
+                        ),
+                      )}
                     </div>
                   </div>
                 </Fragment>
@@ -410,6 +488,37 @@ export default function ConversationView({
           Enter to send, Shift + Enter for a new line
         </p>
       </div>
+      {viewing && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-black/80 p-6">
+          <div className="flex w-full max-w-4xl items-center justify-between text-white">
+            <p className="truncate text-sm font-medium">{viewing.name}</p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => saveBlob(viewing.blob, viewing.name)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-medium hover:bg-white/25"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Download
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewing(null)}
+                aria-label="Close"
+                className="rounded-lg bg-white/15 p-1.5 hover:bg-white/25"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+          {/* biome-ignore lint/performance/noImgElement: blob image fetched with the person's own access */}
+          <img
+            src={viewing.url}
+            alt={viewing.name}
+            className="max-h-[80vh] max-w-full rounded-lg object-contain"
+          />
+        </div>
+      )}
     </div>
   );
 }

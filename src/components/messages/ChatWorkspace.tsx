@@ -57,7 +57,28 @@ export default function ChatWorkspace() {
         onCreateSpace={() => setModal("space")}
       />
 
-      {active ? (
+      {active?.pending ? (
+        // Google only lets an invitation be accepted in Google Chat itself.
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FEF3C7]">
+            <MessageSquare className="h-8 w-8 text-[#B45309]" />
+          </div>
+          <h2 className="text-base font-semibold text-[#030526]">
+            You were invited to "{active.displayName}"
+          </h2>
+          <p className="max-w-md text-sm text-[#5F6799]">
+            Accept the invitation in Google Chat. After that, the space and its messages show here.
+          </p>
+          <a
+            href={`https://chat.google.com/room/${active.spaceId}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-9 items-center rounded-lg bg-[#030526] px-4 text-sm font-medium text-white hover:bg-[#0a0f3a]"
+          >
+            Open in Google Chat
+          </a>
+        </div>
+      ) : active ? (
         <ConversationView
           key={active.spaceId}
           conversation={active}

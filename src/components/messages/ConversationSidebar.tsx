@@ -2,17 +2,20 @@
 
 import { Hash, MessageSquarePlus, Plus, Search, User, Users } from "lucide-react";
 import { useState } from "react";
+import { useUnreadMessages } from "@/hooks/use-unread-messages";
 import type { Conversation } from "@/services/google-chat-conversations.service";
 
 function Section({
   title,
   items,
   activeId,
+  unread,
   onSelect,
 }: {
   title: string;
   items: Conversation[];
   activeId: string | null;
+  unread: Set<string>;
   onSelect: (conversation: Conversation) => void;
 }) {
   return (
@@ -44,7 +47,20 @@ function Section({
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" />
-              <span className="truncate">{item.displayName}</span>
+              <span className={`truncate ${unread.has(item.spaceId) && !active ? "font-semibold text-[#030526]" : ""}`}>
+                {item.displayName}
+              </span>
+              {unread.has(item.spaceId) && !active && (
+                <span
+                  className="ml-auto h-2.5 w-2.5 shrink-0 rounded-full bg-[#DC2626]"
+                  title="New messages"
+                />
+              )}
+              {item.pending && (
+                <span className="ml-auto shrink-0 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-medium text-[#B45309]">
+                  Invitation
+                </span>
+              )}
             </button>
           );
         })
@@ -69,6 +85,8 @@ export default function ConversationSidebar({
   onCreateSpace: () => void;
 }) {
   const [search, setSearch] = useState("");
+  const unreadChats = useUnreadMessages();
+  const unread = new Set(unreadChats.conversations.map((c) => c.spaceId));
 
   const term = search.trim().toLowerCase();
   const visible = term
@@ -125,12 +143,14 @@ export default function ConversationSidebar({
               title="Direct messages"
               items={direct}
               activeId={activeId}
+              unread={unread}
               onSelect={onSelect}
             />
             <Section
               title="Spaces"
               items={spaces}
               activeId={activeId}
+              unread={unread}
               onSelect={onSelect}
             />
           </>
