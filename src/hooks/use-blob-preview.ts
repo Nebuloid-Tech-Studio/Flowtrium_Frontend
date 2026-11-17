@@ -5,9 +5,9 @@ import { BASE_URL, getAccessToken } from "@/lib/utils";
 
 const BACKEND_ORIGIN = (() => {
   try {
-    return new URL(BASE_URL).origin;
+    return (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api").replace(/\/api\/?$/, "");
   } catch {
-    return "http://localhost:4000";
+    return (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api").replace(/\/api\/?$/, "");
   }
 })();
 
