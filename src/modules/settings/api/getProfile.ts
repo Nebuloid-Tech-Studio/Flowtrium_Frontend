@@ -8,6 +8,8 @@ interface BackendProfile {
   email: string;
   phoneNumber: string | null;
   avatar?: string | null;
+  designation?: string | null;
+  skills?: string[];
   role?: string | { id: number; name: string; description: string };
   createdAt: string;
 }
@@ -31,6 +33,8 @@ export async function getProfile(): Promise<UserProfile> {
     phone: json.data.phoneNumber || undefined,
     role: getRoleString(json.data.role),
     avatar: json.data.avatar ?? null,
+    designation: json.data.designation,
+    skills: json.data.skills ?? [],
     createdAt: json.data.createdAt,
   };
 }
@@ -60,6 +64,8 @@ export async function updateProfile(data: {
     phone: json.data.phoneNumber || undefined,
     role: getRoleString(json.data.role),
     avatar: json.data.avatar ?? null,
+    designation: json.data.designation,
+    skills: json.data.skills ?? [],
     createdAt: json.data.createdAt,
   };
 }

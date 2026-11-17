@@ -3,6 +3,7 @@
 import { Building2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import PageHeader from "@/components/navigation/PageHeader";
+import { decodeAccessToken } from "@/lib/utils";
 import { useAppSelector } from "@/lib/store/hooks";
 import PermissionCard from "../components/PermissionCard";
 import PermissionEmpty from "../components/PermissionEmpty";
@@ -16,7 +17,9 @@ import type { Role } from "../types/role";
 
 export default function UsersPermissionsPage() {
   const currentUserRole = useAppSelector((state) => state.auth.user?.role);
-  const canAddRole = currentUserRole === "OWNER";
+  const [tokenRole, setTokenRole] = useState<string | undefined>();
+  useEffect(() => { setTokenRole(decodeAccessToken()?.role); }, []);
+  const canAddRole = (currentUserRole ?? tokenRole) === "OWNER";
 
   const {
     roles,
@@ -127,7 +130,7 @@ export default function UsersPermissionsPage() {
       <PageHeader
         breadcrumbs={[{ label: "Settings", href: "/settings" }]}
         title="Users & Permissions"
-        subtitle="Manage your workspace and system preferences."
+        subtitle="Edit role permissions across this workspace. Individual user overrides take precedence."
       />
     );
   }
@@ -195,7 +198,7 @@ export default function UsersPermissionsPage() {
           onEdit={handleEditModule}
           onSave={handleSaveModule}
           onCancelEdit={handleCancelEdit}
-          readOnly={selectedRole?.isSystem === true}
+          readOnly={!canAddRole}
         />
       </div>
 

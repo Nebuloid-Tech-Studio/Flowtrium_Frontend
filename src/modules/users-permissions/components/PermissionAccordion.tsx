@@ -110,10 +110,12 @@ export default function PermissionAccordion({
             <button
               type="button"
               onClick={handleEditClick}
-              aria-label="Edit Permissions"
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-[#94A3B8] transition-all duration-150 hover:bg-[#F4F7FD] hover:text-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5] focus:ring-offset-1"
+              aria-label={`Edit ${module.module} permissions`}
+              disabled={isSaving}
+              className="flex h-8 items-center justify-center gap-1.5 rounded-lg border border-[#D9DBEA] px-2 text-xs text-[#4F46E5] transition-all duration-150 hover:bg-[#F4F7FD] focus:outline-none focus:ring-2 focus:ring-[#4F46E5] focus:ring-offset-1 disabled:opacity-50"
             >
               <Edit3 className="h-3.5 w-3.5" strokeWidth={1.8} />
+              Edit
             </button>
           )}
           {onDelete && (

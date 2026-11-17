@@ -21,7 +21,7 @@ export default function PermissionHeader({
           {roleDescription}
         </p>
       </div>
-      {canAddRole && (
+      {canAddRole && onAddRole && (
         <button
           type="button"
           onClick={onAddRole}

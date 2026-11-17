@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import ProfileImage from "./ProfileImage";
 
 interface AvatarProps {
   initials: string;
@@ -23,9 +24,10 @@ export default function Avatar({
 }: AvatarProps) {
   if (src) {
     return (
-      <img
+      <ProfileImage
         src={src}
         alt={alt || initials}
+        fallback={<Avatar initials={initials} alt={alt} className={className} size={size} />}
         className={cn(
           "shrink-0 rounded-full object-cover",
           sizeClasses[size],

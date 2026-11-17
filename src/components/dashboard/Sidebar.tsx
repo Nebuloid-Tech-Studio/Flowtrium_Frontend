@@ -24,6 +24,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
+import ProfileImage from "@/components/ui/ProfileImage";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useLogout } from "@/hooks/use-logout";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -147,8 +148,16 @@ export default function Sidebar({
     });
   };
 
-  const permissions = usePermissions(tokenRole === "EMPLOYEE");
+  const permissions = usePermissions(!!tokenRole);
   const hidden = tokenRole === "EMPLOYEE" ? hiddenForStaff(permissions) : [];
+  const permissionMenus: Record<string, string> = {
+    Projects: "VIEW_PROJECTS", Tasks: "VIEW_TASKS", Approvals: "VIEW_APPROVALS",
+    "File & Assets": "VIEW_FILES", Reports: "VIEW_REPORTS", "Activity Logs": "VIEW_TASKS",
+    "User Management": "VIEW_USERS",
+  };
+  for (const [label, permission] of Object.entries(permissionMenus)) {
+    if (permissions !== null && !permissions.includes(permission)) hidden.push(label);
+  }
   const unreadChats = useUnreadMessages().total;
   const mainNav = mainNavItems
     .filter((item) => !hidden.includes(item.label))
@@ -190,11 +199,10 @@ export default function Sidebar({
         {/* The company's own logo when the Owner has set one, otherwise Flowtrium's. */}
         {orgLogo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <ProfileImage
             src={orgLogo}
             alt={orgName ?? "Company logo"}
-            width={34}
-            height={34}
+            fallback={<Image src="/logo/logomark.png" alt="Flowtrium" width={34} height={34} />}
             className="h-[34px] w-[34px] shrink-0 rounded-md bg-white object-contain"
           />
         ) : (

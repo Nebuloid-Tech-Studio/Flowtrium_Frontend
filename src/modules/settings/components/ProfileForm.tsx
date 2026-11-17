@@ -145,7 +145,12 @@ export default function ProfileForm({
           </Field>
           <Field label="Job Title / Designation">
             <div className="flex h-10 w-full items-center rounded-lg border border-[#CBD5E1] bg-[#F9FAFB] px-3 text-[13px] text-[#6B7280]">
-              {displayRole(profile.role)}
+              {profile.designation || displayRole(profile.role)}
+            </div>
+          </Field>
+          <Field label="Skills">
+            <div className="flex min-h-10 flex-wrap items-center gap-1.5">
+              {profile.skills?.length ? profile.skills.map((skill) => <span key={skill} className="rounded-full bg-[#EEF2FF] px-2 py-1 text-xs text-[#4338CA]">{skill}</span>) : <span className="text-xs text-[#6B7280]">No skills added</span>}
             </div>
           </Field>
           <Field label="Member Since">

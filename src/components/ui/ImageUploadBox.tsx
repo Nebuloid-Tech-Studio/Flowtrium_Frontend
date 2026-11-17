@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { authFetch } from "@/lib/utils";
+import ProfileImage from "./ProfileImage";
 
 /**
  * A picture with "Change" and "Remove" buttons: a profile picture (round) or a logo (square).
@@ -70,7 +71,7 @@ export default function ImageUploadBox({
           <Loader2 className="h-5 w-5 animate-spin text-[#94A3B8]" />
         ) : imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={imageUrl} alt="" className="h-full w-full object-cover" />
+          <ProfileImage src={imageUrl} alt="" className="h-full w-full object-cover" fallback={placeholder} />
         ) : (
           placeholder
         )}

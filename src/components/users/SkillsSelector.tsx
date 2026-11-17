@@ -1,118 +1,244 @@
-"use client";
+﻿"use client";
 
-import { useState } from "react";
-import { Plus, X } from "lucide-react";
-
-const SKILL_COLORS = [
-  { bg: "#E0F2FE", text: "#0369A1" },
-  { bg: "#F0FDF4", text: "#15803D" },
-  { bg: "#FEF3C7", text: "#B45309" },
-  { bg: "#EDE9FE", text: "#7C3AED" },
-  { bg: "#FCE7F3", text: "#BE185D" },
-  { bg: "#ECFDF5", text: "#047857" },
-  { bg: "#FFF7ED", text: "#C2410C" },
-  { bg: "#F5F3FF", text: "#6D28D9" },
-];
-
-const SUGGESTED_SKILLS = [
-  "React",
-  "Next.js",
-  "JavaScript",
-  "Node",
-  "Figma",
-  "TypeScript",
-  "Python",
-  "Java",
-  "Go",
-  "Docker",
-  "AWS",
-  "GraphQL",
-  "Tailwind CSS",
-  "PostgreSQL",
-  "MongoDB",
-];
+import { useEffect, useId, useRef, useState } from "react";
+import { Plus, Search, X } from "lucide-react";
+import {
+  findExistingSkill,
+  normalizeSkill,
+  searchSkills,
+  SKILL_CATALOG,
+} from "@/lib/skill-catalog";
 
 interface SkillsSelectorProps {
   skills: string[];
+  designation?: string;
   onChange: (skills: string[]) => void;
 }
 
-export default function SkillsSelector({ skills, onChange }: SkillsSelectorProps) {
-  const [showDropdown, setShowDropdown] = useState(false);
+export default function SkillsSelector({
+  skills,
+  designation = "",
+  onChange,
+}: SkillsSelectorProps) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [limit, setLimit] = useState(40);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
+  const hintId = useId();
+  const matches = searchSkills(query, designation, skills);
+  const visible = matches.slice(0, limit);
+  const customName = normalizeSkill(query);
+  const existing = findExistingSkill(customName, skills);
+  const canCreate = !!customName && !existing;
+  const options = canCreate ? [...visible, customName] : visible;
+  const activeOption = options[activeIndex];
+  const alreadySelected =
+    !!existing &&
+    skills.some(
+      (skill) => normalizeSkill(skill).toLowerCase() === existing.toLowerCase(),
+    );
 
-  function addSkill(skill: string) {
-    const trimmed = skill.trim();
-    if (trimmed && !skills.includes(trimmed)) {
-      onChange([...skills, trimmed]);
+  useEffect(() => {
+    if (!open) return;
+    inputRef.current?.focus();
+    function closeOutside(event: PointerEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     }
-    setShowDropdown(false);
-  }
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [open]);
 
-  function removeSkill(skill: string) {
-    onChange(skills.filter((s) => s !== skill));
-  }
+  useEffect(() => {
+    resultsRef.current?.children
+      .item(activeIndex)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex]);
 
-  function getColor(index: number) {
-    return SKILL_COLORS[index % SKILL_COLORS.length];
+  function addSkill(value: string) {
+    const name = findExistingSkill(value, skills) ?? normalizeSkill(value);
+    if (
+      name &&
+      !skills.some(
+        (skill) => normalizeSkill(skill).toLowerCase() === name.toLowerCase(),
+      )
+    ) {
+      onChange([...skills, name]);
+    }
+    setQuery("");
+    setActiveIndex(-1);
+    setLimit(40);
+    inputRef.current?.focus();
   }
-
-  const available = SUGGESTED_SKILLS.filter((s) => !skills.includes(s));
 
   return (
-    <div className="flex flex-col">
-      <label className="mb-[6px] text-[13px] font-medium text-[#374151]">
+    <div
+      ref={rootRef}
+      className="flex min-w-0 flex-col"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+          setOpen(false);
+      }}
+    >
+      <span className="mb-[6px] text-[13px] font-medium text-[#374151]">
         Skills
-      </label>
+      </span>
       <div className="flex flex-wrap items-center gap-2">
-        {skills.map((skill, i) => {
-          const color = getColor(i);
-          return (
-            <span
-              key={skill}
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium"
-              style={{ backgroundColor: color.bg, color: color.text }}
-            >
-              {skill}
-              <button
-                type="button"
-                onClick={() => removeSkill(skill)}
-                className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-black/10"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          );
-        })}
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setShowDropdown(!showDropdown)}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#D8DCE8] text-[#6B7280] transition-colors hover:border-[#5665F8] hover:text-[#5665F8]"
+        {skills.map((skill, index) => (
+          <span
+            key={`${skill}-${index}`}
+            className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-[12px] font-medium text-[#4338CA]"
           >
-            <Plus className="h-4 w-4" />
-          </button>
-          {showDropdown && (
-            <div className="absolute left-0 top-full z-10 mt-1 w-[200px] rounded-[10px] border border-[#E5E7EB] bg-white py-1 shadow-lg">
-              {available.length === 0 ? (
-                <p className="px-3 py-2 text-[12px] text-[#9CA3AF]">
-                  All skills added
-                </p>
-              ) : (
-                available.map((skill) => (
-                  <button
-                    key={skill}
-                    type="button"
-                    onClick={() => addSkill(skill)}
-                    className="w-full px-3 py-2 text-left text-[13px] text-[#374151] transition-colors hover:bg-[#F3F4F6]"
-                  >
-                    {skill}
-                  </button>
-                ))
-              )}
-            </div>
+            <span className="break-words min-w-0">{skill}</span>
+            <button
+              type="button"
+              aria-label={`Remove ${skill}`}
+              onClick={() => onChange(skills.filter((_, i) => i !== index))}
+              className="shrink-0 rounded-full p-1 hover:bg-black/10"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </span>
+        ))}
+        <button
+          ref={triggerRef}
+          type="button"
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          onClick={() => {
+            setOpen(!open);
+            setActiveIndex(-1);
+          }}
+          className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[#D8DCE8] px-2.5 text-[12px] text-[#5F6799] hover:border-[#5665F8] hover:text-[#5665F8]"
+        >
+          <Plus className="h-4 w-4" /> Add skills
+        </button>
+      </div>
+      <p
+        id={hintId}
+        className="mt-2 text-[11px] leading-relaxed text-[#6B7280]"
+      >
+        {designation.trim()
+          ? `Suggestions for ${designation.trim()}. Search to add any skill.`
+          : "Choose a designation for suggestions, or search and add a custom skill."}
+      </p>
+      {open && (
+        <div className="mt-2 min-w-0 overflow-hidden rounded-[10px] border border-[#D8DCE8] bg-white shadow-sm">
+          <div className="flex items-center gap-2 border-b border-[#E5E7EB] px-3">
+            <Search className="h-4 w-4 shrink-0 text-[#6B7280]" />
+            <input
+              ref={inputRef}
+              type="text"
+              role="combobox"
+              aria-label="Search or create a skill"
+              aria-autocomplete="list"
+              aria-expanded={open}
+              aria-controls={listId}
+              aria-describedby={hintId}
+              aria-activedescendant={
+                activeOption ? `${listId}-${activeIndex}` : undefined
+              }
+              value={query}
+              placeholder="Search skills or type a new skill"
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setActiveIndex(-1);
+                setLimit(40);
+              }}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setOpen(false);
+                  triggerRef.current?.focus();
+                }
+                if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                  event.preventDefault();
+                  const direction = event.key === "ArrowDown" ? 1 : -1;
+                  setActiveIndex((index) =>
+                    Math.max(
+                      0,
+                      Math.min(options.length - 1, index + direction),
+                    ),
+                  );
+                }
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  if (activeOption) addSkill(activeOption);
+                  else if (existing && !alreadySelected) addSkill(existing);
+                  else if (canCreate && matches.length === 0)
+                    addSkill(customName);
+                }
+              }}
+              className="h-10 w-full min-w-0 bg-transparent text-[12px] text-[#111827] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#5665F8]"
+            />
+            <button
+              type="button"
+              aria-label="Close skill search"
+              onClick={() => {
+                setOpen(false);
+                triggerRef.current?.focus();
+              }}
+              className="p-1 text-[#6B7280]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <p role="status" className="px-3 py-2 text-[11px] text-[#6B7280]">
+            {alreadySelected
+              ? `${existing} is already added.`
+              : query.trim()
+                ? `${matches.length} matching skills`
+                : `${SKILL_CATALOG.length} skills · ${designation.trim() ? "Relevant suggestions first" : "Browse or search"}`}
+          </p>
+          <div
+            ref={resultsRef}
+            id={listId}
+            role="listbox"
+            aria-label="Available skills"
+            className="max-h-48 overflow-y-auto overscroll-contain"
+          >
+            {options.map((skill, index) => (
+              <button
+                key={skill}
+                id={`${listId}-${index}`}
+                type="button"
+                role="option"
+                aria-selected={activeIndex === index}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => addSkill(skill)}
+                className={`flex w-full items-center gap-2 break-words px-3 py-2 text-left text-[12px] text-[#374151] hover:bg-[#EEF2FF] focus:bg-[#EEF2FF] ${activeIndex === index ? "bg-[#EEF2FF]" : ""}`}
+              >
+                {canCreate && index === visible.length && (
+                  <Plus className="h-3.5 w-3.5 shrink-0" />
+                )}
+                {canCreate && index === visible.length
+                  ? `Add “${skill}” as a new skill`
+                  : skill}
+              </button>
+            ))}
+          </div>
+          {matches.length > limit && (
+            <button
+              type="button"
+              onClick={() => setLimit(limit + 40)}
+              className="w-full border-t border-[#E5E7EB] px-3 py-2 text-left text-[12px] text-[#4F46E5]"
+            >
+              Show more skills
+            </button>
+          )}
+          {options.length === 0 && !alreadySelected && (
+            <p className="px-3 pb-3 text-[12px] text-[#6B7280]">
+              Type a skill name to add a new skill.
+            </p>
           )}
         </div>
-      </div>
+      )}
     </div>
   );
 }

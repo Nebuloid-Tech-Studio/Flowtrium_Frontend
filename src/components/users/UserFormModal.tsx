@@ -175,6 +175,7 @@ export default function UserFormModal({
           roleId: Number(roleId),
           departmentId: departmentId ? Number(departmentId) : null,
           designation: designation.trim() || undefined,
+          skills,
           status,
         });
         queryClient.invalidateQueries({ queryKey: ["users"] });
@@ -429,7 +430,7 @@ export default function UserFormModal({
                     )}
                   </div>
 
-                  <SkillsSelector skills={skills} onChange={setSkills} />
+                  <SkillsSelector skills={skills} designation={designation} onChange={setSkills} />
                   {isEdit && (
                     <UserFormSelect
                       label="Status"

@@ -59,6 +59,7 @@ export interface CreateUserResponse {
 }
 
 export interface UpdateUserPayload {
+  skills?: string[];
   name?: string;
   email?: string;
   phoneNumber?: string;

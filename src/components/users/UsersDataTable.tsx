@@ -65,6 +65,7 @@ interface UsersDataTableProps {
   onPageChange: (page: number) => void;
   onRetry: () => void;
   onEdit?: (user: User) => void;
+  onPermissions?: (user: User) => void;
   onDelete?: (user: User) => void;
   onResetPassword?: (user: User) => void;
   /** Whether the signed-in person may reset the password of, or delete, this user. */
@@ -92,6 +93,7 @@ export default function UsersDataTable({
   onPageChange,
   onRetry,
   onEdit,
+  onPermissions,
   onDelete,
   onResetPassword,
   canManage,
@@ -250,9 +252,8 @@ export default function UsersDataTable({
             </span>
           </td>
           <td className="px-3 py-0">
-            <div className="flex items-center gap-1">
-              {/* Placeholder skill icons - will be populated when backend provides skills */}
-              <span className="text-[11px] text-[#9CA3AF]">—</span>
+            <div className="flex max-w-[220px] flex-wrap items-center gap-1">
+              {user.skills?.length ? user.skills.map((skill) => <span key={skill} className="rounded-full bg-[#EEF2FF] px-2 py-1 text-[10px] text-[#4338CA]">{skill}</span>) : <span className="text-[11px] text-[#9CA3AF]">?</span>}
             </div>
           </td>
           <td className="px-3 py-0">
@@ -304,13 +305,15 @@ export default function UsersDataTable({
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               )}
-              <button
+              {onPermissions && <button
                 type="button"
+                onClick={() => onPermissions(user)}
                 className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#F9FAFB] transition-colors"
-                title="More"
+                title="User permissions"
+                aria-label={`Edit permissions for ${user.name}`}
               >
                 <MoreHorizontal className="h-3.5 w-3.5" />
-              </button>
+              </button>}
             </div>
           </td>
         </tr>

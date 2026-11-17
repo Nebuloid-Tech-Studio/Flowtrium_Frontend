@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { InviteMemberModal, PendingInvitationsCard } from "@/components/users/InviteMembers";
 import UserFormModal from "@/components/users/UserFormModal";
+import UserPermissionsDialog from "@/components/users/UserPermissionsDialog";
 import UsersAlertBanner from "@/components/users/UsersAlertBanner";
 import UsersDataTable from "@/components/users/UsersDataTable";
 import UsersHeader from "@/components/users/UsersHeader";
@@ -19,6 +20,7 @@ export default function UsersPage() {
   const [showModal, setShowModal] = useState(false);
   const [modalMode, setModalMode] = useState<"create" | "edit">("create");
   const [editUser, setEditUser] = useState<User | null>(null);
+  const [permissionsUser, setPermissionsUser] = useState<User | null>(null);
   const [deleteUserTarget, setDeleteUserTarget] = useState<User | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [invitesVersion, setInvitesVersion] = useState(0);
@@ -191,6 +193,7 @@ export default function UsersPage() {
         }
         onResetPassword={isOwner || isManager ? handleResetPassword : undefined}
         canManage={canManage}
+        onPermissions={isOwner ? setPermissionsUser : undefined}
         total={totalUsers}
       />
       <UserFormModal
@@ -203,6 +206,7 @@ export default function UsersPage() {
           refetch();
         }}
       />
+      {permissionsUser && <UserPermissionsDialog key={permissionsUser.id} user={permissionsUser} onClose={() => setPermissionsUser(null)} />}
       <InviteMemberModal
         open={inviteOpen}
         onClose={() => setInviteOpen(false)}
