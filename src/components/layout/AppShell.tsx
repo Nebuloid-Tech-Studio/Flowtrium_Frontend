@@ -1,6 +1,7 @@
 import Sidebar, { type NavSection } from "@/components/dashboard/Sidebar";
 import AppHeader from "./AppHeader";
 import { HeaderActionsProvider } from "./HeaderActionsSlot";
+import OnboardingTour from "@/components/onboarding/OnboardingTour";
 
 export default function AppShell({
   activePage,
@@ -29,6 +30,7 @@ export default function AppShell({
             </div>
           </main>
         </div>
+        <OnboardingTour />
       </HeaderActionsProvider>
     );
   }
@@ -44,6 +46,7 @@ export default function AppShell({
           </div>
         </main>
       </div>
+      <OnboardingTour />
     </HeaderActionsProvider>
   );
 }

@@ -54,7 +54,9 @@ export default function OrganizationSettingsPage() {
           isSaving={isSaving}
           saveError={
             saveError
-              ? (saveError as { message?: string }).message ||
+              ? // The server lists the failing fields in `errors`; show those rather than "Validation failed".
+                (saveError as { errors?: string[] }).errors?.join(" ") ||
+                (saveError as { message?: string }).message ||
                 "Failed to save organization."
               : null
           }

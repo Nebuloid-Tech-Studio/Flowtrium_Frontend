@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   Bell,
+  BookOpen,
   Building2,
   Database,
   FolderKanban,
@@ -83,6 +84,13 @@ const categories: SettingsCategory[] = [
     description: "Pick your start page and how the calendar opens.",
     icon: SlidersHorizontal,
     route: "/settings/preferences",
+  },
+  {
+    id: "guide",
+    title: "Guide",
+    description: "Take the onboarding tour or download the PDF guide.",
+    icon: BookOpen,
+    route: "/settings/guide",
   },
   {
     id: "branding",
