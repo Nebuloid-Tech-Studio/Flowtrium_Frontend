@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Clock, Circle } from "lucide-react";
+import { Check, Circle, Clock, RotateCcw } from "lucide-react";
 import type { ReviewTimelineStep } from "@/types/task";
 
 const LIFECYCLE_STAGES = [
@@ -127,6 +127,8 @@ export default function ReviewTimeline({
         {merged.map((step, i) => {
           const isCompleted = step.completed && i !== currentIndex;
           const isCurrent = i === currentIndex;
+          // Being sent back is not a finished step to celebrate: it is shown in red.
+          const isSentBack = isCompleted && step.title === "Revision Required";
 
           return (
             <div
@@ -135,14 +137,18 @@ export default function ReviewTimeline({
             >
               <div
                 className={`flex h-7 w-7 items-center justify-center rounded-full border-2 text-xs font-medium ${
-                  isCompleted
+                  isSentBack
+                    ? "border-[#EF4444] bg-[#EF4444] text-white"
+                    : isCompleted
                     ? "border-[#22C55E] bg-[#22C55E] text-white"
                     : isCurrent
                       ? "border-[#3B82F6] bg-[#3B82F6] text-white"
                       : "border-[#D9DBEA] bg-white text-[#9CA3AF]"
                 }`}
               >
-                {isCompleted ? (
+                {isSentBack ? (
+                  <RotateCcw className="h-3.5 w-3.5" />
+                ) : isCompleted ? (
                   <Check className="h-3.5 w-3.5" />
                 ) : isCurrent ? (
                   <Clock className="h-3.5 w-3.5" />
@@ -161,7 +167,8 @@ export default function ReviewTimeline({
                 {isCompleted
                   ? step.completedAt
                     ? formatTime(step.completedAt)
-                    : "—"
+                    : // Passed without a record, e.g. the Owner closed the task directly.
+                      "Skipped"
                   : "Pending"}
               </p>
             </div>

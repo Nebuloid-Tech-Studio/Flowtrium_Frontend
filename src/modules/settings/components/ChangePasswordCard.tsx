@@ -81,7 +81,7 @@ export default function ChangePasswordCard() {
         </button>
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <div>
           <label htmlFor="password-current" className={LABEL}>
             Current password

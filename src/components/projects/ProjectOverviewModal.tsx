@@ -216,7 +216,7 @@ export default function ProjectOverviewModal({
           ) : project ? (
             <div className="p-6">
               {/* Project Summary */}
-              <div className="grid grid-cols-4 gap-4 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4">
                 <SummaryItem
                   label="Manager"
                   value={project.manager?.name || "Unassigned"}

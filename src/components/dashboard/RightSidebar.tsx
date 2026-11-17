@@ -11,6 +11,16 @@ import type {
   RecentActivityItem,
   UpcomingDeadlineItem,
 } from "@/types/dashboard";
+import { describeActivity } from "@/lib/activity-labels";
+
+/** "Approved a design" as "approved a design", to read after the person's name. */
+function activityPhrase(action: string, details: unknown): string {
+  const text = describeActivity({
+    action,
+    details: details && typeof details === "object" ? (details as Record<string, unknown>) : null,
+  });
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
 
 function getInitials(name: string): string {
   return name
@@ -142,7 +152,7 @@ export default function RightSidebar({
                     <span className="font-medium text-[#080D69]">
                       {activity.user?.name || "Someone"}
                     </span>{" "}
-                    {activity.action}{" "}
+                    {activityPhrase(activity.action, activity.details)}{" "}
                     <span className="font-medium text-[#080D69]">
                       {activity.taskTitle || activity.projectName || ""}
                     </span>

@@ -81,7 +81,7 @@ export default function DashboardContent({
         <div className="space-y-4">
           <div className="h-[40px] w-72 animate-pulse rounded-lg bg-gray-100" />
           <div className="h-[56px] animate-pulse rounded-xl bg-gray-100" />
-          <div className="grid grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {Array.from({ length: 4 }, (_, i) => (
               <div
                 key={i}
@@ -127,13 +127,8 @@ export default function DashboardContent({
       {pageHeader}
       <WelcomeSection name={data.currentUser?.name ?? null} />
       <AlertBanner alerts={data.alerts} />
-      <div
-        className="grid gap-4"
-        style={{
-          gridTemplateColumns: "minmax(0,1fr) 300px",
-          alignItems: "start",
-        }}
-      >
+      {/* Side by side from 1024px; below that the right-hand panels go under the main column. */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
           <OperationalSummary
             operational={data.operationalSummary}

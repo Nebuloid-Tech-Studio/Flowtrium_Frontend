@@ -27,75 +27,23 @@ import {
 } from "@/services/files-assets.service";
 import { useBlobPreview } from "@/hooks/use-blob-preview";
 import { BASE_URL, getAccessToken } from "@/lib/utils";
+import {
+  authenticatedDownload,
+  formatFileSize,
+  getFileIcon,
+  isImageType,
+  isPdfType,
+  timeAgo,
+} from "@/components/files-assets/file-utils";
+import ProjectFilesSection from "@/components/files-assets/ProjectFilesSection";
+import FileSearchResults from "@/components/files-assets/FileSearchResults";
 import type {
   AssetProject,
   AssetTask,
   AssetFile,
-  FileCategory,
 } from "@/types/files-assets";
 
 type NavLevel = "projects" | "tasks" | "files";
-
-function formatFileSize(bytes: number | null): string {
-  if (bytes === null || bytes === undefined) return "—";
-  if (bytes === 0) return "0 B";
-  const k = 1024;
-  const sizes = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${Number.parseFloat((bytes / k ** i).toFixed(1))} ${sizes[i]}`;
-}
-
-function getFileIcon(category: FileCategory) {
-  switch (category) {
-    case "image":
-      return Image;
-    case "document":
-      return FileText;
-    case "spreadsheet":
-      return Sheet;
-    default:
-      return File;
-  }
-}
-
-function isImageType(mimeType: string | null): boolean {
-  return !!mimeType && mimeType.startsWith("image/");
-}
-
-function isPdfType(mimeType: string | null): boolean {
-  return mimeType === "application/pdf";
-}
-
-function timeAgo(date: string): string {
-  const now = new Date();
-  const then = new Date(date);
-  const seconds = Math.floor((now.getTime() - then.getTime()) / 1000);
-
-  if (seconds < 60) return "just now";
-  if (seconds < 3600) return `${Math.floor(seconds / 60)} minutes ago`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)} hours ago`;
-  if (seconds < 604800) return `${Math.floor(seconds / 86400)} days ago`;
-  return then.toLocaleDateString();
-}
-
-async function authenticatedDownload(url: string, filename: string) {
-  const absoluteUrl = url.startsWith("http")
-    ? url
-    : `${BASE_URL.replace("/api", "")}${url}`;
-  const res = await fetch(absoluteUrl, {
-    headers: { Authorization: `Bearer ${getAccessToken()}` },
-  });
-  if (!res.ok) throw new Error(`Download failed: ${res.status}`);
-  const blob = await res.blob();
-  const blobUrl = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = blobUrl;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(blobUrl);
-}
 
 function PdfPreview({ url }: { url: string }) {
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
@@ -306,7 +254,11 @@ function FilePreviewModal({
             <div>
               <span className="text-[#9CA3AF]">Source</span>
               <p className="font-medium text-[#080D69]">
-                {file.source === "attachment" ? "Attachment" : "Deliverable"}
+                {file.source === "attachment"
+                  ? "Attachment"
+                  : file.source === "project_file"
+                    ? "Project file"
+                    : "Deliverable"}
               </p>
             </div>
           </div>
@@ -424,7 +376,9 @@ export default function FilesAssetsPage() {
     setSelectedTask(null);
     setTasks([]);
     setFiles([]);
-  }, []);
+    // Counts may have changed while inside a project (uploads, deletes).
+    fetchProjects();
+  }, [fetchProjects]);
 
   const handleBackToTasks = useCallback(() => {
     setNavLevel("tasks");
@@ -518,7 +472,14 @@ export default function FilesAssetsPage() {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]" />
           <input
             type="text"
-            placeholder={`Search ${navLevel}...`}
+            placeholder={
+              navLevel === "projects"
+                ? "Search projects and files..."
+                : navLevel === "tasks"
+                  ? "Search tasks and files..."
+                  : "Search files..."
+            }
+            aria-label="Search files"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             className="h-[38px] w-[250px] rounded-lg border border-[#D9DBEA] bg-white pl-9 pr-8 text-sm text-[#080D69] placeholder-[#9CA3AF] outline-none focus:border-[#5665F8] focus:ring-1 focus:ring-[#5665F8]"
@@ -535,11 +496,14 @@ export default function FilesAssetsPage() {
         </form>
       </div>
 
+      {/* File names across every project and task */}
+      <FileSearchResults text={searchInput} onPreview={setSelectedFile} />
+
       {/* Projects Level */}
       {navLevel === "projects" && (
         <>
           {isLoadingProjects ? (
-            <div className="grid grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {Array.from({ length: 8 }, (_, i) => (
                 <div
                   key={`skeleton-${i}`}
@@ -570,7 +534,7 @@ export default function FilesAssetsPage() {
               </p>
             </Card>
           ) : (
-            <div className="grid grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {filteredProjects.map((project) => (
                 <button
                   key={project.id}
@@ -619,10 +583,17 @@ export default function FilesAssetsPage() {
       )}
 
       {/* Tasks Level */}
+      {navLevel === "tasks" && selectedProject && (
+        <ProjectFilesSection
+          projectId={selectedProject.id}
+          searchText={searchInput}
+          onPreview={setSelectedFile}
+        />
+      )}
       {navLevel === "tasks" && (
         <>
           {isLoadingTasks ? (
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {Array.from({ length: 6 }, (_, i) => (
                 <div
                   key={`skeleton-${i}`}
@@ -657,7 +628,7 @@ export default function FilesAssetsPage() {
               </p>
             </Card>
           ) : (
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredTasks.map((task) => (
                 <button
                   key={task.id}
@@ -731,7 +702,7 @@ export default function FilesAssetsPage() {
       {navLevel === "files" && (
         <>
           {isLoadingFiles ? (
-            <div className="grid grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {Array.from({ length: 8 }, (_, i) => (
                 <div
                   key={`skeleton-${i}`}
@@ -764,7 +735,7 @@ export default function FilesAssetsPage() {
               </p>
             </Card>
           ) : (
-            <div className="grid grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {filteredFiles.map((file) => {
                 const Icon = getFileIcon(file.category);
                 const isImage = isImageType(file.mimeType);

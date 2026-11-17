@@ -109,7 +109,7 @@ export interface AssetTasksResponse {
 
 export interface AssetFile {
   id: string;
-  source: 'attachment' | 'deliverable_version';
+  source: 'attachment' | 'deliverable_version' | 'project_file';
   originalName: string;
   fileName: string | null;
   mimeType: string | null;
@@ -130,4 +130,66 @@ export interface AssetFilesResponse {
   files: AssetFile[];
   taskTitle: string;
   projectName: string;
+}
+
+/** A file kept on the project itself (not on a task), newest version. */
+export interface ProjectFile {
+  id: string;
+  originalName: string;
+  mimeType: string | null;
+  fileSize: number | null;
+  folderId: string | null;
+  versionNumber: number;
+  versionCount: number;
+  uploadedBy: number;
+  uploader: FileUploader | null;
+  createdAt: string;
+  downloadUrl: string;
+  canChange: boolean;
+}
+
+export interface ProjectFolder {
+  id: string;
+  name: string;
+  createdBy: number;
+  creatorName: string | null;
+  fileCount: number;
+  createdAt: string;
+  canChange: boolean;
+}
+
+export interface ProjectFilesResponse {
+  projectName: string;
+  canManage: boolean;
+  folders: ProjectFolder[];
+  files: ProjectFile[];
+}
+
+export interface ProjectFileVersion {
+  id: string;
+  originalName: string;
+  mimeType: string | null;
+  fileSize: number | null;
+  versionNumber: number;
+  uploader: FileUploader | null;
+  createdAt: string;
+  downloadUrl: string;
+}
+
+export interface FileSearchResult {
+  id: string;
+  source: 'attachment' | 'deliverable_version' | 'project_file';
+  originalName: string;
+  mimeType: string | null;
+  fileSize: number | null;
+  category: FileCategory;
+  downloadUrl: string | null;
+  projectId: string;
+  projectName: string;
+  taskId: string | null;
+  taskTitle: string | null;
+  folderName: string | null;
+  versionNumber: number | null;
+  uploaderName: string | null;
+  createdAt: string;
 }

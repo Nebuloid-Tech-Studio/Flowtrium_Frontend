@@ -336,7 +336,7 @@ export default function ProjectTemplateModal({
             <h3 className="text-[14px] font-semibold text-[#111827]">
               Configuration
             </h3>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {/* Default Department */}
               <div>
                 <label className="mb-[6px] block text-[13px] font-medium text-[#374151]">

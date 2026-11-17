@@ -1,8 +1,13 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { authFetch } from "@/lib/utils";
 import { getActivityLogs } from "@/services/activity-log.service";
+import {
+  deleteProjectAttachment,
+  getProjectAttachments,
+  uploadProjectAttachment,
+} from "@/services/project-attachment.service";
 import type { TaskListItem } from "@/types/task";
 
 export interface ProjectMemberRow {
@@ -65,6 +70,37 @@ export function useProjectMembers(projectId: string) {
       getData<ProjectMemberRow[]>(`/projects/${projectId}/members`),
     enabled: !!projectId,
     staleTime: 60_000,
+  });
+}
+
+export function useProjectAttachments(projectId: string) {
+  return useQuery({
+    queryKey: ["project-attachments", projectId],
+    queryFn: () => getProjectAttachments(projectId),
+    enabled: !!projectId,
+    staleTime: 60_000,
+  });
+}
+
+export function useUploadProjectAttachment(projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => uploadProjectAttachment(projectId, file),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["project-attachments", projectId] });
+      qc.invalidateQueries({ queryKey: ["project-activity", projectId] });
+    },
+  });
+}
+
+export function useDeleteProjectAttachment(projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (attachmentId: string) => deleteProjectAttachment(projectId, attachmentId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["project-attachments", projectId] });
+      qc.invalidateQueries({ queryKey: ["project-activity", projectId] });
+    },
   });
 }
 

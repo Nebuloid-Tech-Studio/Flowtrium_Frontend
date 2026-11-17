@@ -106,7 +106,7 @@ export default function ProfileForm({
           <UserIcon className="h-8 w-8 text-[#9CA3AF]" />
         </div>
 
-        <div className="grid flex-1 grid-cols-3 gap-4">
+        <div className="grid flex-1 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <Field label="Full Name">
             <input
               type="text"

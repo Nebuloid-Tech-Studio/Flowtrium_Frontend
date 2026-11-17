@@ -28,11 +28,15 @@ export default function ForgotPasswordPage() {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        throw new Error(body?.message || "Something went wrong. Please try again.");
+        throw new Error(
+          body?.message || "Something went wrong. Please try again.",
+        );
       }
       setSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to reach the server");
+      setError(
+        err instanceof Error ? err.message : "Unable to reach the server",
+      );
     } finally {
       setLoading(false);
     }
@@ -40,49 +44,52 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthLayout>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-white">
-          Forgot your password?
-        </h1>
-        <p className="text-sm text-zinc-400">
-          Enter your email and we&apos;ll send you a link to choose a new one.
+      <div className="flex w-full max-w-sm flex-col gap-6">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight text-white">
+            Forgot your password?
+          </h1>
+          <p className="text-sm text-zinc-400">
+            Enter your email and we&apos;ll send you a link to choose a new one.
+          </p>
+        </div>
+
+        {sent ? (
+          <p className="rounded-xl border border-zinc-700 px-4 py-3 text-sm text-zinc-300">
+            If an account exists for {email.trim()}, a reset link is on its way.
+            It works for 24 hours. Check your spam folder if you don&apos;t see
+            it.
+          </p>
+        ) : (
+          <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+            <Input
+              label="Email"
+              type="email"
+              placeholder="you@company.com"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            {error && <p className="text-sm text-red-400">{error}</p>}
+            <button
+              type="submit"
+              disabled={loading}
+              className="mt-1 flex h-12 w-full items-center justify-center rounded-xl bg-gradient-to-r from-purple-600 to-purple-500 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+            >
+              {loading ? "Sending..." : "Send reset link"}
+            </button>
+          </form>
+        )}
+
+        <p className="text-center text-sm text-zinc-500">
+          <Link
+            href="/auth"
+            className="font-medium text-purple-400 transition-colors hover:text-purple-300"
+          >
+            Back to sign in
+          </Link>
         </p>
       </div>
-
-      {sent ? (
-        <p className="rounded-xl border border-zinc-700 px-4 py-3 text-sm text-zinc-300">
-          If an account exists for {email.trim()}, a reset link is on its way.
-          It works for 24 hours. Check your spam folder if you don&apos;t see it.
-        </p>
-      ) : (
-        <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-          <Input
-            label="Email"
-            type="email"
-            placeholder="you@company.com"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          {error && <p className="text-sm text-red-400">{error}</p>}
-          <button
-            type="submit"
-            disabled={loading}
-            className="mt-1 flex h-12 w-full items-center justify-center rounded-xl bg-gradient-to-r from-purple-600 to-purple-500 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-          >
-            {loading ? "Sending..." : "Send reset link"}
-          </button>
-        </form>
-      )}
-
-      <p className="text-center text-sm text-zinc-500">
-        <Link
-          href="/auth"
-          className="font-medium text-purple-400 transition-colors hover:text-purple-300"
-        >
-          Back to sign in
-        </Link>
-      </p>
     </AuthLayout>
   );
 }

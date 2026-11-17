@@ -17,7 +17,7 @@ export type StatCardItem = {
 export function StatCardGrid({ stats }: { stats: StatCardItem[] }) {
   return (
     <div
-      className="mb-4 grid grid-cols-4 gap-4"
+      className="mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
       style={{ gridTemplateColumns: "repeat(4,1fr)" }}
     >
       {stats.map((stat) => {

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import PageHeader from "@/components/navigation/PageHeader";
 import { getTaskReport, type TaskReport } from "@/services/report.service";
+import Button from "@/components/ui/Button";
+import { downloadReportCsv } from "@/lib/report-csv";
 
 const PRIORITY_COLORS: Record<string, string> = {
   URGENT: "#EF4444",
@@ -147,6 +149,11 @@ export default function ReportsPage() {
       <PageHeader
         title="Reports"
         subtitle="Where work stands across the tasks you can see."
+        actions={
+          <Button variant="outline" onClick={() => downloadReportCsv(report)}>
+            Export CSV
+          </Button>
+        }
       />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

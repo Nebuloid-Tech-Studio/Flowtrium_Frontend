@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { usePermissions } from "@/hooks/use-permissions";
 import { decodeAccessToken, getHomePath, isAccessTokenValid, isSuperAdmin } from "@/lib/utils";
+import { canOpenSettingsRoute } from "@/lib/settings-access";
 
 type AuthStatus = "checking" | "authenticated" | "unauthenticated";
 
@@ -116,6 +117,11 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   // SuperAdmin has no organization, so the regular app pages have nothing to show them.
   if (isSuperAdmin()) {
     return <RedirectTo to="/super-admin" />;
+  }
+
+  // Admin-only settings: a typed URL goes back to the Settings page.
+  if (!canOpenSettingsRoute(pathname, decodeAccessToken()?.role)) {
+    return <RedirectTo to="/settings" />;
   }
 
   // Sections hidden from staff in the sidebar: a typed URL goes back to the dashboard.

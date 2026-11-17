@@ -31,7 +31,7 @@ export default function CreateProjectSkeleton() {
                 <div className="h-3 w-24 animate-pulse rounded bg-gray-200" />
                 <div className="h-[42px] w-full animate-pulse rounded-[10px] bg-gray-200" />
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {Array.from({ length: 3 }).map((_, i) => (
                   <div
                     key={i}

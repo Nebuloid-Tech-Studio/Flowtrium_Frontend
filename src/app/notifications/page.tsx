@@ -6,8 +6,10 @@ import {
   Bell,
   CheckCheck,
   CheckCircle2,
+  FolderOpen,
   FolderPlus,
   MessageSquare,
+  Paperclip,
   RotateCcw,
   Send,
   UserPlus,
@@ -38,6 +40,8 @@ const ICONS: Record<string, { icon: typeof Bell; color: string }> = {
   ADDED_TO_PROJECT: { icon: FolderPlus, color: "#16A34A" },
   DEADLINE_REMINDER: { icon: AlarmClock, color: "#F59E0B" },
   MENTION: { icon: AtSign, color: "#8B5CF6" },
+  PROJECT_UPDATED: { icon: FolderOpen, color: "#5665F8" },
+  FILE_SHARED: { icon: Paperclip, color: "#0EA5E9" },
 };
 
 type Filter = "all" | "unread";

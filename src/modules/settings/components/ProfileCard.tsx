@@ -31,7 +31,7 @@ export default function ProfileCard({
           </div>
           <div className="flex items-start gap-6">
             <div className="h-[72px] w-[72px] rounded-full bg-gray-200" />
-            <div className="grid flex-1 grid-cols-3 gap-4">
+            <div className="grid flex-1 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {Array.from({ length: 5 }).map((_, i) => (
                 <div key={i} className="space-y-[6px]">
                   <div className="h-3 w-20 rounded bg-gray-200" />

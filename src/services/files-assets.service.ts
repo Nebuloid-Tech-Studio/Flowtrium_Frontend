@@ -1,11 +1,14 @@
 import type { ApiResponse } from "@/lib/api";
-import { BASE_URL, getAuthHeaders } from "@/lib/utils";
+import { BASE_URL, authFetch, getAuthHeaders } from "@/lib/utils";
 import type {
   FilesAssetsQueryParams,
   FilesAssetsResponse,
   AssetProjectsResponse,
   AssetTasksResponse,
   AssetFilesResponse,
+  ProjectFilesResponse,
+  ProjectFileVersion,
+  FileSearchResult,
 } from "@/types/files-assets";
 
 export async function getFilesAssets(
@@ -54,4 +57,108 @@ export async function getAssetFiles(
   const json: ApiResponse<AssetFilesResponse> = await res.json();
   if (!res.ok) throw json;
   return json;
+}
+
+// ---------- A project's own files: folders, versions, moving, search ----------
+
+async function readJson<T>(res: Response): Promise<T> {
+  const json: ApiResponse<T> = await res.json();
+  if (!res.ok) throw json;
+  return json.data as T;
+}
+
+export async function getProjectFiles(projectId: string): Promise<ProjectFilesResponse> {
+  return readJson(await authFetch(`/files-assets/projects/${projectId}/files`));
+}
+
+export async function uploadProjectFile(
+  projectId: string,
+  file: File,
+  folderId: string | null,
+): Promise<unknown> {
+  const body = new FormData();
+  body.append("file", file);
+  if (folderId) body.append("folderId", folderId);
+  return readJson(
+    await authFetch(`/files-assets/projects/${projectId}/files`, { method: "POST", body }),
+  );
+}
+
+export async function uploadProjectFileVersion(
+  projectId: string,
+  fileId: string,
+  file: File,
+): Promise<{ id: string; versionNumber: number }> {
+  const body = new FormData();
+  body.append("file", file);
+  return readJson(
+    await authFetch(`/files-assets/projects/${projectId}/files/${fileId}/versions`, {
+      method: "POST",
+      body,
+    }),
+  );
+}
+
+export async function getProjectFileVersions(
+  projectId: string,
+  fileId: string,
+): Promise<ProjectFileVersion[]> {
+  return readJson(
+    await authFetch(`/files-assets/projects/${projectId}/files/${fileId}/versions`),
+  );
+}
+
+export async function moveProjectFile(
+  projectId: string,
+  fileId: string,
+  folderId: string | null,
+): Promise<unknown> {
+  return readJson(
+    await authFetch(`/files-assets/projects/${projectId}/files/${fileId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ folderId: folderId ?? "root" }),
+    }),
+  );
+}
+
+export async function deleteProjectFile(projectId: string, fileId: string): Promise<unknown> {
+  return readJson(
+    await authFetch(`/files-assets/projects/${projectId}/files/${fileId}`, { method: "DELETE" }),
+  );
+}
+
+export async function createProjectFolder(projectId: string, name: string): Promise<unknown> {
+  return readJson(
+    await authFetch(`/files-assets/projects/${projectId}/folders`, {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    }),
+  );
+}
+
+export async function renameProjectFolder(
+  projectId: string,
+  folderId: string,
+  name: string,
+): Promise<unknown> {
+  return readJson(
+    await authFetch(`/files-assets/projects/${projectId}/folders/${folderId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ name }),
+    }),
+  );
+}
+
+export async function deleteProjectFolder(projectId: string, folderId: string): Promise<unknown> {
+  return readJson(
+    await authFetch(`/files-assets/projects/${projectId}/folders/${folderId}`, {
+      method: "DELETE",
+    }),
+  );
+}
+
+export async function searchFiles(
+  q: string,
+): Promise<{ files: FileSearchResult[]; query: string }> {
+  return readJson(await authFetch(`/files-assets/search?q=${encodeURIComponent(q)}`));
 }

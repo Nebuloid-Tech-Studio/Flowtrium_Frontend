@@ -12,6 +12,7 @@ import ReviewActionsCard from "@/components/tasks/review/ReviewActionsCard";
 import ReviewTimeline from "@/components/tasks/review/ReviewTimeline";
 import SubtasksCard from "@/components/tasks/review/SubtasksCard";
 import TaskDescriptionCard from "@/components/tasks/review/TaskDescriptionCard";
+import TaskProgressCard from "@/components/tasks/review/TaskProgressCard";
 import TaskReviewError from "@/components/tasks/review/TaskReviewError";
 import TaskReviewHeader from "@/components/tasks/review/TaskReviewHeader";
 import TaskReviewSkeleton from "@/components/tasks/review/TaskReviewSkeleton";
@@ -75,8 +76,17 @@ export default function TaskReviewPage() {
             isCompleted={task.status?.isCompleted === true}
             waitingFor={task.approval?.waitingFor ?? null}
           />
+          <TaskProgressCard
+            taskId={taskId}
+            status={task.status}
+            assignee={task.assignee}
+            canChangeStatus={task.permissions?.canChangeStatus === true}
+          />
           <AssignedUserCard assignee={task.assignee} />
-          <DeadlineCard deadline={task.deadline} />
+          <DeadlineCard
+            deadline={task.deadline}
+            isCompleted={task.status?.isCompleted === true}
+          />
           <AttachmentsCard
             attachments={files}
             taskId={taskId}

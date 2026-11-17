@@ -3,6 +3,7 @@
 import Avatar from "@/components/ui/Avatar";
 import Card from "@/components/ui/Card";
 import { formatDistanceToNow } from "@/lib/date-format";
+import { describeActivity } from "@/lib/activity-labels";
 import type { TaskActivityLog } from "@/types/task";
 
 function getInitials(name: string): string {
@@ -14,39 +15,14 @@ function getInitials(name: string): string {
     .slice(0, 2);
 }
 
+/** "Steve Roger submitted for review": the same wording as the Activity Logs page. */
 function formatAction(log: TaskActivityLog): string {
   const actor = log.actor?.name || "Someone";
-  switch (log.action) {
-    case "CREATED":
-      return `${actor} created this task`;
-    case "UPDATED":
-      return `${actor} updated this task`;
-    case "STATUS_CHANGED":
-      if (log.details?.transition === "REJECTED") {
-        return log.details?.reopened
-          ? `${actor} reopened this task`
-          : `${actor} asked for a revision`;
-      }
-      return `${actor} changed the status`;
-    case "ASSIGNED":
-      return `${actor} assigned this task`;
-    case "COMMENT_ADDED":
-      return `${actor} added a comment`;
-    case "ATTACHMENT_UPLOADED":
-      return `${actor} uploaded an attachment`;
-    case "SUBTASK_CREATED":
-      return `${actor} created a subtask`;
-    case "SUBTASK_COMPLETED":
-      return `${actor} completed a subtask`;
-    case "OWNER_CHANGED":
-      return `${actor} changed the assignee`;
-    case "PRIORITY_CHANGED":
-      return `${actor} changed the priority`;
-    case "COMPLETED":
-      return `${actor} completed this task`;
-    default:
-      return `${actor} performed an action`;
-  }
+  const text = describeActivity({
+    action: log.action,
+    details: (log.details ?? null) as Record<string, unknown> | null,
+  });
+  return `${actor} ${text.charAt(0).toLowerCase()}${text.slice(1)}`;
 }
 
 function getRejectReason(log: TaskActivityLog): string | null {

@@ -150,6 +150,9 @@ export default function TaskFormModal({
         : "No assignees available";
 
   // A task can be created without an assignee; it stays Pending until someone is assigned.
+  // New tasks need a deadline; an existing deadline can be changed but not removed.
+  const deadlineRequired = mode === "create" || Boolean(initialValues?.deadline);
+  // A missing deadline does not grey out the button: clicking it explains what is missing.
   const canSubmit =
     Boolean(title.trim()) &&
     Boolean(projectId) &&
@@ -160,6 +163,7 @@ export default function TaskFormModal({
     if (!title.trim()) next.title = "Task name is required";
     if (!projectId) next.projectId = "Project is required";
     if (mode === "edit" && !statusId) next.statusId = "Status is required";
+    if (deadlineRequired && !deadline) next.deadline = "Deadline is required";
     const hours = Number(estimatedHours);
     if (estimatedHours.trim() && (Number.isNaN(hours) || hours < 0 || hours > 1000)) {
       next.estimatedHours = "Enter hours between 0 and 1000";
@@ -393,15 +397,22 @@ export default function TaskFormModal({
                 htmlFor="task-deadline"
                 className="mb-[6px] block text-[13px] font-medium text-[#374151]"
               >
-                Deadline
+                Deadline{deadlineRequired && <span className="text-[#EF4444]"> *</span>}
               </label>
               <input
                 id="task-deadline"
                 type="date"
                 value={deadline}
-                onChange={(e) => setDeadline(e.target.value)}
-                className={inputClasses}
+                required={deadlineRequired}
+                onChange={(e) => {
+                  setDeadline(e.target.value);
+                  setErrors((prev) => ({ ...prev, deadline: "" }));
+                }}
+                className={`${inputClasses} ${errors.deadline ? "border-[#EF4444]" : ""}`}
               />
+              {errors.deadline && (
+                <p className="mt-1 text-[11px] text-[#EF4444]">{errors.deadline}</p>
+              )}
             </div>
             <div>
               <label

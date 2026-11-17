@@ -87,6 +87,18 @@ export function describeActivity(log: ActivityLike): string {
         return `Reopened the milestone ${subject}`;
       case "MILESTONE_REMOVED":
         return `Removed the milestone ${subject}`;
+      case "PROJECT_FILE_UPLOADED":
+        return `Uploaded the file ${subject}`;
+      case "PROJECT_FILE_REMOVED":
+        return `Removed the file ${subject}`;
+      case "PROJECT_FILE_VERSION_UPLOADED":
+        return `Uploaded a new version of ${subject}`;
+      case "PROJECT_FOLDER_CREATED":
+        return `Created the folder ${subject}`;
+      case "PROJECT_FOLDER_RENAMED":
+        return `Renamed a folder to ${subject}`;
+      case "PROJECT_FOLDER_REMOVED":
+        return `Deleted the folder ${subject}`;
       default:
         return log.action;
     }
@@ -95,6 +107,7 @@ export function describeActivity(log: ActivityLike): string {
   if (d.transition === "APPROVED") return "Approved the task";
   if (d.transition === "REJECTED")
     return d.reopened ? "Reopened the task" : "Asked for a revision";
+  if (log.action === "ATTACHMENT_UPLOADED" && d.attachmentType === "LINK") return "Added a link";
   if (log.action === "STATUS_CHANGED" && typeof d.toName === "string") {
     return `Changed the status to ${d.toName}`;
   }

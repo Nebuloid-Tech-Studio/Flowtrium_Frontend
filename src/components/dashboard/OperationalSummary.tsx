@@ -61,7 +61,7 @@ export default function OperationalSummary({
   ];
 
   return (
-    <Card className="mb-4 flex h-[92px] items-center justify-between px-5">
+    <Card className="mb-4 flex flex-col gap-3 px-5 py-4 lg:h-[92px] lg:flex-row lg:items-center lg:justify-between lg:gap-0 lg:py-0">
       <div>
         <h3 className="text-[13px] font-semibold text-[#080D69]">
           Today&apos;s Operational Summary
@@ -79,7 +79,7 @@ export default function OperationalSummary({
         </ul>
       </div>
 
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         {metrics.map((metric) => (
           <MetricBox
             key={metric.label}

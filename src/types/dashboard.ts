@@ -100,7 +100,7 @@ export interface UpcomingDeadlineItem {
 
 export interface DashboardPendingApprovalItem {
   id: string;
-  deliverableId: string;
+  deliverableId: string | null;
   taskId: string;
   name: string;
   deliveryType: DeliveryType | null;

@@ -55,8 +55,8 @@ export default function ReviewActionsCard({
   const showWaiting = isAssignee && isUnderReview && !showApprove;
   // On a finished task the same action is the Owner sending it back for changes.
   const isReopen = showReject && isCompleted;
-  const rejectLabel = isReopen ? "Reopen Task" : "Reject";
-  const rejectPendingLabel = isReopen ? "Reopening..." : "Rejecting...";
+  const rejectLabel = isReopen ? "Reopen Task" : "Request Revision";
+  const rejectPendingLabel = isReopen ? "Reopening..." : "Sending back...";
 
   const hasContent = showSubmit || showWaiting || showApprove || showReject;
   if (!hasContent) return null;
@@ -78,7 +78,7 @@ export default function ReviewActionsCard({
       setError(
         isReopen
           ? "A comment explaining what to change is required."
-          : "A rejection reason is required.",
+          : "Tell the assignee what to change.",
       );
       return;
     }
@@ -187,7 +187,7 @@ export default function ReviewActionsCard({
           >
             <div className="flex items-center justify-between px-6 pt-6">
               <h3 className="text-lg font-bold text-[#111827]">
-                {isReopen ? "Reopen Task" : "Reject Task"}
+                {isReopen ? "Reopen Task" : "Request a Revision"}
               </h3>
               <button
                 type="button"
@@ -203,7 +203,7 @@ export default function ReviewActionsCard({
                 htmlFor="reject-reason"
                 className="mb-1 block text-[13px] font-medium text-[#374151]"
               >
-                {isReopen ? "Comment for the assignee" : "Reason for rejection"}
+                {isReopen ? "Comment for the assignee" : "What needs to change"}
               </label>
               <textarea
                 id="reject-reason"

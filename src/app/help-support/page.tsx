@@ -2,11 +2,13 @@
 
 import { ChevronDown, LifeBuoy, Mail } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PageHeader from "@/components/navigation/PageHeader";
+import { decodeAccessToken } from "@/lib/utils";
 
-// The address people should write to for help.
-const SUPPORT_EMAIL = "your-address-here";
+// The address people should write to for help, set as NEXT_PUBLIC_SUPPORT_EMAIL in the
+// frontend environment. Until it is set, people are pointed to their workspace Owner instead.
+const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() ?? "";
 
 const FAQS: { question: string; answer: string }[] = [
   {
@@ -46,6 +48,11 @@ const FAQS: { question: string; answer: string }[] = [
 ];
 
 export default function HelpSupportPage() {
+  // The Owner is the one others are pointed to, so they get a different line.
+  const [isOwner, setIsOwner] = useState(false);
+  useEffect(() => {
+    setIsOwner(decodeAccessToken()?.role === "OWNER");
+  }, []);
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
@@ -101,13 +108,21 @@ export default function HelpSupportPage() {
               Write to us and include your organization name and what you were
               trying to do.
             </p>
-            <a
-              href={`mailto:${SUPPORT_EMAIL}`}
-              className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg bg-[#030526] px-4 text-[13px] font-medium text-white hover:bg-[#0a0f3a]"
-            >
-              <Mail className="h-4 w-4" />
-              {SUPPORT_EMAIL}
-            </a>
+            {SUPPORT_EMAIL ? (
+              <a
+                href={`mailto:${SUPPORT_EMAIL}`}
+                className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg bg-[#030526] px-4 text-[13px] font-medium text-white hover:bg-[#0a0f3a]"
+              >
+                <Mail className="h-4 w-4" />
+                {SUPPORT_EMAIL}
+              </a>
+            ) : (
+              <p className="mt-4 text-[13px] text-[#6B7280]">
+                {isOwner
+                  ? "A support address has not been set up yet. Contact your Flowtrium provider."
+                  : "Contact your workspace Owner for help."}
+              </p>
+            )}
           </div>
 
           <div className="rounded-xl border border-[#E5E7EB] bg-white p-6">

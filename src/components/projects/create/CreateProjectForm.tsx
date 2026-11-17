@@ -7,7 +7,6 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import type { ProjectCreateData, ProjectCreatePayload } from "@/types/project-create";
 import type { ProjectDetail } from "@/types/project";
-import ProjectAttachmentUpload from "./ProjectAttachmentUpload";
 import ProjectBasicInformation from "./ProjectBasicInformation";
 import ProjectDescription from "./ProjectDescription";
 import ProjectFooter from "./ProjectFooter";
@@ -172,7 +171,6 @@ export default function CreateProjectForm({
               control={control}
               error={errors.priority?.message}
             />
-            <ProjectAttachmentUpload />
             <ProjectDescription
               control={control}
               error={errors.description?.message}

@@ -1,13 +1,16 @@
 "use client";
 
-import { Check, Trash2 } from "lucide-react";
+import { Check, Paperclip, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { useActiveUsers } from "@/hooks/use-active-users";
-import type {
-  ProjectActivityRow,
-  ProjectFile,
-  ProjectMemberRow,
+import {
+  useDeleteProjectAttachment,
+  useProjectAttachments,
+  useUploadProjectAttachment,
+  type ProjectActivityRow,
+  type ProjectFile,
+  type ProjectMemberRow,
 } from "@/hooks/use-project-details";
 import {
   useAddProjectMember,
@@ -139,14 +142,29 @@ export function OverviewTab({
   tasks: TaskListItem[];
 }) {
   const done = tasks.filter((t) => t.status?.isCompleted).length;
-  // Progress follows the tasks: the average of their progress, a finished task counting 100%.
+  // Same measure as the Projects list, Dashboard and Reports (the server's task-progress
+  // service): the share of finished work, where a task with subtasks counts through its
+  // subtasks and a task without them counts once.
   const topLevel = tasks.filter((t) => !t.parentTaskId);
-  const progress = topLevel.length
-    ? Math.round(
-        topLevel.reduce((sum, t) => sum + lifecycleProgress(t), 0) /
-          topLevel.length,
-      )
-    : 0;
+  let unitsTotal = 0;
+  let unitsDone = 0;
+  for (const t of topLevel) {
+    const subtasks = tasks.filter((s) => s.parentTaskId === t.id);
+    if (subtasks.length > 0) {
+      unitsTotal += subtasks.length;
+      unitsDone += subtasks.filter((s) => s.status?.isCompleted).length;
+    } else {
+      unitsTotal += 1;
+      if (t.status?.isCompleted || (t.progress ?? 0) >= 100) unitsDone += 1;
+    }
+  }
+  // The server sends the figure the Projects list uses; this local count is only a fallback.
+  const progress =
+    typeof project.progress === "number"
+      ? project.progress
+      : unitsTotal
+        ? Math.round((unitsDone / unitsTotal) * 100)
+        : 0;
   const due = (project.deadline ?? project.endDate)?.slice(0, 10) ?? null;
   const pastDue =
     !!due &&
@@ -219,44 +237,126 @@ export function TasksTab({
 }
 
 export function FilesTab({
+  projectId,
   files,
   loading,
+  canUpload,
 }: {
+  projectId: string;
   files: ProjectFile[];
   loading: boolean;
+  canUpload: boolean;
 }) {
-  if (loading)
-    return <div className="h-32 animate-pulse rounded-xl bg-gray-100" />;
+  const attachments = useProjectAttachments(projectId);
+  const upload = useUploadProjectAttachment(projectId);
+  const remove = useDeleteProjectAttachment(projectId);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  function pickFile(list: FileList | null) {
+    const file = list?.[0];
+    if (!file) return;
+    setError(null);
+    upload.mutate(file, {
+      onError: (err: any) =>
+        setError(err?.message || "Could not upload the file."),
+    });
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
+  const isLoading = loading || attachments.isLoading;
+
   return (
-    <Card title="Files">
-      {files.length === 0 ? (
-        <Empty text="No files uploaded to this project yet." />
-      ) : (
-        <ul className="divide-y divide-[#F3F4F6] text-[13px]">
-          {files.map((f) => (
-            <li
-              key={`${f.source}-${f.id}`}
-              className="flex items-center justify-between gap-4 py-2.5"
-            >
-              <div className="min-w-0">
-                <p className="truncate font-medium text-[#111827]">
-                  {f.originalName}
-                </p>
-                <p className="text-[12px] text-[#6B7280]">
-                  {f.deliverableName
-                    ? `${f.deliverableName} · v${f.versionNumber ?? 1} · `
-                    : ""}
-                  {f.uploader?.name ?? "Unknown"} · {fmtDate(f.createdAt)}
-                </p>
-              </div>
-              <span className="shrink-0 text-[11px] text-[#9CA3AF]">
-                {f.source === "deliverable_version" ? "Design" : "Attachment"}
-              </span>
-            </li>
-          ))}
-        </ul>
+    <div className="space-y-4">
+      {canUpload && (
+        <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            disabled={upload.isPending}
+            className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-[#D8DCE8] py-4 text-[13px] text-[#6B7280] transition-colors hover:border-[#5665F8] hover:text-[#5665F8] disabled:opacity-60"
+          >
+            <Upload className="h-4 w-4" />
+            {upload.isPending ? "Uploading…" : "Click to upload a file to this project"}
+          </button>
+          <input
+            ref={inputRef}
+            type="file"
+            className="hidden"
+            onChange={(e) => pickFile(e.target.files)}
+          />
+          {error && <p className="mt-2 text-[12px] text-[#EF4444]">{error}</p>}
+        </div>
       )}
-    </Card>
+
+      <Card title="Files">
+        {isLoading ? (
+          <div className="h-16 animate-pulse rounded-lg bg-gray-100" />
+        ) : files.length === 0 && (attachments.data ?? []).length === 0 ? (
+          <Empty text="No files uploaded to this project yet." />
+        ) : (
+          <ul className="divide-y divide-[#F3F4F6] text-[13px]">
+            {(attachments.data ?? []).map((a) => (
+              <li
+                key={`project-${a.id}`}
+                className="flex items-center justify-between gap-4 py-2.5"
+              >
+                <a
+                  href={a.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-w-0 items-center gap-2"
+                >
+                  <Paperclip className="h-4 w-4 shrink-0 text-[#9CA3AF]" />
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-[#111827]">
+                      {a.originalName}
+                    </p>
+                    <p className="text-[12px] text-[#6B7280]">
+                      {a.uploader?.name ?? "Unknown"} · {fmtDate(a.createdAt)}
+                    </p>
+                  </div>
+                </a>
+                <div className="flex shrink-0 items-center gap-3">
+                  <span className="text-[11px] text-[#9CA3AF]">Project file</span>
+                  {canUpload && (
+                    <button
+                      type="button"
+                      onClick={() => remove.mutate(a.id)}
+                      aria-label="Delete file"
+                      className="text-[#9CA3AF] hover:text-[#EF4444]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+            {files.map((f) => (
+              <li
+                key={`${f.source}-${f.id}`}
+                className="flex items-center justify-between gap-4 py-2.5"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-[#111827]">
+                    {f.originalName}
+                  </p>
+                  <p className="text-[12px] text-[#6B7280]">
+                    {f.deliverableName
+                      ? `${f.deliverableName} · v${f.versionNumber ?? 1} · `
+                      : ""}
+                    {f.uploader?.name ?? "Unknown"} · {fmtDate(f.createdAt)}
+                  </p>
+                </div>
+                <span className="shrink-0 text-[11px] text-[#9CA3AF]">
+                  {f.source === "deliverable_version" ? "Design" : "Attachment"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
   );
 }
 

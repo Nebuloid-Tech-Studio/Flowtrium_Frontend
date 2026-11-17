@@ -163,7 +163,7 @@ export default function AddScheduleModal({
               </select>
             </div>
 
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <label className="mb-[6px] block text-[13px] font-medium text-[#374151]">
                   Start Time

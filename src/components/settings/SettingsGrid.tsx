@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import {
   Bell,
   Building2,
@@ -13,6 +16,8 @@ import {
 } from "lucide-react";
 import type { SettingsCategory } from "@/types/settings";
 import SettingsCard from "./SettingsCard";
+import { canOpenSettingsRoute } from "@/lib/settings-access";
+import { decodeAccessToken } from "@/lib/utils";
 
 const categories: SettingsCategory[] = [
   {
@@ -106,13 +111,24 @@ const categories: SettingsCategory[] = [
 ];
 
 export default function SettingsGrid() {
+  // The role is read after mounting, since it lives in the browser's saved sign-in.
+  const [role, setRole] = useState<string | undefined>(undefined);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setRole(decodeAccessToken()?.role);
+    setReady(true);
+  }, []);
+  const visible = ready
+    ? categories.filter((c) => !c.route || canOpenSettingsRoute(c.route, role))
+    : [];
+
   return (
     <div className="rounded-xl border border-[#E5E7EB] bg-white p-6">
       <h2 className="mb-5 text-sm font-semibold text-[#111827]">
         Settings Categories
       </h2>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {categories.map((category) => (
+        {visible.map((category) => (
           <SettingsCard key={category.id} category={category} />
         ))}
       </div>

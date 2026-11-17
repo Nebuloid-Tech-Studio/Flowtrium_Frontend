@@ -96,6 +96,18 @@ export default function Sidebar({
   roleCaption?: string;
 }) {
   const [collapsed, setCollapsed] = useState(false);
+
+  // On phones and tablets the menu starts as an icon rail, so it doesn't cover the page.
+  // It still opens with the toggle; narrowing the window folds it away again.
+  useEffect(() => {
+    const narrow = window.matchMedia("(max-width: 1023px)");
+    if (narrow.matches) setCollapsed(true);
+    const onChange = (e: MediaQueryListEvent) => {
+      if (e.matches) setCollapsed(true);
+    };
+    narrow.addEventListener("change", onChange);
+    return () => narrow.removeEventListener("change", onChange);
+  }, []);
   const pathname = usePathname();
   const [openAccordions, setOpenAccordions] = useState<Set<string>>(new Set());
   const { user, isLoading, initials, roleLabel } = useCurrentUser();

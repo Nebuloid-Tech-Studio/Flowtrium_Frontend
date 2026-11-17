@@ -204,7 +204,16 @@ export default function ProjectDetailsPage({
         <TasksTab tasks={taskList} loading={tasks.isLoading} />
       )}
       {tab === "files" && (
-        <FilesTab files={files.data ?? []} loading={files.isLoading} />
+        <FilesTab
+          projectId={projectId}
+          files={files.data ?? []}
+          loading={files.isLoading}
+          canUpload={
+            viewer?.role === "OWNER" ||
+            viewer?.role === "MANAGER" ||
+            !!members.data?.some((m) => m.userId === viewer?.userId)
+          }
+        />
       )}
       {tab === "timeline" && (
         <TimelineTab

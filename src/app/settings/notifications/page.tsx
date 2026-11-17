@@ -55,6 +55,16 @@ const TYPES: { type: string; label: string; detail: string }[] = [
     label: "Added to a project",
     detail: "When you are added to a project team.",
   },
+  {
+    type: "PROJECT_UPDATED",
+    label: "Project updates",
+    detail: "When a project you work on changes status or details.",
+  },
+  {
+    type: "FILE_SHARED",
+    label: "Files shared",
+    detail: "When someone adds a file to your task or your project.",
+  },
 ];
 
 export default function NotificationSettingsPage() {

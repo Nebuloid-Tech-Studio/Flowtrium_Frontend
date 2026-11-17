@@ -31,7 +31,7 @@ export default function WorkingScheduleCard({
             <div className="h-5 w-56 rounded bg-gray-200" />
             <div className="h-4 w-72 rounded bg-gray-200" />
           </div>
-          <div className="grid grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {Array.from({ length: 3 }).map((_, i) => (
               <div
                 key={i}

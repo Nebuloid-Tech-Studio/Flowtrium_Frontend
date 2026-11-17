@@ -20,7 +20,7 @@ export default function AppShell({
       <HeaderActionsProvider>
         <div className="flex h-screen overflow-hidden bg-[#F6F7FB]">
           <Sidebar activePage={activePage} sections={sidebarSections} roleCaption={roleCaption} />
-          <main className="flex-1 overflow-hidden">
+          <main className="min-w-0 flex-1 overflow-hidden">
             <div className="flex h-full flex-col">
               <div className="px-5 pt-4">
                 <AppHeader />
@@ -37,7 +37,7 @@ export default function AppShell({
     <HeaderActionsProvider>
       <div className="flex h-screen overflow-hidden bg-[#F6F7FB]">
         <Sidebar activePage={activePage} sections={sidebarSections} roleCaption={roleCaption} />
-        <main className="flex-1 overflow-auto">
+        <main className="min-w-0 flex-1 overflow-auto">
           <div className="mx-auto w-full max-w-[1750px] px-5 pb-5 pt-4">
             <AppHeader />
             {children}

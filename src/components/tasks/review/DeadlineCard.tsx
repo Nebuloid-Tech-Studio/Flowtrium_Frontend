@@ -33,10 +33,15 @@ function formatDate(d: string): string {
 
 export default function DeadlineCard({
   deadline,
+  isCompleted = false,
 }: {
   deadline: string | null;
+  isCompleted?: boolean;
 }) {
-  const { label, color } = getRemainingDays(deadline);
+  // A finished task has nothing left to count down to.
+  const { label, color } = isCompleted
+    ? { label: "Completed", color: "text-[#22C55E]" }
+    : getRemainingDays(deadline);
 
   return (
     <Card className="p-5">

@@ -8,8 +8,9 @@ export default function TaskReviewError({
 }: {
   error: { status?: number; message?: string } | null;
 }) {
-  const is404 = error?.status === 404;
-  const is403 = error?.status === 403;
+  // API errors arrive as the response body ({ message }), without the HTTP status.
+  const is404 = error?.status === 404 || error?.message === "Task not found";
+  const is403 = error?.status === 403 || error?.message === "Forbidden";
 
   return (
     <div className="flex min-h-[400px] flex-col items-center justify-center text-center">
