@@ -29,7 +29,7 @@ export default function PermissionMatrix({
   modules: Module[];
   editingModuleId: string | null;
   loading: boolean;
-  onEdit: (moduleId: string) => void;
+  onEdit?: (moduleId: string) => void;
   onDelete?: (moduleId: string) => void;
   onSave: (moduleId: string, permissions: UpdatePermission[]) => void;
   onCancelEdit: () => void;

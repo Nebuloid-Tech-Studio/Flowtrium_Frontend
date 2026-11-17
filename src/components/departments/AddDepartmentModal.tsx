@@ -9,6 +9,7 @@ import {
   getDepartmentHeadCandidates,
 } from "@/services/department.service";
 import { BASE_URL, getAuthHeaders } from "@/lib/utils";
+import DesignationsEditor from "./DesignationsEditor";
 
 interface DepartmentModalProps {
   open: boolean;
@@ -70,6 +71,7 @@ export default function AddDepartmentModal({
     null,
   );
   const [status, setStatus] = useState<string>("ACTIVE");
+  const [designations, setDesignations] = useState<string[]>([]);
   const [showHeadDropdown, setShowHeadDropdown] = useState(false);
   const [showParentDropdown, setShowParentDropdown] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -109,6 +111,7 @@ export default function AddDepartmentModal({
         setHeadOfDepartmentId(d.headOfDepartment?.id || null);
         setParentDepartmentId(d.parentDepartment?.id || null);
         setStatus(d.status || "ACTIVE");
+        setDesignations(Array.isArray(d.designations) ? d.designations : []);
       }
       if (headRes.data) setHeadCandidates(headRes.data);
     } catch {
@@ -122,6 +125,7 @@ export default function AddDepartmentModal({
       setHeadOfDepartmentId(null);
       setParentDepartmentId(null);
       setStatus("ACTIVE");
+      setDesignations([]);
       setErrors({});
       setServerError(null);
       setHeadSearch("");
@@ -154,6 +158,7 @@ export default function AddDepartmentModal({
         headOfDepartmentId,
         parentDepartmentId,
         status,
+        designations,
       };
 
       if (mode === "create") {
@@ -262,6 +267,11 @@ export default function AddDepartmentModal({
                 </p>
               )}
             </div>
+          </div>
+
+          {/* Job titles used in the department */}
+          <div className="rounded-xl border border-[#E5E7EB] p-5">
+            <DesignationsEditor value={designations} onChange={setDesignations} />
           </div>
 
           {/* Section 2: Organizational Structure */}

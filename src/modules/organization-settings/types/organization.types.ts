@@ -1,4 +1,5 @@
 export interface OrganizationSettings {
+  logoUrl?: string | null;
   companyName: string;
   legalCompanyName: string;
   websiteUrl: string;

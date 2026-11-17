@@ -195,6 +195,7 @@ export default function UsersPermissionsPage() {
           onEdit={handleEditModule}
           onSave={handleSaveModule}
           onCancelEdit={handleCancelEdit}
+          readOnly={selectedRole?.isSystem === true}
         />
       </div>
 

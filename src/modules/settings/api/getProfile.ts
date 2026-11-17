@@ -7,11 +7,13 @@ interface BackendProfile {
   name: string;
   email: string;
   phoneNumber: string | null;
-  role: string | { id: number; name: string; description: string };
+  avatar?: string | null;
+  role?: string | { id: number; name: string; description: string };
   createdAt: string;
 }
 
-function getRoleString(role: string | { id: number; name: string; description: string }): string {
+function getRoleString(role: string | { id: number; name: string; description: string } | undefined): string {
+  if (!role) return "";
   return typeof role === "object" ? role.name : role;
 }
 
@@ -28,6 +30,7 @@ export async function getProfile(): Promise<UserProfile> {
     email: json.data.email,
     phone: json.data.phoneNumber || undefined,
     role: getRoleString(json.data.role),
+    avatar: json.data.avatar ?? null,
     createdAt: json.data.createdAt,
   };
 }
@@ -37,8 +40,9 @@ export async function updateProfile(data: {
   email?: string;
   phone?: string;
 }): Promise<UserProfile> {
-  const res = await fetch(`${BASE_URL}/auth/me`, {
-    method: "PATCH",
+  // The server saves profile changes at PUT /auth/profile.
+  const res = await fetch(`${BASE_URL}/auth/profile`, {
+    method: "PUT",
     headers: getAuthHeaders(),
     body: JSON.stringify({
       name: data.fullName,
@@ -55,6 +59,7 @@ export async function updateProfile(data: {
     email: json.data.email,
     phone: json.data.phoneNumber || undefined,
     role: getRoleString(json.data.role),
+    avatar: json.data.avatar ?? null,
     createdAt: json.data.createdAt,
   };
 }

@@ -103,7 +103,7 @@ export default function OrganizationForm({
       {saveError && <p className="mt-2 text-xs text-[#EF4444]">{saveError}</p>}
 
       <div className="mt-6 flex items-start gap-5">
-        <OrganizationLogoUpload />
+        <OrganizationLogoUpload logoUrl={organization?.logoUrl} />
 
         <div className="grid flex-1 grid-cols-2 gap-4">
           <Field label="Company Name">

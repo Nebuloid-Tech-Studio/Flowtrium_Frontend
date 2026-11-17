@@ -12,7 +12,7 @@ const visibilityOptions = [
   {
     value: "PRIVATE",
     title: "Private",
-    description: "Only Project Member Can View",
+    description: "Only the project's members can view it",
     icon: (
       <svg
         className="h-5 w-5 text-white"
@@ -34,7 +34,7 @@ const visibilityOptions = [
   {
     value: "TEAM",
     title: "Team",
-    description: "Only Project Member Can View",
+    description: "Everyone in the project's department can view it",
     icon: (
       <svg
         className="h-5 w-5 text-white"
@@ -56,7 +56,7 @@ const visibilityOptions = [
   {
     value: "ORGANIZATION",
     title: "Organization Wide",
-    description: "Only Project Member Can View",
+    description: "Everyone in the workspace can view it",
     icon: (
       <svg
         className="h-5 w-5 text-white"
@@ -89,10 +89,14 @@ export default function ProjectVisibilityCards({
           Default Project Visibility
         </h3>
         <p className="text-[12px] text-[#6B7280]">
-          Choose who can view new projects by default.
+          Choose who can view new projects by default. Pick one.
+        </p>
+        <p className="mt-1 text-[11px] text-[#9CA3AF]">
+          Saved with each new project. For now, who can open a project still follows its team:
+          the Owner, the project&apos;s manager, its members and anyone with a task in it.
         </p>
       </div>
-      <div className="flex gap-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {visibilityOptions.map((opt) => (
           <ProjectVisibilityCard
             key={opt.value}

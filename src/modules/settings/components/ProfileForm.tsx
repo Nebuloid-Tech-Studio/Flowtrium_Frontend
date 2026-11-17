@@ -2,6 +2,8 @@
 
 import { Check, Loader2 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import ImageUploadBox from "@/components/ui/ImageUploadBox";
 import type { UserProfile } from "../types/profile.types";
 
 function formatDate(iso: string): string {
@@ -49,6 +51,7 @@ export default function ProfileForm({
   isSaving?: boolean;
   saveError?: string | null;
 }) {
+  const queryClient = useQueryClient();
   const initial = useMemo(
     () => ({
       fullName: profile.fullName,
@@ -102,9 +105,18 @@ export default function ProfileForm({
       {saveError && <p className="mt-2 text-xs text-[#EF4444]">{saveError}</p>}
 
       <div className="mt-6 flex items-start gap-6">
-        <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-[#F3F4F6]">
-          <UserIcon className="h-8 w-8 text-[#9CA3AF]" />
-        </div>
+        <ImageUploadBox
+          imageUrl={profile.avatar}
+          endpoint="/auth/profile/avatar"
+          shape="circle"
+          placeholder={<UserIcon className="h-8 w-8 text-[#9CA3AF]" />}
+          changeLabel="Change Photo"
+          onChanged={() => {
+            // The picture shows here and in the sidebar.
+            queryClient.invalidateQueries({ queryKey: ["profile"] });
+            queryClient.invalidateQueries({ queryKey: ["currentUser"] });
+          }}
+        />
 
         <div className="grid flex-1 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <Field label="Full Name">

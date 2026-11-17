@@ -21,6 +21,7 @@ export default function PermissionCard({
   onSave,
   onCancelEdit,
   onAddRole,
+  readOnly = false,
 }: {
   roleData: Role | null;
   modules: Module[];
@@ -35,6 +36,8 @@ export default function PermissionCard({
   onSave: (moduleId: string, permissions: UpdatePermission[]) => void;
   onCancelEdit: () => void;
   onAddRole?: () => void;
+  /** Built-in roles are shared by every organization, so their permissions are shown, not edited. */
+  readOnly?: boolean;
 }) {
   const cardClasses = "flex-1 rounded-xl border border-[#E5E7EB] bg-white";
 
@@ -125,11 +128,17 @@ export default function PermissionCard({
         canAddRole={canAddRole}
         onAddRole={onAddRole}
       />
+      {readOnly && (
+        <p className="mb-4 rounded-lg bg-[#F6F7FB] px-3 py-2 text-[12px] text-[#5F6799]">
+          {roleData.name} is a built-in role shared by every workspace, so its permissions can&apos;t be
+          changed here. To give someone different access, add a custom role and assign it to them.
+        </p>
+      )}
       <PermissionMatrix
         modules={modules}
         editingModuleId={editingModuleId}
         loading={false}
-        onEdit={onEdit}
+        onEdit={readOnly ? undefined : onEdit}
         onDelete={onDelete}
         onSave={onSave}
         onCancelEdit={onCancelEdit}

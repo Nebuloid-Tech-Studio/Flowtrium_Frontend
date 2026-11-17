@@ -111,6 +111,10 @@ export default function Sidebar({
   const pathname = usePathname();
   const [openAccordions, setOpenAccordions] = useState<Set<string>>(new Set());
   const { user, isLoading, initials, roleLabel } = useCurrentUser();
+  const org = (user as { organization?: { logoUrl?: string | null; companyName?: string } } | undefined)
+    ?.organization;
+  const orgLogo = org?.logoUrl || null;
+  const orgName = org?.companyName ?? null;
   const { handleLogout, isLoggingOut } = useLogout();
   const [tokenRole, setTokenRole] = useState<string | undefined>();
 
@@ -183,13 +187,25 @@ export default function Sidebar({
       )}
     >
       <div className="flex h-[72px] items-center gap-3 px-5">
-        <Image
-          src="/logo/logomark.png"
-          alt="Flowtrium"
-          width={34}
-          height={34}
-          className="shrink-0"
-        />
+        {/* The company's own logo when the Owner has set one, otherwise Flowtrium's. */}
+        {orgLogo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={orgLogo}
+            alt={orgName ?? "Company logo"}
+            width={34}
+            height={34}
+            className="h-[34px] w-[34px] shrink-0 rounded-md bg-white object-contain"
+          />
+        ) : (
+          <Image
+            src="/logo/logomark.png"
+            alt="Flowtrium"
+            width={34}
+            height={34}
+            className="shrink-0"
+          />
+        )}
         {!collapsed && (
           <div className="min-w-0">
             <h1 className="text-base font-bold tracking-tight text-white">

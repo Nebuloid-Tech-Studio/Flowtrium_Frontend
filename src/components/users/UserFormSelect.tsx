@@ -14,6 +14,9 @@ interface UserFormSelectProps {
   onChange: (value: number | string) => void;
   error?: string;
   loading?: boolean;
+  /** Locks the choice; `hint` says why. */
+  disabled?: boolean;
+  hint?: string;
 }
 
 export default function UserFormSelect({
@@ -25,6 +28,8 @@ export default function UserFormSelect({
   onChange,
   error,
   loading,
+  disabled = false,
+  hint,
 }: UserFormSelectProps) {
   return (
     <div className="flex flex-col">
@@ -37,6 +42,7 @@ export default function UserFormSelect({
       ) : (
         <select
           value={value}
+          disabled={disabled}
           onChange={(e) => {
             const val = e.target.value;
             onChange(val === "" ? "" : Number(val) || val);
@@ -45,7 +51,7 @@ export default function UserFormSelect({
             error
               ? "border-[#EF4444] focus:border-[#EF4444]"
               : "border-[#b8bdf8] focus:border-[#5665F8]"
-          }`}
+          } disabled:cursor-not-allowed disabled:bg-[#F9FAFB] disabled:text-[#6B7280]`}
           style={{
             backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E")`,
             backgroundRepeat: "no-repeat",
@@ -63,6 +69,7 @@ export default function UserFormSelect({
       {error && (
         <p className="mt-1 text-[12px] text-[#EF4444]">{error}</p>
       )}
+      {!error && hint && <p className="mt-1 text-[12px] text-[#6B7280]">{hint}</p>}
     </div>
   );
 }

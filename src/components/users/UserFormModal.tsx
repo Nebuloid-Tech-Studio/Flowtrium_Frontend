@@ -3,10 +3,12 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRoles } from "@/modules/users-permissions/hooks/useRoles";
+import { decodeAccessToken } from "@/lib/utils";
 import { useDepartments } from "@/hooks/use-departments";
 import { createUser, updateUser } from "@/services/user.service";
+import { getDepartmentById } from "@/services/department.service";
 import type { User } from "@/types/user";
 import UserFormInput from "./UserFormInput";
 import UserFormSelect from "./UserFormSelect";
@@ -29,18 +31,7 @@ interface FormErrors {
   designation?: string;
 }
 
-const HARDCODED_DESIGNATIONS = [
-  "Software Engineer",
-  "Senior Software Engineer",
-  "Tech Lead",
-  "Product Manager",
-  "UI/UX Designer",
-  "DevOps Engineer",
-  "QA Engineer",
-  "Data Analyst",
-  "Business Analyst",
-  "Project Manager",
-];
+const CUSTOM_DESIGNATION = "__custom__";
 
 function parseSkills(raw: unknown): string[] {
   if (Array.isArray(raw)) return raw;
@@ -63,6 +54,17 @@ export default function UserFormModal({
 }: UserFormModalProps) {
   const queryClient = useQueryClient();
   const { roles, isLoading: rolesLoading } = useRoles();
+  // The Owner's role and your own role stay as they are; nobody is made Owner here.
+  const [myUserId, setMyUserId] = useState<number | null>(null);
+  useEffect(() => {
+    setMyUserId(decodeAccessToken()?.userId ?? null);
+  }, []);
+  const editingOwner = mode === "edit" && (user?.role?.name ?? "").toLowerCase() === "owner";
+  const editingSelf = mode === "edit" && !!user && myUserId !== null && Number(user.id) === myUserId;
+  const roleLocked = editingOwner || editingSelf;
+  const roleOptions = roles
+    .filter((r) => roleLocked || r.name.toLowerCase() !== "owner")
+    .map((r) => ({ value: Number(r.id), label: r.name }));
   const { departments, loading: departmentsLoading } = useDepartments();
 
   const [firstName, setFirstName] = useState("");
@@ -71,7 +73,15 @@ export default function UserFormModal({
   const [phoneNumber, setPhoneNumber] = useState("");
   const [roleId, setRoleId] = useState<number | string>("");
   const [departmentId, setDepartmentId] = useState<number | string>("");
+  const departmentQuery = useQuery({
+    queryKey: ["departments", Number(departmentId)],
+    queryFn: () => getDepartmentById(Number(departmentId)),
+    enabled: open && !!departmentId,
+    staleTime: 0,
+    retry: 1,
+  });
   const [designation, setDesignation] = useState("");
+  const [customDesignation, setCustomDesignation] = useState(false);
   const [skills, setSkills] = useState<string[]>([]);
   const [employeeCode, setEmployeeCode] = useState("");
   const [status, setStatus] = useState<string>("ACTIVE");
@@ -96,6 +106,7 @@ export default function UserFormModal({
       setRoleId(Number(user.role?.id) || "");
       setDepartmentId(Number(user.department?.id) || "");
       setDesignation(user.designation || "");
+      setCustomDesignation(false);
       setSkills(parseSkills(user.skills));
       setEmployeeCode(user.employeeCode || "");
       setStatus(user.status || "ACTIVE");
@@ -107,6 +118,7 @@ export default function UserFormModal({
       setRoleId("");
       setDepartmentId("");
       setDesignation("");
+      setCustomDesignation(false);
       setSkills([]);
       setEmployeeCode("");
       setStatus("ACTIVE");
@@ -218,15 +230,20 @@ export default function UserFormModal({
 
   const isEdit = mode === "edit";
 
-  const allDesignationOptions =
-    isEdit &&
-    user?.designation &&
-    !HARDCODED_DESIGNATIONS.includes(user.designation)
-      ? [
-          { value: user.designation, label: user.designation },
-          ...HARDCODED_DESIGNATIONS.map((d) => ({ value: d, label: d })),
-        ]
-      : HARDCODED_DESIGNATIONS.map((d) => ({ value: d, label: d }));
+  // Fetch the selected department independently of the paginated department list.
+  // Existing personal titles remain editable through "Custom...".
+  const selectedDepartment = departmentQuery.data?.data;
+  const designationList = selectedDepartment?.designations ?? [];
+  const departmentOptions = departments.map((d) => ({ value: d.id, label: d.name }));
+  if (selectedDepartment && !departmentOptions.some((d) => Number(d.value) === Number(selectedDepartment.id))) {
+    departmentOptions.push({ value: selectedDepartment.id, label: selectedDepartment.name });
+  }
+  const isCustomDesignation =
+    customDesignation || (!!designation && !designationList.includes(designation));
+  const allDesignationOptions = [
+    ...designationList.map((d) => ({ value: d, label: d })),
+    { value: CUSTOM_DESIGNATION, label: "Custom..." },
+  ];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
@@ -309,23 +326,25 @@ export default function UserFormModal({
                     label="User Type"
                     required
                     placeholder="Select Role"
-                    options={roles.map((r) => ({
-                      value: Number(r.id),
-                      label: r.name,
-                    }))}
+                    options={roleOptions}
                     value={roleId}
                     onChange={setRoleId}
                     error={errors.roleId}
                     loading={rolesLoading}
+                    disabled={roleLocked}
+                    hint={
+                      editingOwner
+                        ? "The Owner's role can't be changed."
+                        : editingSelf
+                          ? "You can't change your own role."
+                          : undefined
+                    }
                   />
                   <UserFormSelect
                     label="Departments"
                     required
                     placeholder="Select Department"
-                    options={departments.map((d) => ({
-                      value: d.id,
-                      label: d.name,
-                    }))}
+                    options={departmentOptions}
                     value={departmentId}
                     onChange={setDepartmentId}
                     error={errors.departmentId}
@@ -336,10 +355,39 @@ export default function UserFormModal({
                     required
                     placeholder="Select Designation"
                     options={allDesignationOptions}
-                    value={designation}
-                    onChange={(v) => setDesignation(String(v))}
-                    error={errors.designation}
+                    value={isCustomDesignation ? CUSTOM_DESIGNATION : designation}
+                    onChange={(v) => {
+                      if (v === CUSTOM_DESIGNATION) {
+                        setCustomDesignation(true);
+                        if (designationList.includes(designation)) setDesignation("");
+                      } else {
+                        setCustomDesignation(false);
+                        setDesignation(String(v));
+                      }
+                    }}
+                    error={isCustomDesignation ? undefined : errors.designation}
+                    loading={departmentQuery.isFetching}
+                    disabled={!departmentId || departmentQuery.isError}
+                    hint={
+                      departmentQuery.isError
+                        ? "Could not load this department's designations. Reopen the form to retry."
+                        : !departmentId
+                          ? "Select a department first."
+                          : designationList.length === 0
+                            ? "No designations saved for this department. Add them in Departments or choose Custom."
+                            : undefined
+                    }
                   />
+                  {isCustomDesignation && (
+                    <UserFormInput
+                      label="Custom designation"
+                      required
+                      placeholder="Type the job title"
+                      value={designation}
+                      onChange={setDesignation}
+                      error={errors.designation}
+                    />
+                  )}
                 </div>
 
                 {/* Right Column */}

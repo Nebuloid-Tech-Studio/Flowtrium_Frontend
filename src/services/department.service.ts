@@ -86,6 +86,7 @@ export async function createDepartment(data: {
   headOfDepartmentId?: number | null;
   parentDepartmentId?: number | null;
   status?: string;
+  designations?: string[];
 }): Promise<ApiResponse<Department>> {
   const res = await fetch(`${BASE_URL}/departments`, {
     method: "POST",
@@ -106,6 +107,7 @@ export async function updateDepartment(
     headOfDepartmentId?: number | null;
     parentDepartmentId?: number | null;
     status?: string;
+    designations?: string[];
   },
 ): Promise<ApiResponse<Department>> {
   const res = await fetch(`${BASE_URL}/departments/${id}`, {

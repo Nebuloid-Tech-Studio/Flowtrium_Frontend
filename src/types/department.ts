@@ -1,4 +1,6 @@
 export interface Department {
+  /** Job titles used in this department. */
+  designations?: string[];
   id: number;
   name: string;
   code: string;
