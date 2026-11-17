@@ -259,20 +259,6 @@ export default function ProjectOverviewModal({
                   }
                 />
                 <SummaryItem
-                  label="Progress"
-                  value={
-                    <div className="flex items-center gap-2">
-                      <Progress
-                        value={project.progress}
-                        className="h-[6px] w-16 rounded-full bg-[#E5E7EB]"
-                      />
-                      <span className="text-xs font-medium text-[#374151]">
-                        {project.progress}%
-                      </span>
-                    </div>
-                  }
-                />
-                <SummaryItem
                   label="Department"
                   value={project.department?.name || "N/A"}
                 />

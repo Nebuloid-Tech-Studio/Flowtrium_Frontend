@@ -142,29 +142,6 @@ export function OverviewTab({
   tasks: TaskListItem[];
 }) {
   const done = tasks.filter((t) => t.status?.isCompleted).length;
-  // Same measure as the Projects list, Dashboard and Reports (the server's task-progress
-  // service): the share of finished work, where a task with subtasks counts through its
-  // subtasks and a task without them counts once.
-  const topLevel = tasks.filter((t) => !t.parentTaskId);
-  let unitsTotal = 0;
-  let unitsDone = 0;
-  for (const t of topLevel) {
-    const subtasks = tasks.filter((s) => s.parentTaskId === t.id);
-    if (subtasks.length > 0) {
-      unitsTotal += subtasks.length;
-      unitsDone += subtasks.filter((s) => s.status?.isCompleted).length;
-    } else {
-      unitsTotal += 1;
-      if (t.status?.isCompleted || (t.progress ?? 0) >= 100) unitsDone += 1;
-    }
-  }
-  // The server sends the figure the Projects list uses; this local count is only a fallback.
-  const progress =
-    typeof project.progress === "number"
-      ? project.progress
-      : unitsTotal
-        ? Math.round((unitsDone / unitsTotal) * 100)
-        : 0;
   const due = (project.deadline ?? project.endDate)?.slice(0, 10) ?? null;
   const pastDue =
     !!due &&
@@ -200,7 +177,6 @@ export function OverviewTab({
             <Row label="Department" value={project.department?.name ?? "—"} />
             <Row label="Start" value={fmtDate(project.startDate)} />
             <Row label="Deadline" value={fmtDate(project.deadline ?? project.endDate)} />
-            <Row label="Progress" value={`${progress}%`} />
           </dl>
         </Card>
         <Card title="Tasks">

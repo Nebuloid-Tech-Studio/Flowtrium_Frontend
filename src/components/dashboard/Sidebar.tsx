@@ -5,6 +5,7 @@ import {
   BarChart3,
   Bell,
   Calendar,
+  Clock3,
   CheckSquare,
   ChevronDown,
   ChevronLeft,
@@ -69,6 +70,7 @@ const mainNavItems: NavItemData[] = [
 ];
 
 const workspaceNavItems: NavItemData[] = [
+  { label: "Attendance", icon: Clock3, href: "/attendance" },
   { label: "File & Assets", icon: FileText, href: "/files-assets" },
   { label: "Activity Logs", icon: Activity, href: "/activity-logs" },
   { label: "Reports", icon: BarChart3, href: "/reports" },
@@ -116,6 +118,20 @@ export default function Sidebar({
     ?.organization;
   const orgLogo = org?.logoUrl || null;
   const orgName = org?.companyName ?? null;
+  const [rememberedOrgLogo, setRememberedOrgLogo] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      setRememberedOrgLogo(window.localStorage.getItem("flowtrium.organizationLogo"));
+    } catch { /* Storage can be unavailable in private browsing. */ }
+  }, []);
+  useEffect(() => {
+    if (!orgLogo) return;
+    setRememberedOrgLogo(orgLogo);
+    try {
+      window.localStorage.setItem("flowtrium.organizationLogo", orgLogo);
+    } catch { /* Keep the in-memory logo when storage is unavailable. */ }
+  }, [orgLogo]);
+  const displayedOrgLogo = orgLogo || rememberedOrgLogo;
   const { handleLogout, isLoggingOut } = useLogout();
   const [tokenRole, setTokenRole] = useState<string | undefined>();
 
@@ -151,6 +167,7 @@ export default function Sidebar({
   const permissions = usePermissions(!!tokenRole);
   const hidden = tokenRole === "EMPLOYEE" ? hiddenForStaff(permissions) : [];
   const permissionMenus: Record<string, string> = {
+    Attendance: "VIEW_ATTENDANCE",
     Projects: "VIEW_PROJECTS", Tasks: "VIEW_TASKS", Approvals: "VIEW_APPROVALS",
     "File & Assets": "VIEW_FILES", Reports: "VIEW_REPORTS", "Activity Logs": "VIEW_TASKS",
     "User Management": "VIEW_USERS",
@@ -197,10 +214,10 @@ export default function Sidebar({
     >
       <div className="flex h-[72px] items-center gap-3 px-5">
         {/* The company's own logo when the Owner has set one, otherwise Flowtrium's. */}
-        {orgLogo ? (
+        {displayedOrgLogo ? (
           // eslint-disable-next-line @next/next/no-img-element
           <ProfileImage
-            src={orgLogo}
+            src={displayedOrgLogo}
             alt={orgName ?? "Company logo"}
             fallback={<Image src="/logo/logomark.png" alt="Flowtrium" width={34} height={34} />}
             className="h-[34px] w-[34px] shrink-0 rounded-md bg-white object-contain"

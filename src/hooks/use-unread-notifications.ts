@@ -6,7 +6,7 @@ import {
   NOTIFICATIONS_CHANGED,
 } from "@/services/notification.service";
 
-const REFRESH_MS = 30_000;
+const REFRESH_MS = 10_000;
 
 // One checker for the whole page, however many places show the count (the bell and the menu
 // both do). It runs only while something is listening.
@@ -46,7 +46,7 @@ function subscribe(listener: (count: number) => void): () => void {
   };
 }
 
-/** How many notifications the signed-in person hasn't read. Refreshes every 30 seconds. */
+/** How many notifications the signed-in person hasn't read. Refreshes every 10 seconds. */
 export function useUnreadNotifications(): number {
   const [unread, setUnread] = useState(count);
 

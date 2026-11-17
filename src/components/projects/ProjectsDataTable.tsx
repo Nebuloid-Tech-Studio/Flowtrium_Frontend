@@ -12,6 +12,7 @@ import {
 import {
   AlertCircle,
   Calendar,
+  CheckCircle2,
   ChevronDown,
   ClipboardCheck,
   FileText,
@@ -24,7 +25,6 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
 import Badge from "@/components/ui/Badge";
-import Progress from "@/components/ui/Progress";
 import type { Project } from "@/types/projects";
 import ProjectsPagination from "./ProjectsPagination";
 
@@ -131,6 +131,7 @@ interface ProjectsDataTableProps {
   onDelete: (id: string) => void;
   onEdit: (id: string) => void;
   onView: (id: string) => void;
+  onComplete?: (id: string) => void;
 }
 
 export default function ProjectsDataTable({
@@ -149,6 +150,7 @@ export default function ProjectsDataTable({
   onDelete,
   onEdit,
   onView,
+  onComplete,
 }: ProjectsDataTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
 
@@ -211,23 +213,6 @@ export default function ProjectsDataTable({
           );
         },
         size: 100,
-      },
-      {
-        accessorKey: "progress",
-        header: "Progress",
-        cell: ({ row }) => {
-          const progress = row.original.progress;
-          return (
-            <div className="flex items-center gap-2">
-              <Progress
-                value={progress}
-                className="h-[6px] w-20 rounded-full bg-[#E5E7EB]"
-              />
-              <span className="text-xs text-[#6B7280]">{progress}%</span>
-            </div>
-          );
-        },
-        size: 140,
       },
       {
         accessorKey: "deadline",
@@ -307,6 +292,16 @@ export default function ProjectsDataTable({
               >
                 <ClipboardCheck className="h-3.5 w-3.5" />
               </button>
+              {onComplete && !["COMPLETED", "ARCHIVED"].includes(project.status) && (
+                <button
+                  type="button"
+                  className="inline-flex h-8 items-center gap-1 rounded-md bg-[#030526] px-2.5 text-[11px] font-medium text-white hover:bg-[#0a0f3a] transition-colors"
+                  onClick={() => onComplete(project.id)}
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Mark complete
+                </button>
+              )}
               <button
                 type="button"
                 className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#F9FAFB] transition-colors"
@@ -329,7 +324,7 @@ export default function ProjectsDataTable({
         size: 120,
       },
     ],
-    [onDelete, onEdit, onView],
+    [onComplete, onDelete, onEdit, onView],
   );
 
   const table = useReactTable({

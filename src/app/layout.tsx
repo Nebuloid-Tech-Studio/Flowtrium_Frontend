@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import AuthGate from "@/components/AuthGate";
 import { ReduxProvider } from "@/lib/store/provider";
+import ReactQueryProvider from "./ReactQueryProvider";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -31,7 +32,9 @@ export default function RootLayout({
     >
       <body>
         <ReduxProvider>
-          <AuthGate>{children}</AuthGate>
+          <ReactQueryProvider>
+            <AuthGate>{children}</AuthGate>
+          </ReactQueryProvider>
         </ReduxProvider>
       </body>
     </html>

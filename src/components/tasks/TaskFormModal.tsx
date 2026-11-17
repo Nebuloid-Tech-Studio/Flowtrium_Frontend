@@ -84,14 +84,17 @@ export default function TaskFormModal({
   const isSubtask = type === "subtask";
   const { users: activeUsers, loading: activeUsersLoading } = useActiveUsers();
 
+  // A subtask's assignees come only from the server's list; never fall back to every user.
   const assigneeOptions: TaskFilterOption[] = useMemo(
     () =>
       assignees ??
-      activeUsers.map((u) => ({
-        id: String(u.id),
-        name: u.name,
-      })),
-    [activeUsers, assignees],
+      (isSubtask
+        ? []
+        : activeUsers.map((u) => ({
+            id: String(u.id),
+            name: u.name,
+          }))),
+    [activeUsers, assignees, isSubtask],
   );
 
   useEffect(() => {

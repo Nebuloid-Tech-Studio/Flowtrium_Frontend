@@ -4,6 +4,7 @@ import { Bell, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
+import { playNotificationSound } from "@/lib/notification-sound";
 import {
   type AppNotification,
   getNotifications,
@@ -19,6 +20,7 @@ export default function NotificationToast() {
   const previous = useRef<number | null>(null);
   const mountedAt = useRef(Date.now());
   const [item, setItem] = useState<AppNotification | null>(null);
+  const progressRef = useRef<SVGRectElement>(null);
 
   useEffect(() => {
     const before = previous.current;
@@ -28,7 +30,10 @@ export default function NotificationToast() {
     getNotifications(1, true)
       .then((data) => {
         const newest = data.notifications[0];
-        if (newest) setItem(newest);
+        if (newest) {
+          setItem(newest);
+          playNotificationSound();
+        }
       })
       .catch(() => {
         // Without details the bell count still shows it.
@@ -41,6 +46,16 @@ export default function NotificationToast() {
     return () => clearTimeout(timer);
   }, [item]);
 
+  useEffect(() => {
+    const el = progressRef.current;
+    if (!el || !item || typeof el.animate !== "function") return;
+    const animation = el.animate(
+      [{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }],
+      { duration: SHOW_MS, fill: "forwards" },
+    );
+    return () => animation.cancel();
+  }, [item]);
+
   if (!item) return null;
 
   function open() {
@@ -51,7 +66,30 @@ export default function NotificationToast() {
   }
 
   return (
-    <div className="fixed right-5 top-24 z-[70] w-80 rounded-xl border border-[#C7D2FE] bg-white shadow-xl">
+    <div
+      key={item.id}
+      className="fixed right-5 top-24 z-[70] w-80 animate-in fade-in slide-in-from-top-4 duration-300"
+    >
+      <div className="relative rounded-xl border border-[#C7D2FE] bg-white shadow-xl">
+        <svg
+          className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+          aria-hidden="true"
+        >
+          <rect
+            ref={progressRef}
+            x="1"
+            y="1"
+            width="100%"
+            height="100%"
+            rx="12"
+            pathLength={100}
+            fill="none"
+            stroke="#4F46E5"
+            strokeWidth="2"
+            strokeDasharray="100"
+            strokeDashoffset="100"
+          />
+        </svg>
       <div className="flex items-start gap-3 p-4">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EEF2FF]">
           <Bell className="h-4 w-4 text-[#4F46E5]" />
@@ -68,6 +106,7 @@ export default function NotificationToast() {
         >
           <X className="h-4 w-4" />
         </button>
+      </div>
       </div>
     </div>
   );

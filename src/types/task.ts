@@ -195,7 +195,7 @@ export interface SubtaskListResponse {
 
 export interface ReviewTimelineStep {
   title: string;
-  completed: boolean;
+  state: "done" | "current" | "sent_back";
   completedAt: string | null;
   user: TaskUser | null;
 }

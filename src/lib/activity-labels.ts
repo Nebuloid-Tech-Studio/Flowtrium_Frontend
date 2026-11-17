@@ -53,6 +53,14 @@ export function describeActivity(log: ActivityLike): string {
   if (log.source === "EVENT") {
     const subject = log.subject ? `"${log.subject}"` : "";
     switch (log.action) {
+      case "ATTENDANCE_CHECKED_IN": return "Checked in through a registered device";
+      case "ATTENDANCE_CHECKED_OUT": return "Checked out";
+      case "ATTENDANCE_AUTO_CLOSED": return "Automatically closed the previous attendance session";
+      case "ATTENDANCE_BREAK_STARTED": return "Started an attendance break";
+      case "ATTENDANCE_BREAK_ENDED": return "Ended an attendance break";
+      case "DEVICE_REGISTERED": return `Registered attendance device ${subject}`;
+      case "DEVICE_UPDATED": return `Updated attendance device ${subject}`;
+      case "DEVICE_REVOKED": return `Revoked attendance device ${subject}`;
       case "SIGNED_IN":
         return "Signed in";
       case "PROJECT_CREATED":

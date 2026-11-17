@@ -1,7 +1,6 @@
 "use client";
 
-import { Plus, RefreshCw } from "lucide-react";
-import { useEffect, useState } from "react";
+import { RefreshCw } from "lucide-react";
 import AlertBanner from "@/components/dashboard/AlertBanner";
 import OperationalSummary from "@/components/dashboard/OperationalSummary";
 import ProjectsTable from "@/components/dashboard/ProjectsTable";
@@ -9,13 +8,10 @@ import RightSidebar from "@/components/dashboard/RightSidebar";
 import StatsCards from "@/components/dashboard/StatsCards";
 import WelcomeSection from "@/components/dashboard/WelcomeSection";
 import PageHeader from "@/components/navigation/PageHeader";
-import CreateProjectModal from "@/components/projects/create/CreateProjectModal";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { useDashboard } from "@/hooks/use-dashboard";
-import { notifyProjectCreated } from "@/hooks/use-project-created";
 import { getEffectiveDeadline, isDateOverdue } from "@/lib/project-status";
-import { decodeAccessToken } from "@/lib/utils";
 import type { DashboardProject } from "@/types/dashboard";
 
 /**
@@ -41,37 +37,11 @@ export default function DashboardContent({
   refreshKey?: number;
 }) {
   const { data, loading, error, refetch } = useDashboard(refreshKey);
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [canCreateProject, setCanCreateProject] = useState(false);
-
-  // Read after mount: the token is in localStorage, which the server render can't see.
-  useEffect(() => {
-    const role = decodeAccessToken()?.role;
-    setCanCreateProject(role === "OWNER" || role === "MANAGER");
-  }, []);
-
   const pageHeader = (
-    <>
-      <PageHeader
-        title="Dashboard"
-        subtitle="Here's what's happening with your organization today."
-        actions={
-          canCreateProject && (
-            <Button className="gap-2" onClick={() => setIsCreateOpen(true)}>
-              <Plus className="h-4 w-4" />
-              New Project
-            </Button>
-          )
-        }
-      />
-      {canCreateProject && (
-        <CreateProjectModal
-          open={isCreateOpen}
-          onClose={() => setIsCreateOpen(false)}
-          onCreated={notifyProjectCreated}
-        />
-      )}
-    </>
+    <PageHeader
+      title="Dashboard"
+      subtitle="Here's what's happening with your organization today."
+    />
   );
 
   if (loading) {

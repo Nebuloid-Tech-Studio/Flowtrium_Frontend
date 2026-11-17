@@ -30,7 +30,7 @@ export const GUIDE_PAGES: GuidePage[] = [
       { name: "Stat cards", text: "Active projects, delayed projects and pending approvals for the work you can see." },
       { name: "Projects table", text: "Each project with its status, progress and deadline. Click a name to open the project." },
       { name: "Right-hand panels", text: "Upcoming deadlines, approvals waiting for a decision (with a Review button) and recent activity." },
-      { name: "Top bar", text: "Search anything you can open (Ctrl+K), create a project or task with + Project and + Task, and open the bell for notifications." },
+      { name: "Top bar", text: "Search anything you can open (Ctrl+K), create a task with + Task, and open the bell for notifications. Projects are added from the Projects page." },
     ],
   },
   {

@@ -6,12 +6,18 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import GoogleCalendarCard from "@/components/settings/GoogleCalendarCard";
 import GoogleDriveCard from "@/components/settings/GoogleDriveCard";
 import GoogleDriveStaffCard from "@/components/settings/GoogleDriveStaffCard";
+import AttendanceDevicesCard from "@/components/settings/AttendanceDevicesCard";
+import { usePermissions } from "@/hooks/use-permissions";
+import { useCurrentUser } from "@/hooks/use-current-user";
 import PageHeader from "@/components/navigation/PageHeader";
 import { useConnectGoogleCalendar } from "@/hooks/use-google-calendar";
 import { useConnectGoogleDrive } from "@/hooks/use-google-drive";
 import { decodeAccessToken } from "@/lib/utils";
 
 function IntegrationsContent() {
+  const permissions = usePermissions();
+  const { roleLabel } = useCurrentUser();
+  const attendanceRole = roleLabel.toUpperCase();
   const searchParams = useSearchParams();
   const router = useRouter();
   const connect = useConnectGoogleDrive();
@@ -139,6 +145,9 @@ function IntegrationsContent() {
       ) : null}
 
       <GoogleCalendarCard onReconnect={handleConnectCalendar} />
+      {["OWNER", "MANAGER"].includes(attendanceRole) && permissions?.includes("MANAGE_DEVICES") && (
+        <AttendanceDevicesCard canRevoke={attendanceRole === "OWNER"} />
+      )}
 
       {toast && (
         <div className="fixed right-5 top-5 z-[60] flex items-center gap-2 rounded-lg bg-[#030526] px-4 py-3 text-[13px] font-medium text-white shadow-lg animate-in slide-in-from-top-2 duration-150">

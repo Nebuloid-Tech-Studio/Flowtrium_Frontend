@@ -38,6 +38,7 @@ export default function ReviewActionsCard({
   const rejectMutation = useRejectTask(taskId);
 
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [completedOpen, setCompletedOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -131,6 +132,7 @@ export default function ReviewActionsCard({
                   type="button"
                   onClick={() =>
                     approveMutation.mutate(undefined, {
+                      onSuccess: () => setCompletedOpen(true),
                       onError: (err) => setError(getErrorMessage(err)),
                     })
                   }
@@ -171,6 +173,37 @@ export default function ReviewActionsCard({
           </div>
         )}
       </Card>
+
+      {completedOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <button
+            type="button"
+            className="absolute inset-0 h-full w-full bg-black/50 backdrop-blur-sm"
+            onClick={() => setCompletedOpen(false)}
+            aria-label="Close"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="relative flex w-[400px] flex-col items-center rounded-2xl bg-white px-6 py-8 text-center shadow-2xl animate-in fade-in zoom-in-95 duration-150"
+          >
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#DCFCE7]">
+              <CheckCircle2 className="h-8 w-8 text-[#16A34A]" />
+            </div>
+            <h3 className="mt-4 text-lg font-bold text-[#111827]">Task completed</h3>
+            <p className="mt-1 text-[13px] text-[#6B7280]">
+              The work was approved and the task is now marked Completed.
+            </p>
+            <button
+              type="button"
+              onClick={() => setCompletedOpen(false)}
+              className="mt-6 inline-flex h-[38px] items-center rounded-lg bg-[#030526] px-6 text-[13px] font-medium text-white hover:bg-[#0a0f3a]"
+            >
+              OK
+            </button>
+          </div>
+        </div>
+      )}
 
       {rejectOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">

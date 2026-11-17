@@ -15,6 +15,7 @@ const SIGN_IN_PATHS = ["/", "/auth", "/auth/signin"];
 // Projects only when their role was given the "view projects" permission.
 const STAFF_BLOCKED_ROUTES = ["/user-management"];
 const PERMISSION_ROUTES: Record<string, string> = {
+  "/attendance": "VIEW_ATTENDANCE",
   "/projects": "VIEW_PROJECTS",
   "/reports": "VIEW_REPORTS",
   "/tasks": "VIEW_TASKS",
@@ -29,6 +30,7 @@ function matchesRoute(pathname: string, route: string): boolean {
 }
 
 const PROTECTED_ROUTES = [
+  "/attendance",
   "/activity-logs",
   "/approvals",
   "/calendar",

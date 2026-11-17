@@ -16,7 +16,7 @@ export default function ProjectsHeader({
       actions={
         <Button className="gap-2" onClick={onNewProject}>
           <Plus className="h-4 w-4" />
-          New Project
+          Add Project
         </Button>
       }
     />

@@ -517,10 +517,10 @@ export default function ApprovalReviewPage() {
     return false;
   }
 
-  // Only someone who manages the task (project manager or Owner) can decide on a design.
+  // Whoever may approve the task (assigner, project manager, Owner) can decide on its designs.
   const canTakeAction =
     selectedVersion?.approvalStatus === "PENDING_APPROVAL" &&
-    taskDetail?.permissions?.canEdit === true;
+    taskDetail?.permissions?.canApprove === true;
 
   if (loading) {
     return (

@@ -8,6 +8,7 @@ import ProjectsDataTable from "@/components/projects/ProjectsDataTable";
 import ProjectsHeader from "@/components/projects/ProjectsHeader";
 import ProjectsKPICards from "@/components/projects/ProjectsKPICards";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
+import { useCompleteProject } from "@/hooks/use-set-project-status";
 import { useDeleteProject } from "@/hooks/use-delete-project";
 import {
   notifyProjectCreated,
@@ -99,6 +100,8 @@ export default function ProjectsPage() {
     setViewProjectId(id);
   };
 
+  const completeProject = useCompleteProject();
+
   const handleDeleteConfirm = async () => {
     if (!deleteProjectTarget) return;
     const success = await deleteProject(deleteProjectTarget.id);
@@ -135,6 +138,7 @@ export default function ProjectsPage() {
         onDelete={handleDeleteClick}
         onEdit={handleEdit}
         onView={handleView}
+        onComplete={(id) => completeProject.mutate(id)}
       />
 
       <CreateProjectModal

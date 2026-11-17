@@ -122,12 +122,31 @@ export default function ProjectDetailsPage({
           }}
           className="h-9 rounded-lg border border-[#D9DBEA] bg-white px-3 text-[13px] outline-none focus:border-[#5665F8] disabled:opacity-50"
         >
-          {STATUS_OPTIONS.map((o) => (
+          {STATUS_OPTIONS.filter((o) => o.value !== "COMPLETED" || project.status === "COMPLETED").map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
             </option>
           ))}
         </select>
+        {!["COMPLETED", "ARCHIVED"].includes(project.status) && (
+          <button
+            type="button"
+            disabled={setStatus.isPending}
+            onClick={() => {
+              setActionError(null);
+              setStatus.mutate("COMPLETED", {
+                onError: (err) =>
+                  setActionError(
+                    (err as { message?: string })?.message ||
+                      "Couldn't mark the project completed.",
+                  ),
+              });
+            }}
+            className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#030526] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#0a0f3a] disabled:opacity-50"
+          >
+            Mark complete
+          </button>
+        )}
         {pastDue && (
           <span
             title="The deadline has passed. The project list shows it as Delayed."

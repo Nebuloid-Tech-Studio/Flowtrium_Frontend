@@ -21,7 +21,7 @@ export default function TaskHeader({ canCreate, onAddTask }: TaskHeaderProps) {
             className="flex h-9 items-center gap-2 rounded-lg bg-[#030526] px-4 text-sm font-medium text-white transition-colors hover:bg-[#0a0f3a]"
           >
             <Plus className="h-4 w-4" />
-            Add New Task
+            Add Task
           </button>
         ) : null
       }
