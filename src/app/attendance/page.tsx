@@ -21,8 +21,6 @@ export default function AttendancePage() {
   const permissions = usePermissions();
   const isManager = ["OWNER", "MANAGER"].includes(roleLabel.toUpperCase());
   const canViewTeam = isManager && !!permissions?.includes("MANAGE_ATTENDANCE");
-  // Only the Owner approves manual entries.
-  const isOwner = roleLabel.toUpperCase() === "OWNER";
   const [team, setTeam] = useState(false);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -96,7 +94,7 @@ export default function AttendancePage() {
         loading={attendance.current.isLoading}
         error={attendance.current.error}
       />
-      <ManualEntryCard canDecide={isOwner} />
+      <ManualEntryCard canDecide={canViewTeam} />
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-[#E5E7EB] bg-white p-4">
         {canViewTeam && (
           <div className="mr-auto flex rounded-lg bg-gray-100 p-1">
