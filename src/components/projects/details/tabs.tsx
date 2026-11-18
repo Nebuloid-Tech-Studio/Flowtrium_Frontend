@@ -607,11 +607,14 @@ export function TeamTab({
   members,
   loading,
   canManage,
+  canAdd = canManage,
 }: {
   projectId: string;
   members: ProjectMemberRow[];
   loading: boolean;
   canManage: boolean;
+  /** Co-managers with "add employees" can add people but not remove them. */
+  canAdd?: boolean;
 }) {
   const { users, loading: usersLoading } = useActiveUsers();
   const add = useAddProjectMember(projectId);
@@ -663,7 +666,7 @@ export function TeamTab({
         </div>
       )}
 
-      {canManage && (
+      {canAdd && (
         <Card title="Add a member">
           <form onSubmit={handleAdd} className="flex flex-wrap items-end gap-3">
             <div className="min-w-[220px] flex-1">

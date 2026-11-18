@@ -58,6 +58,8 @@ export default function SubtaskReviewPage() {
           <DesignPreviewCard
             taskId={subtaskId}
             permissions={task.permissions}
+            parentTaskId={taskId}
+            canIntegrate={task.permissions.canIntegrate === true}
           />
           <LiveLinksCard
             attachments={links}

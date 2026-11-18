@@ -212,6 +212,8 @@ export interface TaskReviewPermissions extends TaskPermissions {
   canSubmitReview: boolean;
   canApprove: boolean;
   canReject: boolean;
+  /** Subtasks only: may copy an approved design into the parent task. */
+  canIntegrate?: boolean;
 }
 
 export interface TaskComment {

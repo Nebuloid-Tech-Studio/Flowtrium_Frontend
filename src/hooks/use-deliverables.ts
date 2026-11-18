@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { authFetch } from "@/lib/utils";
 import {
   createDeliverable,
   createDeliverableVersion,
@@ -62,6 +63,27 @@ export function useUploadDesignVersion(taskId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["design-deliverables", taskId] });
       qc.invalidateQueries({ queryKey: ["approvals"] });
+    },
+  });
+}
+
+/** Copies an approved subtask design into its parent task's Design Previews. */
+export function useIntegrateDesign(subtaskId: string, parentTaskId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ deliverableId, versionId }: { deliverableId: string; versionId: string }) => {
+      const res = await authFetch(
+        `/tasks/${subtaskId}/deliverables/${deliverableId}/versions/${versionId}/integrate`,
+        { method: "POST" },
+      );
+      const json = await res.json();
+      if (!res.ok) throw json;
+      return json;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["design-deliverables", subtaskId] });
+      if (parentTaskId) qc.invalidateQueries({ queryKey: ["design-deliverables", parentTaskId] });
+      if (parentTaskId) qc.invalidateQueries({ queryKey: ["task", parentTaskId] });
     },
   });
 }

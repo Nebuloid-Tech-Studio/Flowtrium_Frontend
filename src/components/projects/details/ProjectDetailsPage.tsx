@@ -10,8 +10,10 @@ import {
   useProjectMembers,
   useProjectTasks,
 } from "@/hooks/use-project-details";
+import { useCoManagers } from "@/hooks/use-project-co-managers";
 import { useProjectMilestones } from "@/hooks/use-project-milestones";
 import { useSetProjectStatus } from "@/hooks/use-set-project-status";
+import { CoManagersCard } from "./CoManagersCard";
 import { decodeAccessToken } from "@/lib/utils";
 import type { ProjectStatus } from "@/types/project";
 import {
@@ -57,6 +59,7 @@ export default function ProjectDetailsPage({
   const files = useProjectFiles(projectId);
   const milestones = useProjectMilestones(projectId);
   const setStatus = useSetProjectStatus(projectId);
+  const coManagers = useCoManagers(projectId);
   const [editOpen, setEditOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [viewer, setViewer] = useState<{
@@ -74,6 +77,11 @@ export default function ProjectDetailsPage({
     !!viewer &&
     (viewer.role === "OWNER" ||
       (!!project && viewer.userId === project.managerId));
+  // A co-manager may add people to the team when the project manager granted "add employees".
+  const canAddTeam =
+    canManageTeam ||
+    !!coManagers.data?.find((c) => c.userId === viewer?.userId)?.permissions
+      .canAddEmployees;
 
   if (isLoading)
     return <div className="h-40 animate-pulse rounded-xl bg-gray-100" />;
@@ -247,12 +255,21 @@ export default function ProjectDetailsPage({
         <ActivityTab logs={activity.data ?? []} loading={activity.isLoading} />
       )}
       {tab === "team" && (
-        <TeamTab
-          projectId={projectId}
-          members={members.data ?? []}
-          loading={members.isLoading}
-          canManage={canManageTeam}
-        />
+        <>
+          <TeamTab
+            projectId={projectId}
+            members={members.data ?? []}
+            loading={members.isLoading}
+            canManage={canManageTeam}
+            canAdd={canAddTeam}
+          />
+          <CoManagersCard
+            projectId={projectId}
+            managerId={project.managerId ?? null}
+            viewerId={viewer?.userId ?? null}
+            viewerRole={viewer?.role ?? null}
+          />
+        </>
       )}
       {tab === "approvals" && (
         <ApprovalsTab

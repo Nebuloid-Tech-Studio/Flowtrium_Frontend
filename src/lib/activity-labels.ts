@@ -58,6 +58,9 @@ export function describeActivity(log: ActivityLike): string {
       case "ATTENDANCE_AUTO_CLOSED": return "Automatically closed the previous attendance session";
       case "ATTENDANCE_BREAK_STARTED": return "Started an attendance break";
       case "ATTENDANCE_BREAK_ENDED": return "Ended an attendance break";
+      case "ATTENDANCE_ENTRY_REQUESTED": return "Asked for a manual attendance entry";
+      case "ATTENDANCE_ENTRY_APPROVED": return "Approved a manual attendance entry";
+      case "ATTENDANCE_ENTRY_REJECTED": return "Rejected a manual attendance entry";
       case "DEVICE_REGISTERED": return `Registered attendance device ${subject}`;
       case "DEVICE_UPDATED": return `Updated attendance device ${subject}`;
       case "DEVICE_REVOKED": return `Revoked attendance device ${subject}`;
@@ -87,6 +90,18 @@ export function describeActivity(log: ActivityLike): string {
         return `Added ${log.subject ?? "someone"} to the project`;
       case "PROJECT_MEMBER_REMOVED":
         return `Removed ${log.subject ?? "someone"} from the project`;
+      case "CO_MANAGER_ADDED":
+        return `Added ${log.subject ?? "someone"} as a co-manager`;
+      case "CO_MANAGER_UPDATED":
+        return "Changed a co-manager's permissions";
+      case "CO_MANAGER_REMOVED":
+        return "Removed a co-manager";
+      case "PROJECT_DELETION_REQUESTED":
+        return `Asked the Owner to delete ${subject}`;
+      case "PROJECT_DELETION_APPROVED":
+        return `The Owner approved deleting ${subject}`;
+      case "PROJECT_DELETION_REJECTED":
+        return `The Owner rejected deleting ${subject}`;
       case "MILESTONE_ADDED":
         return `Added the milestone ${subject}`;
       case "MILESTONE_COMPLETED":

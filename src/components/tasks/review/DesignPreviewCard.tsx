@@ -19,6 +19,7 @@ import { BASE_URL, getAccessToken } from "@/lib/utils";
 import {
   useCreateDesignDeliverable,
   useDesignDeliverables,
+  useIntegrateDesign,
   useUploadDesignVersion,
 } from "@/hooks/use-deliverables";
 import type {
@@ -108,14 +109,45 @@ type ModalTarget =
 export default function DesignPreviewCard({
   taskId,
   permissions,
+  parentTaskId = null,
+  canIntegrate = false,
 }: {
   taskId: string;
   permissions: TaskReviewPermissions;
+  /** Set on a subtask: its approved designs can be copied into this parent task. */
+  parentTaskId?: string | null;
+  canIntegrate?: boolean;
 }) {
   const router = useRouter();
   const { data: deliverables, isLoading, error } = useDesignDeliverables(taskId);
   const createMutation = useCreateDesignDeliverable(taskId);
   const uploadMutation = useUploadDesignVersion(taskId);
+  const integrateMutation = useIntegrateDesign(taskId, parentTaskId);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [integratedIds, setIntegratedIds] = useState<Set<string>>(new Set());
+
+  function download(d: DeliverableListItem) {
+    const version = d.latestVersion;
+    if (!version) return;
+    // Always the signed-in download route, so every file type works and nothing depends on a public URL.
+    const url = `/api/tasks/${taskId}/deliverables/${d.id}/versions/${version.id}/download`;
+    authenticatedDownload(url, version.originalName || d.name).catch((err: unknown) =>
+      setActionError(getErrorMessage(err)),
+    );
+  }
+
+  function integrate(d: DeliverableListItem) {
+    const version = d.latestVersion;
+    if (!version) return;
+    setActionError(null);
+    integrateMutation.mutate(
+      { deliverableId: d.id, versionId: version.id },
+      {
+        onSuccess: () => setIntegratedIds((prev) => new Set(prev).add(version.id)),
+        onError: (err) => setActionError(getErrorMessage(err)),
+      },
+    );
+  }
 
   const [modalTarget, setModalTarget] = useState<ModalTarget | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -221,6 +253,11 @@ export default function DesignPreviewCard({
             {getErrorMessage(error)}
           </div>
         )}
+        {actionError && (
+          <div className="mb-3 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] font-medium text-[#DC2626]">
+            {actionError}
+          </div>
+        )}
         {isLoading ? (
           <div className="flex items-center justify-center py-10">
             <Loader2 className="h-5 w-5 animate-spin text-[#5665F8]" />
@@ -288,6 +325,30 @@ export default function DesignPreviewCard({
                           Review
                         </button>
                       )}
+                      {version && (
+                        <button
+                          type="button"
+                          onClick={() => download(d)}
+                          className="inline-flex h-7 items-center justify-center gap-1 rounded-md border border-[#D8DCE8] bg-white px-2 text-[11px] font-medium text-[#5F6799] hover:bg-gray-50 transition-colors"
+                          title="Download"
+                        >
+                          <Download className="h-3 w-3" />
+                          Download
+                        </button>
+                      )}
+                      {canIntegrate &&
+                        version &&
+                        (version.approvalStatus === "APPROVED" ||
+                          (version.approvalStatus === null && !d.requiresApproval)) && (
+                          <button
+                            type="button"
+                            onClick={() => integrate(d)}
+                            disabled={integrateMutation.isPending || integratedIds.has(version.id)}
+                            className="inline-flex h-7 items-center justify-center gap-1 rounded-md bg-[#030526] px-2 text-[11px] font-medium text-white hover:bg-[#0a0f3a] transition-colors disabled:opacity-50"
+                          >
+                            {integratedIds.has(version.id) ? "Integrated" : "Integrate into task"}
+                          </button>
+                        )}
                       {permissions.canUpload && canUploadVersion(version?.approvalStatus || d.approvalStatus) && (
                         <button
                           type="button"
