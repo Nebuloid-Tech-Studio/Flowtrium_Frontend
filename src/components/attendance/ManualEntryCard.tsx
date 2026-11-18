@@ -104,8 +104,8 @@ export default function ManualEntryCard({ canDecide }: { canDecide: boolean }) {
         <div>
           <h2 className="text-sm font-semibold text-[#111827]">Manual attendance</h2>
           <p className="text-xs text-[#6B7280]">
-            Forgot to clock in with your device? Ask for the time to be added. A manager or the Owner
-            approves it before it counts.
+            Forgot to clock in with your device? Ask for the time to be added. The Owner approves it
+            before it counts.
           </p>
         </div>
         <button
@@ -211,7 +211,7 @@ export default function ManualEntryCard({ canDecide }: { canDecide: boolean }) {
           <div role="dialog" aria-modal="true" className="relative w-[min(92vw,460px)] space-y-4 rounded-2xl bg-white p-6 shadow-2xl">
             <h3 className="text-lg font-bold text-[#111827]">Request manual entry</h3>
             <p className="text-xs text-[#6B7280]">
-              Only past times can be added, up to 60 days back. A manager or the Owner must approve it.
+              Only past times can be added, up to 60 days back. The Owner must approve it.
             </p>
             <label className="block text-xs text-gray-600">
               Date
