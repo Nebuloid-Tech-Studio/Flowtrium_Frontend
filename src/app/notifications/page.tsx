@@ -6,7 +6,6 @@ import {
   Bell,
   CheckCheck,
   CheckCircle2,
-  Clock,
   FolderOpen,
   FolderPlus,
   MessageSquare,
@@ -43,7 +42,6 @@ const ICONS: Record<string, { icon: typeof Bell; color: string }> = {
   MENTION: { icon: AtSign, color: "#8B5CF6" },
   PROJECT_UPDATED: { icon: FolderOpen, color: "#5665F8" },
   FILE_SHARED: { icon: Paperclip, color: "#0EA5E9" },
-  ATTENDANCE_ENTRY: { icon: Clock, color: "#0EA5E9" },
 };
 
 type Filter = "all" | "unread";

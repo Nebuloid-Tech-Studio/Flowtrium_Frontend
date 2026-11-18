@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import AttendanceDataTable from "@/components/attendance/AttendanceDataTable";
 import AttendanceStatusCard from "@/components/attendance/AttendanceStatusCard";
 import AttendanceSummaryCards from "@/components/attendance/AttendanceSummaryCards";
-import ManualEntryCard from "@/components/attendance/ManualEntryCard";
 import PageHeader from "@/components/navigation/PageHeader";
 import { useAttendance } from "@/hooks/use-attendance";
 import { useCurrentUser } from "@/hooks/use-current-user";
@@ -94,7 +93,6 @@ export default function AttendancePage() {
         loading={attendance.current.isLoading}
         error={attendance.current.error}
       />
-      <ManualEntryCard canDecide={canViewTeam} />
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-[#E5E7EB] bg-white p-4">
         {canViewTeam && (
           <div className="mr-auto flex rounded-lg bg-gray-100 p-1">

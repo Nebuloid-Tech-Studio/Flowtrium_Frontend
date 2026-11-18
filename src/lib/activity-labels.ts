@@ -58,9 +58,6 @@ export function describeActivity(log: ActivityLike): string {
       case "ATTENDANCE_AUTO_CLOSED": return "Automatically closed the previous attendance session";
       case "ATTENDANCE_BREAK_STARTED": return "Started an attendance break";
       case "ATTENDANCE_BREAK_ENDED": return "Ended an attendance break";
-      case "ATTENDANCE_ENTRY_REQUESTED": return "Asked for a manual attendance entry";
-      case "ATTENDANCE_ENTRY_APPROVED": return "Approved a manual attendance entry";
-      case "ATTENDANCE_ENTRY_REJECTED": return "Rejected a manual attendance entry";
       case "DEVICE_REGISTERED": return `Registered attendance device ${subject}`;
       case "DEVICE_UPDATED": return `Updated attendance device ${subject}`;
       case "DEVICE_REVOKED": return `Revoked attendance device ${subject}`;

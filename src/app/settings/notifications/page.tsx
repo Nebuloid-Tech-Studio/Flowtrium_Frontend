@@ -65,11 +65,6 @@ const TYPES: { type: string; label: string; detail: string }[] = [
     label: "Files shared",
     detail: "When someone adds a file to your task or your project.",
   },
-  {
-    type: "ATTENDANCE_ENTRY",
-    label: "Manual attendance",
-    detail: "When a manual attendance entry you asked for is decided, or someone asks for one you can approve.",
-  },
 ];
 
 export default function NotificationSettingsPage() {
