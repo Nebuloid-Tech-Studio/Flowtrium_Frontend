@@ -6,6 +6,7 @@ import PageHeader from "@/components/navigation/PageHeader";
 import { getTaskReport, type TaskReport } from "@/services/report.service";
 import Button from "@/components/ui/Button";
 import { downloadReportCsv } from "@/lib/report-csv";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 const PRIORITY_COLORS: Record<string, string> = {
   URGENT: "#EF4444",
@@ -98,6 +99,8 @@ const EMPTY = (
 );
 
 export default function ReportsPage() {
+  const { roleLabel } = useCurrentUser();
+  const isOwner = roleLabel.toUpperCase() === "OWNER";
   const [report, setReport] = useState<TaskReport | null>(null);
   const [error, setError] = useState<string | null>(null);
 

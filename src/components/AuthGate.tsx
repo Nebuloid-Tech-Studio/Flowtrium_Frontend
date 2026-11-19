@@ -11,12 +11,12 @@ type AuthStatus = "checking" | "authenticated" | "unauthenticated";
 
 const SIGN_IN_PATHS = ["/", "/auth", "/auth/signin"];
 
-// Staff (everyone who is not an Owner or Manager) never open User Management, and open
-// Projects only when their role was given the "view projects" permission.
+// Staff (everyone who is not an Owner or Manager) never open User Management. Projects are open to
+// everyone: the server only returns the projects a person is on or holds tasks in.
 const STAFF_BLOCKED_ROUTES = ["/user-management"];
 const PERMISSION_ROUTES: Record<string, string> = {
   "/attendance": "VIEW_ATTENDANCE",
-  "/projects": "VIEW_PROJECTS",
+  "/my-attendance": "VIEW_ATTENDANCE",
   "/reports": "VIEW_REPORTS",
   "/tasks": "VIEW_TASKS",
   "/approvals": "VIEW_APPROVALS",
@@ -31,6 +31,10 @@ function matchesRoute(pathname: string, route: string): boolean {
 
 const PROTECTED_ROUTES = [
   "/attendance",
+  "/my-attendance",
+  "/my-leaves",
+  "/holiday-calendar",
+  "/corrections",
   "/activity-logs",
   "/approvals",
   "/calendar",

@@ -5,11 +5,14 @@ import {
   BarChart3,
   Bell,
   Calendar,
+  CalendarClock,
+  CalendarDays,
   Clock3,
   CheckSquare,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  FileEdit,
   FileText,
   FolderKanban,
   HelpCircle,
@@ -17,6 +20,7 @@ import {
   ListChecks,
   LogOut,
   MessageSquare,
+  PlaneTakeoff,
   Settings,
   Users,
 } from "lucide-react";
@@ -25,7 +29,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
-import ProfileImage from "@/components/ui/ProfileImage";
+import {
+  OrganizationBrandingRow,
+  OrganizationLogoBox,
+} from "@/components/dashboard/OrganizationBranding";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useLogout } from "@/hooks/use-logout";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -69,12 +76,24 @@ const mainNavItems: NavItemData[] = [
   { label: "Message", icon: MessageSquare, href: "/messages" },
 ];
 
+// Organization-wide attendance is Owner-only and lives on the Reports page (the /attendance route
+// still exists for Owners); personal attendance is under YOUR TIME.
 const workspaceNavItems: NavItemData[] = [
-  { label: "Attendance", icon: Clock3, href: "/attendance" },
   { label: "File & Assets", icon: FileText, href: "/files-assets" },
   { label: "Activity Logs", icon: Activity, href: "/activity-logs" },
   { label: "Reports", icon: BarChart3, href: "/reports" },
   { label: "Notifications", icon: Bell, href: "/notifications" },
+];
+
+// Everyone's own time in WorkZen: attendance, leaves, holidays, corrections. Every entry opens a
+// real page; My Leaves, Holiday Calendar and Corrections show "not yet available" until WorkZen
+// exposes those APIs to the integration. Owners also see Team Attendance Reports.
+const yourTimeNavItems: NavItemData[] = [
+  { label: "My Attendance", icon: CalendarClock, href: "/my-attendance" },
+  { label: "My Leaves", icon: PlaneTakeoff, href: "/my-leaves" },
+  { label: "Holiday Calendar", icon: CalendarDays, href: "/holiday-calendar" },
+  { label: "Corrections", icon: FileEdit, href: "/corrections" },
+  { label: "Team Attendance Reports", icon: BarChart3, href: "/team-attendance-reports" },
 ];
 
 const systemNavItems: NavItemData[] = [
@@ -84,7 +103,6 @@ const systemNavItems: NavItemData[] = [
 
 function hiddenForStaff(permissions: string[] | null): string[] {
   const hidden = ["User Management"];
-  if (!permissions?.includes("VIEW_PROJECTS")) hidden.push("Projects");
   if (!permissions?.includes("VIEW_REPORTS")) hidden.push("Reports");
   return hidden;
 }
@@ -114,10 +132,9 @@ export default function Sidebar({
   const pathname = usePathname();
   const [openAccordions, setOpenAccordions] = useState<Set<string>>(new Set());
   const { user, isLoading, initials, roleLabel } = useCurrentUser();
-  const org = (user as { organization?: { logoUrl?: string | null; companyName?: string } } | undefined)
-    ?.organization;
+  const org = user?.organization;
   const orgLogo = org?.logoUrl || null;
-  const orgName = org?.companyName ?? null;
+  const orgName = org?.companyName || null;
   const [rememberedOrgLogo, setRememberedOrgLogo] = useState<string | null>(null);
   useEffect(() => {
     try {
@@ -125,13 +142,16 @@ export default function Sidebar({
     } catch { /* Storage can be unavailable in private browsing. */ }
   }, []);
   useEffect(() => {
-    if (!orgLogo) return;
+    if (!user) return;
     setRememberedOrgLogo(orgLogo);
     try {
-      window.localStorage.setItem("flowtrium.organizationLogo", orgLogo);
+      if (orgLogo) window.localStorage.setItem("flowtrium.organizationLogo", orgLogo);
+      else window.localStorage.removeItem("flowtrium.organizationLogo");
     } catch { /* Keep the in-memory logo when storage is unavailable. */ }
-  }, [orgLogo]);
-  const displayedOrgLogo = orgLogo || rememberedOrgLogo;
+  }, [user, orgLogo]);
+  // Before the user loads, show the last organization's logo. After that, only this organization's logo
+  // is shown, so switching organizations never displays the previous one.
+  const displayedOrgLogo = user ? orgLogo : rememberedOrgLogo;
   const { handleLogout, isLoggingOut } = useLogout();
   const [tokenRole, setTokenRole] = useState<string | undefined>();
 
@@ -167,14 +187,15 @@ export default function Sidebar({
   const permissions = usePermissions(!!tokenRole);
   const hidden = tokenRole === "EMPLOYEE" ? hiddenForStaff(permissions) : [];
   const permissionMenus: Record<string, string> = {
-    Attendance: "VIEW_ATTENDANCE",
-    Projects: "VIEW_PROJECTS", Tasks: "VIEW_TASKS", Approvals: "VIEW_APPROVALS",
+    Tasks: "VIEW_TASKS", Approvals: "VIEW_APPROVALS",
     "File & Assets": "VIEW_FILES", Reports: "VIEW_REPORTS", "Activity Logs": "VIEW_TASKS",
     "User Management": "VIEW_USERS",
   };
   for (const [label, permission] of Object.entries(permissionMenus)) {
     if (permissions !== null && !permissions.includes(permission)) hidden.push(label);
   }
+  // Team Attendance Reports is Owner-only
+  if (tokenRole !== "OWNER") hidden.push("Team Attendance Reports");
   const unreadChats = useUnreadMessages().total;
   const mainNav = mainNavItems
     .filter((item) => !hidden.includes(item.label))
@@ -199,9 +220,20 @@ export default function Sidebar({
     active: item.label === activePage,
   }));
 
+  // My Attendance, My Leaves, Holiday Calendar and Corrections are visible to every role (My
+  // Attendance is live; the other three state plainly that WorkZen's integration API doesn't support
+  // them yet). Team Attendance Reports is Owner-only and is hidden via the `hidden` list above.
+  const yourTimeNav = yourTimeNavItems
+    .filter((item) => !hidden.includes(item.label))
+    .map((item) => ({
+      ...item,
+      active: !!item.href && pathname.startsWith(item.href),
+    }));
+
   const navSections: NavSection[] = sections ?? [
     { label: "MAIN", items: mainNav },
     { label: "WORKSPACE", items: workspaceNav },
+    { label: "WORK & TIME", items: yourTimeNav },
     { label: "SYSTEM", items: systemNav },
   ];
 
@@ -212,35 +244,39 @@ export default function Sidebar({
         collapsed ? "w-[60px]" : "w-[250px]",
       )}
     >
-      <div className="flex h-[72px] items-center gap-3 px-5">
-        {/* The company's own logo when the Owner has set one, otherwise Flowtrium's. */}
-        {displayedOrgLogo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <ProfileImage
-            src={displayedOrgLogo}
-            alt={orgName ?? "Company logo"}
-            fallback={<Image src="/logo/logomark.png" alt="Flowtrium" width={34} height={34} />}
-            className="h-[34px] w-[34px] shrink-0 rounded-md bg-white object-contain"
-          />
+      <div className="shrink-0">
+        <div
+          className={cn(
+            "flex",
+            collapsed ? "justify-center py-4" : "justify-start",
+          )}
+        >
+          <Link href="/dashboard" title="Go to dashboard" className={collapsed ? undefined : "-my-2 -ml-[22px]"}>
+            {collapsed ? (
+              <Image src="/logo/logomark.png" alt="Flowtrium" width={34} height={34} />
+            ) : (
+              <Image
+                src="/brand/flowtrium-wordmark.png"
+                alt="Flowtrium"
+                width={246}
+                height={82}
+                className="h-auto w-[246px]"
+                priority
+              />
+            )}
+          </Link>
+        </div>
+        <div className={cn("border-t border-white/10", collapsed ? "mx-2" : "mx-5")} />
+        {collapsed ? (
+          <div className="flex justify-center py-3">
+            <OrganizationLogoBox logo={displayedOrgLogo} name={orgName} size="sm" />
+          </div>
         ) : (
-          <Image
-            src="/logo/logomark.png"
-            alt="Flowtrium"
-            width={34}
-            height={34}
-            className="shrink-0"
-          />
-        )}
-        {!collapsed && (
-          <div className="min-w-0">
-            <h1 className="text-base font-bold tracking-tight text-white">
-              Flowtrium
-            </h1>
-            <p className="text-[10px] leading-tight text-gray-400">
-              Workflow & Project Management
-            </p>
+          <div className="px-5 py-2">
+            <OrganizationBrandingRow logo={displayedOrgLogo} name={orgName} />
           </div>
         )}
+        <div className={cn("border-t border-white/10", collapsed ? "mx-2" : "mx-5")} />
       </div>
 
       <nav className="scrollbar-hidden flex-1 overflow-y-auto px-2 py-4">

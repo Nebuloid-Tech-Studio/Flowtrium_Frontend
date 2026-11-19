@@ -3,7 +3,7 @@
 import { Check, Loader2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { OrganizationSettings } from "../types/organization.types";
-import OrganizationLogoUpload from "./OrganizationLogoUpload";
+import OrganizationBrandingPanel from "./OrganizationBrandingPanel";
 
 interface FieldProps {
   label: string;
@@ -102,16 +102,16 @@ export default function OrganizationForm({
 
       {saveError && <p className="mt-2 text-xs text-[#EF4444]">{saveError}</p>}
 
-      <div className="mt-6 flex items-start gap-5">
-        <OrganizationLogoUpload logoUrl={organization?.logoUrl} />
+      <div className="mt-6 flex flex-col gap-6">
+        <OrganizationBrandingPanel logoUrl={organization?.logoUrl} companyName={values.companyName} />
 
-        <div className="grid flex-1 grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-4">
           <Field label="Company Name">
-            <input
-              type="text"
+            <textarea
               value={values.companyName}
               onChange={(e) => handleChange("companyName", e.target.value)}
-              className="h-10 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 text-[13px] text-[#111827] outline-none transition-colors focus:border-[#4F46E5]"
+              rows={3}
+              className="w-full resize-none rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-[13px] text-[#111827] outline-none transition-colors focus:border-[#4F46E5]"
             />
           </Field>
           <Field label="Legal Company Name">

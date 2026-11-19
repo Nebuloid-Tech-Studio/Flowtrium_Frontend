@@ -6,18 +6,14 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import GoogleCalendarCard from "@/components/settings/GoogleCalendarCard";
 import GoogleDriveCard from "@/components/settings/GoogleDriveCard";
 import GoogleDriveStaffCard from "@/components/settings/GoogleDriveStaffCard";
-import AttendanceDevicesCard from "@/components/settings/AttendanceDevicesCard";
-import { usePermissions } from "@/hooks/use-permissions";
-import { useCurrentUser } from "@/hooks/use-current-user";
+import ChatIntegrationCard from "@/components/settings/ChatIntegrationCard";
+import WorkZenCard from "@/components/settings/WorkZenCard";
 import PageHeader from "@/components/navigation/PageHeader";
 import { useConnectGoogleCalendar } from "@/hooks/use-google-calendar";
 import { useConnectGoogleDrive } from "@/hooks/use-google-drive";
 import { decodeAccessToken } from "@/lib/utils";
 
 function IntegrationsContent() {
-  const permissions = usePermissions();
-  const { roleLabel } = useCurrentUser();
-  const attendanceRole = roleLabel.toUpperCase();
   const searchParams = useSearchParams();
   const router = useRouter();
   const connect = useConnectGoogleDrive();
@@ -94,6 +90,39 @@ function IntegrationsContent() {
     }
   }, [googleCalendarParam, cleanParam]);
 
+  const workzenParam = searchParams.get("workzen");
+  const workzenReason = searchParams.get("reason");
+
+  useEffect(() => {
+    if (workzenParam === "connected") {
+      setToast({ type: "success", message: "WorkZen connected successfully." });
+      cleanParam("workzen");
+      cleanParam("reason");
+    } else if (workzenParam === "error") {
+      const reasons: Record<string, string> = {
+        invalid_state: "The WorkZen sign-in link was invalid or already used. Please start again.",
+        expired_state: "The WorkZen sign-in took too long. Please start again.",
+        invalid_code: "WorkZen did not accept the sign-in. Please start again.",
+        organization_binding_mismatch:
+          "WorkZen returned a connection for a different organisation, so it was not saved.",
+        workzen_organization_already_linked:
+          "That WorkZen organisation is already linked to another Flowtrium organisation.",
+        connection_inactive: "That WorkZen connection is not active.",
+        client_rejected: "WorkZen rejected this server's integration credentials.",
+        provider_unavailable: "WorkZen could not be reached. Please try again.",
+        not_configured: "WorkZen connections are not configured on this server.",
+        not_authorized: "Only the organisation Owner can connect WorkZen.",
+        provider_error: "WorkZen could not complete the connection. Please try again.",
+      };
+      setToast({
+        type: "error",
+        message: reasons[workzenReason ?? ""] ?? "WorkZen connection failed. Please try again.",
+      });
+      cleanParam("workzen");
+      cleanParam("reason");
+    }
+  }, [workzenParam, workzenReason, cleanParam]);
+
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(null), 4000);
@@ -145,8 +174,11 @@ function IntegrationsContent() {
       ) : null}
 
       <GoogleCalendarCard onReconnect={handleConnectCalendar} />
-      {["OWNER", "MANAGER"].includes(attendanceRole) && permissions?.includes("MANAGE_DEVICES") && (
-        <AttendanceDevicesCard canRevoke={attendanceRole === "OWNER"} />
+      <ChatIntegrationCard />
+      {role === "OWNER" && (
+        <WorkZenCard
+          onToast={(type, message) => setToast({ type, message })}
+        />
       )}
 
       {toast && (

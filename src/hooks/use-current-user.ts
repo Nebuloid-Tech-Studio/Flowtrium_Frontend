@@ -15,6 +15,7 @@ export interface CurrentUser {
   designation: string | null;
   role: string | { id: number; name: string; description: string };
   department: { id: string; name: string } | null;
+  organization?: { companyName: string | null; logoUrl: string | null } | null;
 }
 
 function getRoleLabel(
