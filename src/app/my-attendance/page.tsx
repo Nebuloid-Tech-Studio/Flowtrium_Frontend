@@ -1,7 +1,14 @@
 "use client";
 
 import { Clock, Coffee, ListChecks, LogIn } from "lucide-react";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useState } from "react";
+import DateTimeFilter from "@/components/attendance/workzen/DateTimeFilter";
+import {
+  defaultDateFilter,
+  resolveDateFilter,
+  startedWithin,
+  type DateFilter,
+} from "@/components/attendance/workzen/dateFilter";
 import {
   FIELD_CONTROL,
   FIELD_LABEL,
@@ -10,15 +17,14 @@ import {
 import WorkzenEmptyState from "@/components/attendance/workzen/WorkzenEmptyState";
 import WorkzenNotice from "@/components/attendance/workzen/WorkzenNotice";
 import {
-  currentMonthRange,
   formatClock,
   formatDate,
   formatDateRange,
   formatHours,
   formatMonth,
   groupPeriodsByWeek,
-  isValidRange,
   sessionState,
+  todayInput,
   toneClass,
 } from "@/components/attendance/workzen/helpers";
 import PageHeader from "@/components/navigation/PageHeader";
@@ -52,38 +58,44 @@ function StatCard({
 
 /**
  * Personal attendance for any role, backed by Flowtrium's existing WorkZen personal attendance
- * endpoint (/organization/workzen/me/attendance). Daily and monthly grouping come straight from
- * WorkZen's integration API; weekly groups those same daily totals on the client, since WorkZen's
- * integration API has no weekly period of its own.
+ * endpoint (/organization/workzen/me/attendance). The date range is sent to WorkZen, so totals and the
+ * session list are filtered by the server. Start and end times can only narrow the sessions on the page
+ * that is loaded, because WorkZen filters by date only.
  */
 export default function MyAttendancePage() {
-  const defaults = useMemo(() => currentMonthRange(), []);
-  const [from, setFrom] = useState(defaults.from);
-  const [to, setTo] = useState(defaults.to);
+  const [dateFilter, setDateFilter] = useState<DateFilter>(() => defaultDateFilter(todayInput()));
   const [period, setPeriod] = useState<Period>("daily");
   const [page, setPage] = useState(1);
   const [expanded, setExpanded] = useState<string | null>(null);
-  const valid = isValidRange(from, to);
+
+  const resolved = resolveDateFilter(dateFilter);
+  const range = resolved.ok ? resolved : null;
+
+  function updateFilter(next: DateFilter) {
+    setDateFilter(next);
+    setPage(1);
+  }
 
   // Weekly is grouped on the client from daily periods, so the server is always asked for daily
   // when weekly is selected.
   const serverPeriod: "daily" | "monthly" = period === "monthly" ? "monthly" : "daily";
 
-  const query = useMyWorkzenAttendance(valid, {
-    from,
-    to,
+  const query = useMyWorkzenAttendance(!!range, {
+    from: range?.from ?? "",
+    to: range?.to ?? "",
     page,
     limit: PAGE_SIZE,
     period: serverPeriod,
   });
   const data = query.data;
+  const timed = range?.timed ?? null;
 
-  const setThisMonth = () => {
-    const range = currentMonthRange();
-    setFrom(range.from);
-    setTo(range.to);
-    setPage(1);
-  };
+  const sessions =
+    data?.mapped && range && timed
+      ? data.sessions.items.filter((session) =>
+          startedWithin(session.startedAt, timed, range.from, range.to),
+        )
+      : (data?.mapped ? data.sessions.items : []);
 
   const displayPeriods =
     data?.mapped && period === "weekly"
@@ -98,30 +110,7 @@ export default function MyAttendancePage() {
       />
 
       <div className={FILTER_BAR}>
-        <label className={FIELD_LABEL}>
-          From
-          <input
-            type="date"
-            value={from}
-            onChange={(event) => {
-              setFrom(event.target.value);
-              setPage(1);
-            }}
-            className={FIELD_CONTROL}
-          />
-        </label>
-        <label className={FIELD_LABEL}>
-          Through
-          <input
-            type="date"
-            value={to}
-            onChange={(event) => {
-              setTo(event.target.value);
-              setPage(1);
-            }}
-            className={FIELD_CONTROL}
-          />
-        </label>
+        <DateTimeFilter value={dateFilter} onChange={updateFilter} />
         <label className={FIELD_LABEL}>
           Group totals by
           <select
@@ -134,23 +123,21 @@ export default function MyAttendancePage() {
             <option value="monthly">Monthly</option>
           </select>
         </label>
-        <button
-          type="button"
-          onClick={setThisMonth}
-          className="h-9 rounded-lg border border-[#E5E7EB] bg-white px-3 text-[13px] font-medium text-[#374151] transition-colors hover:bg-gray-50"
-        >
-          This month
-        </button>
       </div>
 
-      {!valid && (from || to) && (
+      {!range && resolved.ok === false && (
         <p role="alert" className="text-sm text-red-600">
-          Choose a range of up to 366 days, with the end date on or after the
-          start date.
+          {resolved.message}
         </p>
       )}
 
-      {valid && query.isLoading && (
+      {range && dateFilter.preset === "all" && (
+        <p className="text-[12px] text-[#6B7280]">
+          All time covers the last 366 days, the most WorkZen returns for one request.
+        </p>
+      )}
+
+      {range && query.isLoading && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {[0, 1, 2, 3].map((i) => (
@@ -161,9 +148,9 @@ export default function MyAttendancePage() {
         </div>
       )}
 
-      {valid && !!query.error && <WorkzenNotice error={query.error} isOwner={false} />}
+      {range && !!query.error && <WorkzenNotice error={query.error} isOwner={false} />}
 
-      {valid && data && !data.mapped && (
+      {range && data && !data.mapped && (
         <WorkzenEmptyState title="Your Flowtrium account is not linked to a WorkZen employee">
           WorkZen has no approved employee record for your account yet, so no
           attendance is shown and no hours are reported as zero. An Owner must
@@ -171,7 +158,7 @@ export default function MyAttendancePage() {
         </WorkzenEmptyState>
       )}
 
-      {valid && data && data.mapped && (
+      {range && data && data.mapped && (
         <>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <StatCard
@@ -262,9 +249,16 @@ export default function MyAttendancePage() {
             <div className="flex items-center justify-between border-b border-[#F3F4F6] px-4 py-3">
               <h3 className="text-[14px] font-semibold text-[#111827]">Session history</h3>
               <span className="text-[12px] text-[#6B7280]">
-                {data.sessions.meta.total} sessions
+                {timed
+                  ? `${sessions.length} shown on this page · ${data.sessions.meta.total} in range`
+                  : `${data.sessions.meta.total} sessions`}
               </span>
             </div>
+            {timed && (
+              <p className="border-b border-[#F3F4F6] px-4 py-2 text-[11px] text-[#9CA3AF]">
+                The start and end times narrow the sessions on this page only. Totals above cover the whole date range.
+              </p>
+            )}
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-left text-[13px]">
                 <thead className="bg-[#F9FAFB] text-[12px] text-[#6B7280]">
@@ -278,17 +272,30 @@ export default function MyAttendancePage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.sessions.items.length === 0 && (
+                  {sessions.length === 0 && (
                     <tr>
                       <td
                         colSpan={6}
                         className="px-4 py-10 text-center text-[13px] text-[#6B7280]"
                       >
-                        No check-ins recorded in WorkZen for this range.
+                        {!timed && dateFilter.preset === "today"
+                          ? "No check-ins recorded in WorkZen for today."
+                          : !timed && dateFilter.preset === "all"
+                            ? "No check-ins recorded in WorkZen in the last 366 days."
+                            : "No attendance matches this filter."}
+                        {(timed || (dateFilter.preset !== "today" && dateFilter.preset !== "all")) && (
+                          <button
+                            type="button"
+                            onClick={() => updateFilter({ ...dateFilter, preset: "all", startTime: "", endTime: "" })}
+                            className="ml-2 font-medium text-[#4F46E5] hover:underline"
+                          >
+                            Reset to All time
+                          </button>
+                        )}
                       </td>
                     </tr>
                   )}
-                  {data.sessions.items.map((row) => {
+                  {sessions.map((row) => {
                     const state = sessionState(row);
                     const isOpen = expanded === row.sessionId;
                     const canExpand = row.breaks.length > 0;
