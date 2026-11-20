@@ -196,6 +196,10 @@ export default function Sidebar({
   }
   // Team Attendance Reports is Owner-only
   if (tokenRole !== "OWNER") hidden.push("Team Attendance Reports");
+  // An organization Owner reads everyone's time in Team Attendance Reports, so the personal My Attendance, My Leaves and
+  // Corrections entries are hidden for Owners. The role is the organization role from the signed-in token ("OWNER"), which is not the
+  // platform Super Admin ("SUPERADMIN"). This hides menu entries only: the routes and their permissions are unchanged.
+  if (tokenRole === "OWNER") hidden.push("My Attendance", "My Leaves", "Corrections");
   const unreadChats = useUnreadMessages().total;
   const mainNav = mainNavItems
     .filter((item) => !hidden.includes(item.label))
@@ -220,9 +224,9 @@ export default function Sidebar({
     active: item.label === activePage,
   }));
 
-  // My Attendance, My Leaves, Holiday Calendar and Corrections are visible to every role (My
-  // Attendance is live; the other three state plainly that WorkZen's integration API doesn't support
-  // them yet). Team Attendance Reports is Owner-only and is hidden via the `hidden` list above.
+  // My Attendance, My Leaves, Holiday Calendar and Corrections are visible to every role except that Owners do not
+  // see My Attendance, My Leaves or Corrections (they use Team Attendance Reports). Team Attendance Reports is
+  // Owner-only. Both rules are applied through the `hidden` list above.
   const yourTimeNav = yourTimeNavItems
     .filter((item) => !hidden.includes(item.label))
     .map((item) => ({

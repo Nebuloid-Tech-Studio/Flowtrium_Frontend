@@ -168,9 +168,12 @@ export default function UserFormModal({
     setSaving(true);
     try {
       if (mode === "edit" && user) {
+        // Send the email only when the person actually changed it. A case-only difference counts as unchanged, as on
+        // the server, so an unrelated edit (name, role, department...) can never rewrite the stored address.
+        const emailChanged = email.trim().toLowerCase() !== (user.email ?? "").trim().toLowerCase();
         await updateUser(Number(user.id), {
           name: `${firstName.trim()} ${lastName.trim()}`.trim(),
-          email: email.trim(),
+          ...(emailChanged ? { email: email.trim() } : {}),
           phoneNumber: phoneNumber.trim(),
           roleId: Number(roleId),
           departmentId: departmentId ? Number(departmentId) : null,

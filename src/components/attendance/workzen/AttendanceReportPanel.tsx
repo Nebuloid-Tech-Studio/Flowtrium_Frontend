@@ -2,51 +2,75 @@
 
 import { Download } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Button from "@/components/ui/Button";
 import {
   useOrgWorkzenEmployees,
   useOrgWorkzenSummary,
 } from "@/hooks/use-workzen-attendance";
+import DateTimeFilter from "./DateTimeFilter";
 import {
-  currentMonthRange,
+  defaultDateFilter,
+  resolveDateFilter,
+  type DateFilter,
+} from "./dateFilter";
+import {
   downloadCsv,
+  formatDateRange,
   formatDay,
   formatHours,
   formatMonth,
-  isValidRange,
+  groupPeriodsByWeek,
+  todayInput,
 } from "./helpers";
+import { FIELD_CONTROL, FIELD_LABEL, FILTER_BAR } from "./styles";
 import WorkzenNotice from "./WorkzenNotice";
 
-/** Owner-only attendance section on the Reports page. Totals and monthly periods, not the session table. */
+type Period = "daily" | "weekly" | "monthly";
+
+/**
+ * Owner-only attendance section on the Team Attendance Reports page. Totals per period, not the session table.
+ *
+ * The filter is the same one My Attendance uses (Date / time presets, Reset to All time) and so is the grouping.
+ * The chosen preset is turned into the From and Through dates the API already takes. WorkZen's summary only has
+ * daily and monthly periods, so Weekly regroups the real daily periods on the client (the same helper My Attendance
+ * uses). Times of day are not offered: a totals-only report has nothing they could narrow.
+ */
 export default function AttendanceReportPanel() {
-  const defaults = useMemo(() => currentMonthRange(), []);
-  const [from, setFrom] = useState(defaults.from);
-  const [to, setTo] = useState(defaults.to);
+  const [dateFilter, setDateFilter] = useState<DateFilter>(() => defaultDateFilter(todayInput()));
+  const [period, setPeriod] = useState<Period>("daily");
   const [employeeId, setEmployeeId] = useState("");
-  const valid = isValidRange(from, to);
+
+  const resolved = resolveDateFilter(dateFilter);
+  const range = resolved.ok ? resolved : null;
+
+  // Weekly is grouped on the client from daily periods, so the server is asked for daily unless Monthly is chosen.
+  const serverPeriod: "daily" | "monthly" = period === "monthly" ? "monthly" : "daily";
 
   const employees = useOrgWorkzenEmployees(true);
-  const summary = useOrgWorkzenSummary(valid, {
-    from,
-    to,
-    period: "monthly",
+  const summary = useOrgWorkzenSummary(!!range, {
+    from: range?.from ?? "",
+    to: range?.to ?? "",
+    period: serverPeriod,
     externalEmployeeId: employeeId || undefined,
   });
   const data = summary.data;
 
+  const periods = data ? (period === "weekly" ? groupPeriodsByWeek(data.periods) : data.periods) : [];
+  const periodHeading = period === "monthly" ? "Month" : period === "weekly" ? "Week" : "Date";
+
   const exportCsv = () => {
-    if (!data) return;
-    downloadCsv(`workzen-attendance-report-${from}-to-${to}.csv`, [
+    if (!data || !range) return;
+    downloadCsv(`workzen-attendance-report-${range.from}-to-${range.to}.csv`, [
       [
-        "Month",
+        periodHeading,
         "Working hours (seconds)",
         "Break time (seconds)",
         "Sessions",
         "Days with attendance",
         "Days in period",
       ],
-      ...data.periods.map((p) => [
+      ...periods.map((p) => [
         p.periodStart,
         p.workedSeconds,
         p.breakSeconds,
@@ -74,40 +98,36 @@ export default function AttendanceReportPanel() {
             </Link>
           </p>
         </div>
-        <Button variant="outline" onClick={exportCsv} disabled={!data}>
+        <Button variant="outline" onClick={exportCsv} disabled={!data || !range}>
           <Download className="mr-2 h-4 w-4" />
           Export CSV
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-[#E5E7EB] bg-white p-4">
-        <label className="text-xs text-gray-600">
-          From
-          <input
-            type="date"
-            value={from}
-            onChange={(event) => setFrom(event.target.value)}
-            className="mt-1 block rounded-lg border border-gray-200 px-3 py-2 text-sm"
-          />
+      {/* The My Attendance filter bar: Date / time, Reset to All time, Group totals by, then Employee. */}
+      <div className={FILTER_BAR}>
+        <DateTimeFilter value={dateFilter} onChange={setDateFilter} includeTimes={false} />
+        <label className={FIELD_LABEL}>
+          Group totals by
+          <select
+            value={period}
+            onChange={(event) => setPeriod(event.target.value as Period)}
+            className={FIELD_CONTROL}
+          >
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+          </select>
         </label>
-        <label className="text-xs text-gray-600">
-          Through
-          <input
-            type="date"
-            value={to}
-            onChange={(event) => setTo(event.target.value)}
-            className="mt-1 block rounded-lg border border-gray-200 px-3 py-2 text-sm"
-          />
-        </label>
-        <label className="text-xs text-gray-600">
+        <label className={`${FIELD_LABEL} w-[200px] max-w-full`}>
           Employee
           <select
             value={employeeId}
             onChange={(event) => setEmployeeId(event.target.value)}
             disabled={!employees.isSuccess}
-            className="mt-1 block min-w-[180px] rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm disabled:opacity-60"
+            className={FIELD_CONTROL}
           >
-            <option value="">All mapped employees</option>
+            <option value="">All Employees</option>
             {(employees.data?.items ?? []).map((row) => (
               <option
                 key={row.externalEmployeeId}
@@ -122,21 +142,26 @@ export default function AttendanceReportPanel() {
         </label>
       </div>
 
-      {!valid && (
+      {!range && resolved.ok === false && (
         <p role="alert" className="text-sm text-red-600">
-          Choose a range of up to 366 days, with the end date on or after the
-          start date.
+          {resolved.message}
         </p>
       )}
 
-      {valid && summary.isLoading && (
+      {range && dateFilter.preset === "all" && (
+        <p className="text-[12px] text-[#6B7280]">
+          All time covers the last 366 days, the most WorkZen returns for one request.
+        </p>
+      )}
+
+      {range && summary.isLoading && (
         <div className="h-[200px] animate-pulse rounded-xl bg-gray-100" />
       )}
-      {valid && !!summary.error && (
+      {range && !!summary.error && (
         <WorkzenNotice error={summary.error} isOwner />
       )}
 
-      {valid && data && (
+      {range && data && (
         <>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
@@ -166,7 +191,7 @@ export default function AttendanceReportPanel() {
           </div>
 
           <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white">
-            {data.periods.length === 0 ? (
+            {periods.length === 0 ? (
               <p className="px-4 py-6 text-[13px] text-[#9CA3AF]">
                 Nothing to show for this range.
               </p>
@@ -175,7 +200,7 @@ export default function AttendanceReportPanel() {
                 <table className="w-full min-w-[560px] text-left text-[13px]">
                   <thead className="bg-[#F9FAFB] text-[12px] text-[#6B7280]">
                     <tr>
-                      <th className="px-4 py-2.5 font-medium">Month</th>
+                      <th className="px-4 py-2.5 font-medium">{periodHeading}</th>
                       <th className="px-4 py-2.5 font-medium">Working hours</th>
                       <th className="px-4 py-2.5 font-medium">Break time</th>
                       <th className="px-4 py-2.5 font-medium">Sessions</th>
@@ -185,13 +210,15 @@ export default function AttendanceReportPanel() {
                     </tr>
                   </thead>
                   <tbody>
-                    {data.periods.map((p) => (
+                    {periods.map((p) => (
                       <tr
                         key={p.periodStart}
                         className="border-t border-[#F3F4F6] text-[#374151]"
                       >
                         <td className="px-4 py-2.5 font-medium text-[#111827]">
-                          {formatMonth(p.periodStart)}
+                          {period === "monthly"
+                            ? formatMonth(p.periodStart)
+                            : formatDateRange(p.periodStart, p.periodEnd)}
                         </td>
                         <td className="px-4 py-2.5">
                           {formatHours(p.workedSeconds)}
@@ -211,7 +238,7 @@ export default function AttendanceReportPanel() {
             )}
           </div>
           <p className="text-[11px] text-[#9CA3AF]">
-            {formatDay(from)} to {formatDay(to)}, in {data.timezone}. Late
+            {formatDay(range.from)} to {formatDay(range.to)}, in {data.timezone}. Late
             arrivals and absences are not calculated.
           </p>
         </>
