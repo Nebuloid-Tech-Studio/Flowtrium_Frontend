@@ -19,8 +19,11 @@ const OPTIONS: { preset: DatePreset; label: string }[] = [
 /** Which calendar is open: the single-day field, or one of the two range fields. */
 type Picker = "day" | "from" | "to" | null;
 
-/** The trigger's text. A custom day reads "Pick a day"; the date itself is shown in the Day field. */
-export function dateFilterLabel(filter: DateFilter): string {
+/**
+ * The trigger's text. A custom day reads "Pick a day"; the date itself is shown in the Day field.
+ * `includeTimes` is false for reports that only have totals per date, where times cannot narrow anything.
+ */
+export function dateFilterLabel(filter: DateFilter, includeTimes = true): string {
   switch (filter.preset) {
     case "today":
       return "Today";
@@ -29,7 +32,7 @@ export function dateFilterLabel(filter: DateFilter): string {
     case "day":
       return "Pick a day";
     case "range":
-      return "Date & time range";
+      return includeTimes ? "Date & time range" : "Date range";
     case "all":
       return "All time";
   }
@@ -50,9 +53,12 @@ function pickerFor(preset: DatePreset): Picker {
 export default function DateTimeFilter({
   value,
   onChange,
+  includeTimes = true,
 }: {
   value: DateFilter;
   onChange: (next: DateFilter) => void;
+  /** Show the Start time and End time inputs. Defaults to true (My Attendance). Team reports pass false. */
+  includeTimes?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -146,7 +152,7 @@ export default function DateTimeFilter({
             onKeyDown={onTriggerKeyDown}
             className="flex h-9 w-full min-w-[200px] items-center justify-between gap-3 rounded-lg border border-[#E5E7EB] bg-white px-3 text-[13px] text-[#111827] outline-none transition-colors hover:bg-gray-50 focus-visible:border-[#4F46E5]"
           >
-            <span className="truncate">{dateFilterLabel(value)}</span>
+            <span className="truncate">{dateFilterLabel(value, includeTimes)}</span>
             <ChevronDown
               className={cn("h-4 w-4 shrink-0 text-[#6B7280] transition-transform", open && "rotate-180")}
             />
@@ -177,7 +183,7 @@ export default function DateTimeFilter({
                       index === active ? "bg-white/10" : "hover:bg-white/5",
                     )}
                   >
-                    <span>{option.label}</span>
+                    <span>{option.preset === "range" && !includeTimes ? "Date range…" : option.label}</span>
                     {selected && <Check className="h-4 w-4 text-[#A5B4FC]" />}
                   </li>
                 );
@@ -225,24 +231,28 @@ export default function DateTimeFilter({
               setPicker(null);
             }}
           />
-          <label className={FIELD_LABEL}>
-            Start time
-            <input
-              type="time"
-              value={value.startTime}
-              onChange={(event) => onChange({ ...value, startTime: event.target.value })}
-              className={FIELD_CONTROL}
-            />
-          </label>
-          <label className={FIELD_LABEL}>
-            End time
-            <input
-              type="time"
-              value={value.endTime}
-              onChange={(event) => onChange({ ...value, endTime: event.target.value })}
-              className={FIELD_CONTROL}
-            />
-          </label>
+          {includeTimes && (
+            <>
+              <label className={FIELD_LABEL}>
+                Start time
+                <input
+                  type="time"
+                  value={value.startTime}
+                  onChange={(event) => onChange({ ...value, startTime: event.target.value })}
+                  className={FIELD_CONTROL}
+                />
+              </label>
+              <label className={FIELD_LABEL}>
+                End time
+                <input
+                  type="time"
+                  value={value.endTime}
+                  onChange={(event) => onChange({ ...value, endTime: event.target.value })}
+                  className={FIELD_CONTROL}
+                />
+              </label>
+            </>
+          )}
         </>
       )}
 
