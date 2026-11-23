@@ -21,6 +21,7 @@ import {
   LogOut,
   MessageSquare,
   PlaneTakeoff,
+  Gem,
   Settings,
   Users,
 } from "lucide-react";
@@ -39,6 +40,8 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { cn, decodeAccessToken } from "@/lib/utils";
 import { useUnreadMessages } from "@/hooks/use-unread-messages";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
+import RequestWorkZenAccessModal from "@/components/licensing/RequestWorkZenAccessModal";
+import { useWorkzenLicense } from "@/hooks/use-workzen-license";
 
 type SubNavItem = {
   label: string;
@@ -160,6 +163,11 @@ export default function Sidebar({
     setTokenRole(decodeAccessToken()?.role);
   }, []);
 
+  // WorkZen licence (UNTESTED). `license.status` is "off" unless the frontend enforcement switch is on, so nothing
+  // below changes today's menu until it is. Custom `sections` (the Super Admin menu) are never filtered here.
+  const license = useWorkzenLicense();
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+
   useEffect(() => {
     if (pathname.startsWith("/user-management")) {
       setOpenAccordions((prev) => new Set(prev).add("User Management"));
@@ -234,10 +242,17 @@ export default function Sidebar({
       active: !!item.href && pathname.startsWith(item.href),
     }));
 
+  // Upgrade Plan call-to-action (drawn between the organization header and the MAIN section, not inside any
+  // section). Strict: only a signed-in Owner, only when licensing enforcement is on and the server confirmed the
+  // WORKZEN entitlement DISABLED. `license.status` is "disabled" only in that case; it is "off" with the switch off or
+  // for a Super Admin, and "loading" or "unavailable" otherwise. Custom `sections` (the Super Admin menu) never get it.
+  const showUpgradeCta = !sections && license.status === "disabled" && tokenRole === "OWNER";
+  // WORK & TIME is drawn only when the switch is off (today's behaviour) or the entitlement is confirmed ENABLED.
+  // While the status is loading, unavailable or disabled, the whole section is left out.
   const navSections: NavSection[] = sections ?? [
     { label: "MAIN", items: mainNav },
     { label: "WORKSPACE", items: workspaceNav },
-    { label: "WORK & TIME", items: yourTimeNav },
+    ...(license.allowed ? [{ label: "WORK & TIME", items: yourTimeNav }] : []),
     { label: "SYSTEM", items: systemNav },
   ];
 
@@ -282,6 +297,39 @@ export default function Sidebar({
         )}
         <div className={cn("border-t border-white/10", collapsed ? "mx-2" : "mx-5")} />
       </div>
+
+      {showUpgradeCta && (
+        <div className="shrink-0">
+          <div className={collapsed ? "px-2 pt-3" : "px-3 pt-3"}>
+            <button
+              type="button"
+              onClick={() => setUpgradeOpen(true)}
+              aria-label="Upgrade Plan: unlock WorkZen + Attendance"
+              title={collapsed ? "Upgrade Plan: unlock WorkZen + Attendance" : undefined}
+              className={cn(
+                "group flex w-full items-center rounded-xl border border-[#D4A72C]/60 bg-[#D4A72C]/15 text-[#FDE9A8] transition-colors",
+                "hover:border-[#E8C24F] hover:bg-[#D4A72C]/25",
+                "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E8C24F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#030526]",
+                collapsed ? "mx-auto h-10 w-10 justify-center" : "gap-2.5 px-3 py-2.5 text-left",
+              )}
+            >
+              <Gem className="h-4 w-4 shrink-0 text-[#F5C542]" />
+              {!collapsed && (
+                <>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-semibold leading-tight">Upgrade Plan</span>
+                    <span className="mt-0.5 block truncate text-[11px] leading-tight text-[#E9D08A]/80">
+                      Unlock WorkZen + Attendance
+                    </span>
+                  </span>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#E8C24F] transition-transform group-hover:translate-x-0.5" />
+                </>
+              )}
+            </button>
+          </div>
+          <div className={cn("mt-3 border-t border-white/10", collapsed ? "mx-2" : "mx-5")} />
+        </div>
+      )}
 
       <nav className="scrollbar-hidden flex-1 overflow-y-auto px-2 py-4">
         {navSections.map((section) => (
@@ -391,6 +439,10 @@ export default function Sidebar({
           <ChevronLeft className="h-3 w-3" />
         )}
       </button>
+
+      {upgradeOpen && (
+        <RequestWorkZenAccessModal canRequest={tokenRole === "OWNER"} onClose={() => setUpgradeOpen(false)} />
+      )}
     </aside>
   );
 }

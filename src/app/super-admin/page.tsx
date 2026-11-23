@@ -7,6 +7,7 @@ import {
   Clock,
   Inbox,
   LayoutDashboard,
+  LifeBuoy,
   LogOut,
   RefreshCw,
   Settings,
@@ -16,6 +17,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import DashboardProviders from "@/app/dashboard/DashboardProviders";
 import RailCard from "@/components/dashboard/RailCard";
+import OrganizationDetailModal from "@/components/super-admin/OrganizationDetailModal";
+import OrganizationFilterSelect, { ALL_ORGANIZATIONS } from "@/components/super-admin/OrganizationFilterSelect";
+import AccessRequestDetailModal from "@/components/super-admin/AccessRequestDetailModal";
+import SupportInboxPanel from "@/components/super-admin/SupportInboxPanel";
+import { SUPPORT_TICKETS_ENABLED } from "@/lib/support-activation";
 import type { NavSection } from "@/components/dashboard/Sidebar";
 import { StatCardGrid } from "@/components/dashboard/StatsCards";
 import TableCard, { paginate } from "@/components/dashboard/TableCard";
@@ -40,6 +46,8 @@ interface AccessRequest {
   companyName?: string | null;
   status: "PENDING" | "APPROVED" | "REJECTED";
   approvedAt?: string | null;
+  organizationId?: string | null;
+  rejectionReason?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -56,6 +64,8 @@ interface Organization {
 
 interface User {
   id: number;
+  /** The user's organization, for the Users tab filter. Always present in the users API response. */
+  organizationId?: string | null;
   firstName: string;
   lastName: string;
   email: string;
@@ -83,7 +93,7 @@ type RowActions<T> = {
   download: (row: T) => void;
 };
 
-type View = "dashboard" | "requests" | "organizations" | "users" | "activity";
+type View = "dashboard" | "requests" | "organizations" | "users" | "activity" | "support";
 
 const PER_PAGE = 8;
 
@@ -155,7 +165,10 @@ function SuperAdminDashboard() {
   const searchParams = useSearchParams();
   const tab = searchParams.get("tab");
   const view: View =
-    tab === "requests" || tab === "organizations" || tab === "users" || tab === "activity" ? tab : "dashboard";
+    tab === "requests" || tab === "organizations" || tab === "users" || tab === "activity" ||
+    (tab === "support" && SUPPORT_TICKETS_ENABLED)
+      ? tab
+      : "dashboard";
 
   const [requests, setRequests] = useState<AccessRequest[]>([]);
   const [organizations, setOrganizations] = useState<Organization[]>([]);
@@ -163,6 +176,8 @@ function SuperAdminDashboard() {
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [selectedOrganizationId, setSelectedOrganizationId] = useState<string | null>(null);
+  const [selectedRequestId, setSelectedRequestId] = useState<number | null>(null);
 
   const loadAll = useCallback(async () => {
     try {
@@ -366,6 +381,17 @@ function SuperAdminDashboard() {
       label: "MONITORING",
       items: [{ label: "Activity Logs", icon: Activity, href: "/super-admin?tab=activity", active: view === "activity" }],
     },
+    // Absent until SUPPORT_TICKETS_ENABLED is switched on (after the support backend is activated).
+    ...(SUPPORT_TICKETS_ENABLED
+      ? [
+          {
+            label: "SUPPORT",
+            items: [
+              { label: "Help & Support", icon: LifeBuoy, href: "/super-admin?tab=support", active: view === "support" },
+            ],
+          },
+        ]
+      : []),
     { label: "SYSTEM", items: [{ label: "Settings", icon: Settings, href: "#" }] },
   ];
 
@@ -420,13 +446,29 @@ function SuperAdminDashboard() {
           <div className="grid gap-4" style={{ gridTemplateColumns: "minmax(0,1fr) 300px", alignItems: "start" }}>
             <div className="min-w-0">
               {view === "organizations" ? (
-                <OrganizationsTable organizations={organizations} actions={organizationActions} />
+                <OrganizationsTable
+                  organizations={organizations}
+                  actions={organizationActions}
+                  onOpen={setSelectedOrganizationId}
+                />
               ) : view === "users" ? (
-                <UsersTable users={users} actions={userActions} onSendReset={sendPasswordReset} />
+                <UsersTable
+                  users={users}
+                  organizations={organizations}
+                  actions={userActions}
+                  onSendReset={sendPasswordReset}
+                />
               ) : view === "activity" ? (
                 <ActivityTable logs={auditLogs} />
+              ) : view === "support" ? (
+                <SupportInboxPanel organizations={organizations} />
               ) : (
-                <RequestsTable requests={requests} onApprove={approveRequest} onReject={rejectRequest} />
+                <RequestsTable
+                  requests={requests}
+                  onApprove={approveRequest}
+                  onReject={rejectRequest}
+                  onOpen={setSelectedRequestId}
+                />
               )}
             </div>
             <div className="min-w-0">
@@ -434,6 +476,20 @@ function SuperAdminDashboard() {
             </div>
           </div>
         </div>
+      )}
+      {selectedRequestId !== null && (
+        <AccessRequestDetailModal
+          request={requests.find((r) => r.id === selectedRequestId) ?? null}
+          onClose={() => setSelectedRequestId(null)}
+          onChanged={loadAll}
+        />
+      )}
+      {selectedOrganizationId && (
+        <OrganizationDetailModal
+          organizationId={selectedOrganizationId}
+          onClose={() => setSelectedOrganizationId(null)}
+          onChanged={loadAll}
+        />
       )}
     </AppShell>
   );
@@ -443,10 +499,12 @@ function RequestsTable({
   requests,
   onApprove,
   onReject,
+  onOpen,
 }: {
   requests: AccessRequest[];
   onApprove: (id: number) => void;
   onReject: (id: number) => void;
+  onOpen: (id: number) => void;
 }) {
   const [filter, setFilter] = useState<string>("PENDING");
   const [search, setSearch] = useState("");
@@ -504,18 +562,21 @@ function RequestsTable({
             <Badge variant={statusBadge[r.status].variant}>{statusBadge[r.status].label}</Badge>
           </td>
           <td className="px-3 py-0">
-            {r.status === "PENDING" ? (
-              <div className="flex items-center gap-1.5">
-                <Button size="sm" onClick={() => onApprove(r.id)}>
-                  Approve
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => onReject(r.id)}>
-                  Reject
-                </Button>
-              </div>
-            ) : (
-              <span className="text-[11px] text-[#5F6799]">—</span>
-            )}
+            <div className="flex items-center gap-1.5">
+              <Button size="sm" variant="ghost" onClick={() => onOpen(r.id)}>
+                View details
+              </Button>
+              {r.status === "PENDING" && (
+                <>
+                  <Button size="sm" onClick={() => onApprove(r.id)}>
+                    Approve
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => onReject(r.id)}>
+                    Reject
+                  </Button>
+                </>
+              )}
+            </div>
           </td>
         </tr>
       ))}
@@ -583,9 +644,11 @@ function LifecycleActions<T extends { status: string; deletionScheduledFor?: str
 function OrganizationsTable({
   organizations,
   actions,
+  onOpen,
 }: {
   organizations: Organization[];
   actions: RowActions<Organization>;
+  onOpen: (organizationId: string) => void;
 }) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -618,7 +681,15 @@ function OrganizationsTable({
     >
       {rows.map((o) => (
         <tr key={o.id} className="h-[44px] border-b border-[#D9DBEA]/50 last:border-0">
-          <td className="px-4 py-0 text-[11px] font-medium text-[#080D69]">{o.companyName}</td>
+          <td className="px-4 py-0 text-[11px] font-medium text-[#080D69]">
+            <button
+              type="button"
+              onClick={() => onOpen(o.id)}
+              className="text-left hover:underline focus:outline-none focus-visible:underline"
+            >
+              {o.companyName}
+            </button>
+          </td>
           <td className="px-3 py-0 text-[11px] text-[#5F6799]">{o.businessAddress || "—"}</td>
           <td className="px-3 py-0 text-[11px] text-[#5F6799]">{o.userCount}</td>
           <td className="px-3 py-0 text-[11px] text-[#5F6799]">{formatDate(o.createdAt)}</td>
@@ -636,28 +707,40 @@ function OrganizationsTable({
 
 function UsersTable({
   users,
+  organizations,
   actions,
   onSendReset,
 }: {
   users: User[];
+  organizations: Organization[];
   actions: RowActions<User>;
   onSendReset: (user: User) => void;
 }) {
   const [filter, setFilter] = useState<string>("ALL");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [organizationFilter, setOrganizationFilter] = useState<string>(ALL_ORGANIZATIONS);
+
+  // Matched by stable id. A selection that is no longer in the latest organization list falls back to All.
+  const activeOrganizationId = organizations.some((o) => o.id === organizationFilter)
+    ? organizationFilter
+    : ALL_ORGANIZATIONS;
+  const selectedOrganizationName = organizations.find((o) => o.id === activeOrganizationId)?.companyName;
 
   const filtered = useMemo(() => {
     const term = search.toLowerCase();
     return users.filter((u) => {
       const matchFilter = filter === "ALL" || u.status === filter;
+      // Users with no organization id, or one not in the list, appear only under All Organizations.
+      const matchOrganization =
+        activeOrganizationId === ALL_ORGANIZATIONS || u.organizationId === activeOrganizationId;
       const matchSearch =
         `${u.firstName} ${u.lastName}`.toLowerCase().includes(term) ||
         u.email.toLowerCase().includes(term) ||
         (u.organization?.companyName || "").toLowerCase().includes(term);
-      return matchFilter && matchSearch;
+      return matchFilter && matchOrganization && matchSearch;
     });
-  }, [users, filter, search]);
+  }, [users, filter, search, activeOrganizationId]);
 
   const { page: safePage, rows } = paginate(filtered, page, PER_PAGE);
 
@@ -676,8 +759,22 @@ function UsersTable({
         setPage(1);
       }}
       searchPlaceholder="Search by name, email, or organization..."
+      toolbar={
+        <OrganizationFilterSelect
+          organizations={organizations}
+          value={activeOrganizationId}
+          onChange={(value) => {
+            setOrganizationFilter(value);
+            setPage(1);
+          }}
+        />
+      }
       columns={["Name", "Email", "Role", "Organization", "Status", "Joined", "Actions"]}
-      emptyText="No users found."
+      emptyText={
+        activeOrganizationId === ALL_ORGANIZATIONS
+          ? "No users found."
+          : `No users found in ${selectedOrganizationName ?? "this organization"}.`
+      }
       total={filtered.length}
       page={safePage}
       perPage={PER_PAGE}
@@ -722,6 +819,8 @@ const actionLabels: Record<string, string> = {
   ORGANIZATION_DELETED: "Permanently deleted organization",
   ORGANIZATION_EXPORTED: "Downloaded organization data",
   USER_EXPORTED: "Downloaded user data",
+  WORKZEN_ACCESS_GRANTED: "Granted WorkZen access",
+  WORKZEN_ACCESS_REVOKED: "Revoked WorkZen access",
 };
 
 function ActivityTable({ logs }: { logs: AuditLog[] }) {
