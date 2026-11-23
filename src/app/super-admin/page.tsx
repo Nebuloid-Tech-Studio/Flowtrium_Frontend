@@ -21,6 +21,7 @@ import OrganizationDetailModal from "@/components/super-admin/OrganizationDetail
 import OrganizationFilterSelect, { ALL_ORGANIZATIONS } from "@/components/super-admin/OrganizationFilterSelect";
 import AccessRequestDetailModal from "@/components/super-admin/AccessRequestDetailModal";
 import SupportInboxPanel from "@/components/super-admin/SupportInboxPanel";
+import WorkzenRequestsPanel from "@/components/super-admin/WorkzenRequestsPanel";
 import { SUPPORT_TICKETS_ENABLED } from "@/lib/support-activation";
 import type { NavSection } from "@/components/dashboard/Sidebar";
 import { StatCardGrid } from "@/components/dashboard/StatsCards";
@@ -93,7 +94,7 @@ type RowActions<T> = {
   download: (row: T) => void;
 };
 
-type View = "dashboard" | "requests" | "organizations" | "users" | "activity" | "support";
+type View = "dashboard" | "requests" | "organizations" | "users" | "activity" | "support" | "workzen-requests";
 
 const PER_PAGE = 8;
 
@@ -165,7 +166,7 @@ function SuperAdminDashboard() {
   const searchParams = useSearchParams();
   const tab = searchParams.get("tab");
   const view: View =
-    tab === "requests" || tab === "organizations" || tab === "users" || tab === "activity" ||
+    tab === "requests" || tab === "organizations" || tab === "users" || tab === "activity" || tab === "workzen-requests" ||
     (tab === "support" && SUPPORT_TICKETS_ENABLED)
       ? tab
       : "dashboard";
@@ -374,6 +375,8 @@ function SuperAdminDashboard() {
           badge: pendingRequests.length,
         },
         { label: "Organizations", icon: Building2, href: "/super-admin?tab=organizations", active: view === "organizations" },
+        // Owners' requests to add WorkZen + Attendance. Approving one enables the WORKZEN entitlement.
+        { label: "WorkZen Requests", icon: ClipboardList, href: "/super-admin?tab=workzen-requests", active: view === "workzen-requests" },
         { label: "Users", icon: Users, href: "/super-admin?tab=users", active: view === "users" },
       ],
     },
@@ -460,6 +463,8 @@ function SuperAdminDashboard() {
                 />
               ) : view === "activity" ? (
                 <ActivityTable logs={auditLogs} />
+              ) : view === "workzen-requests" ? (
+                <WorkzenRequestsPanel organizations={organizations} />
               ) : view === "support" ? (
                 <SupportInboxPanel organizations={organizations} />
               ) : (
