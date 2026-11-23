@@ -41,6 +41,7 @@ import { cn, decodeAccessToken } from "@/lib/utils";
 import { useUnreadMessages } from "@/hooks/use-unread-messages";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import RequestWorkZenAccessModal from "@/components/licensing/RequestWorkZenAccessModal";
+import { useTrackingAccess } from "@/hooks/use-tracking-access";
 import { useWorkzenLicense } from "@/hooks/use-workzen-license";
 
 type SubNavItem = {
@@ -97,6 +98,8 @@ const yourTimeNavItems: NavItemData[] = [
   { label: "Holiday Calendar", icon: CalendarDays, href: "/holiday-calendar" },
   { label: "Corrections", icon: FileEdit, href: "/corrections" },
   { label: "Team Attendance Reports", icon: BarChart3, href: "/team-attendance-reports" },
+  // Owner-only, and only when the server says this user may open it (see useTrackingAccess below).
+  { label: "Tracking", icon: Clock3, href: "/tracking" },
 ];
 
 const systemNavItems: NavItemData[] = [
@@ -166,6 +169,9 @@ export default function Sidebar({
   // WorkZen licence (UNTESTED). `license.status` is "off" unless the frontend enforcement switch is on, so nothing
   // below changes today's menu until it is. Custom `sections` (the Super Admin menu) are never filtered here.
   const license = useWorkzenLicense();
+  // Tracking menu entry (UNTESTED): shown only when the server's own answer is "allowed". Loading, unavailable and
+  // denied (including every non-Owner) all leave it out. Nothing here decides access; the server does.
+  const tracking = useTrackingAccess();
   const [upgradeOpen, setUpgradeOpen] = useState(false);
 
   useEffect(() => {
@@ -202,6 +208,7 @@ export default function Sidebar({
   for (const [label, permission] of Object.entries(permissionMenus)) {
     if (permissions !== null && !permissions.includes(permission)) hidden.push(label);
   }
+  if (tracking.status !== "allowed") hidden.push("Tracking");
   // Team Attendance Reports is Owner-only
   if (tokenRole !== "OWNER") hidden.push("Team Attendance Reports");
   // An organization Owner reads everyone's time in Team Attendance Reports, so the personal My Attendance, My Leaves and

@@ -2,6 +2,7 @@ import type { ApiResponse } from "@/lib/api";
 import { authFetch } from "@/lib/utils";
 import {
   type MyWorkzenAttendance,
+  type WorkzenIdleResponse,
   WorkzenRequestError,
   type WorkzenSessionsResponse,
   type WorkzenSummary,
@@ -66,6 +67,12 @@ export const getOrgWorkzenSummary = (
 ) =>
   request<WorkzenSummary>(
     `/organization/workzen/attendance/summary${query({ ...params })}`,
+  );
+
+/** Owner with Tracking access only: idle time per mapped employee for the range. */
+export const getOrgWorkzenIdle = (params: Pick<WorkzenRangeParams, "from" | "to" | "externalEmployeeId">) =>
+  request<WorkzenIdleResponse>(
+    `/organization/workzen/attendance/idle${query({ ...params })}`,
   );
 
 /** Owner only: mapped employees, used for the employee filter. */

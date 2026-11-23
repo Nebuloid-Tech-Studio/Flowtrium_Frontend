@@ -86,6 +86,24 @@ export type MyWorkzenAttendance =
       timezone: string;
     };
 
+/**
+ * Idle time per mapped employee for a date range, as WorkZen reports it (GET /attendance/idle). `idleSeconds` is the
+ * total idle time inside the range. WorkZen does not say whether the employee is idle at this moment.
+ */
+export interface WorkzenIdleResponse {
+  externalEmployeeId: string | null;
+  from: string;
+  to: string;
+  timezone: string;
+  totalIdleSeconds: number;
+  employees: Array<{
+    externalEmployeeId: string;
+    employee: { id: string; name?: string; email?: string } | null;
+    idleSeconds: number;
+    intervalCount: number;
+  }>;
+}
+
 /** Error codes returned by Flowtrium's WorkZen routes (see workzen.routes / workzen-connection.service). */
 export type WorkzenErrorCode =
   | "not_connected"
