@@ -29,6 +29,16 @@ interface WorkzenLicense {
   status: "ENABLED" | "DISABLED";
   grantedAt: string | null;
   revokedAt: string | null;
+  /**
+   * Tracking screen access (UNTESTED). `globalMode` true means every WorkZen-licensed Owner already has Tracking, so no
+   * per-organization control is shown. Absent when the server does not report it.
+   */
+  tracking?: {
+    globalMode: boolean;
+    status: "ENABLED" | "DISABLED";
+    grantedAt: string | null;
+    revokedAt: string | null;
+  };
 }
 
 interface OrganizationDetailModalProps {
@@ -134,8 +144,42 @@ export default function OrganizationDetailModal({
     }
   }
 
+  const [trackingFeedback, setTrackingFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+
+  async function changeTracking(enable: boolean) {
+    if (saving || !detail) return;
+    const message = enable
+      ? `Grant the Tracking screen to ${detail.companyName}? Their Owner will see Tracking in the menu.`
+      : `Revoke the Tracking screen from ${detail.companyName}? Their Owner will no longer see Tracking.`;
+    if (!window.confirm(message)) return;
+
+    setSaving(true);
+    setTrackingFeedback(null);
+    try {
+      const res = await authFetch(`/admin/organizations/${organizationId}/entitlements/WORKZEN_TRACKING`, {
+        method: "PUT",
+        body: JSON.stringify({ enabled: enable }),
+      });
+      if (!res.ok) throw new Error(await readMessage(res, "The change was not saved. Nothing was changed."));
+      setTrackingFeedback({ type: "success", message: enable ? "Tracking granted." : "Tracking revoked." });
+      const refreshed = await authFetch(`/admin/organizations/${organizationId}/entitlements`);
+      if (refreshed.ok) setLicense((await refreshed.json()).data as WorkzenLicense);
+      onChanged();
+    } catch (err) {
+      setTrackingFeedback({
+        type: "error",
+        message: err instanceof Error ? err.message : "The change was not saved. Nothing was changed.",
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const licenseUnavailable = !loading && (license === null || detail?.workzenLicense.status === "UNAVAILABLE");
   const licenseEnabled = license?.status === "ENABLED";
+  // Shown only in per-organization testing mode. In global mode every licensed Owner has Tracking, so there is nothing to set.
+  const trackingControlVisible = !licenseUnavailable && !!license?.tracking && !license.tracking.globalMode;
+  const trackingGranted = license?.tracking?.status === "ENABLED";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -279,6 +323,55 @@ export default function OrganizationDetailModal({
                 </p>
               )}
             </section>
+
+            {trackingControlVisible && (
+              <section className="rounded-xl border border-[#D9DBEA] p-4">
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-[13px] font-semibold text-[#080D69]">Tracking screen</h3>
+                    <p className="mt-1 text-[11px] leading-relaxed text-[#5F6799]">
+                      Per-organization testing mode. Lets this organization&apos;s Owner open Activity Tracking and Live
+                      Screens. It also needs WorkZen + Attendance above.
+                    </p>
+                  </div>
+                  {trackingGranted ? (
+                    <Badge variant="success">Granted</Badge>
+                  ) : (
+                    <Badge variant="info">Not granted</Badge>
+                  )}
+                </div>
+
+                <div className="mt-3 flex items-center justify-between gap-3">
+                  <p className="text-[11px] text-[#5F6799]">
+                    {trackingGranted
+                      ? `Granted on ${formatDate(license?.tracking?.grantedAt)}.`
+                      : !licenseEnabled
+                        ? "Enable WorkZen + Attendance first."
+                        : license?.tracking?.revokedAt
+                          ? `Revoked on ${formatDate(license.tracking.revokedAt)}.`
+                          : "Not granted to this organization."}
+                  </p>
+                  {trackingGranted ? (
+                    <Button variant="outline" size="sm" disabled={saving} onClick={() => changeTracking(false)}>
+                      {saving ? "Saving…" : "Revoke Tracking"}
+                    </Button>
+                  ) : (
+                    <Button size="sm" disabled={saving || !licenseEnabled} onClick={() => changeTracking(true)}>
+                      {saving ? "Saving…" : "Grant Tracking"}
+                    </Button>
+                  )}
+                </div>
+
+                {trackingFeedback && (
+                  <p
+                    role="status"
+                    className={`mt-3 text-[11px] ${trackingFeedback.type === "success" ? "text-[#16A34A]" : "text-[#EF4444]"}`}
+                  >
+                    {trackingFeedback.message}
+                  </p>
+                )}
+              </section>
+            )}
 
             <p className="text-[11px] text-[#5F6799]">
               Activate, deactivate, export and deletion remain available from the Organizations table.
