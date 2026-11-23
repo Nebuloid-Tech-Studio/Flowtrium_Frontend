@@ -49,6 +49,7 @@ const PROTECTED_ROUTES = [
   "/reports",
   "/settings",
   "/tasks",
+  "/team-attendance-reports",
   "/user-management",
   "/users",
 ];

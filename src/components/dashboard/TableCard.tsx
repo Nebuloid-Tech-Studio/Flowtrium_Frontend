@@ -14,6 +14,7 @@ export default function TableCard({
   search,
   onSearchChange,
   searchPlaceholder = "Search...",
+  toolbar,
   columns,
   emptyText,
   total,
@@ -29,6 +30,8 @@ export default function TableCard({
   search: string;
   onSearchChange: (value: string) => void;
   searchPlaceholder?: string;
+  /** Optional controls shown beside the search box. Omitted by every existing table, so their layout is unchanged. */
+  toolbar?: ReactNode;
   columns: string[];
   emptyText: string;
   total: number;
@@ -65,8 +68,14 @@ export default function TableCard({
         )}
       </div>
 
-      <div className="border-b border-[#D9DBEA] px-4 py-2.5">
-        <div className="relative max-w-[260px]">
+      <div
+        className={
+          toolbar
+            ? "flex flex-wrap items-center gap-2 border-b border-[#D9DBEA] px-4 py-2.5"
+            : "border-b border-[#D9DBEA] px-4 py-2.5"
+        }
+      >
+        <div className={toolbar ? "relative min-w-[180px] max-w-[260px] flex-1" : "relative max-w-[260px]"}>
           <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5F6799]" />
           <input
             type="text"
@@ -76,6 +85,7 @@ export default function TableCard({
             className="w-full rounded-md border border-[#D9DBEA] py-1.5 pl-8 pr-2.5 text-[11px] text-[#5F6799] outline-none placeholder:text-[#5F6799]/50 focus:border-[#080D69]"
           />
         </div>
+        {toolbar}
       </div>
 
       <div className="overflow-x-auto">

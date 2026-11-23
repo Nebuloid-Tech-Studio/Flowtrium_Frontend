@@ -4,6 +4,8 @@ import { ChevronDown, LifeBuoy, Mail } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import PageHeader from "@/components/navigation/PageHeader";
+import MySupportTickets from "@/components/support/MySupportTickets";
+import { SUPPORT_TICKETS_ENABLED } from "@/lib/support-activation";
 import { decodeAccessToken } from "@/lib/utils";
 
 // The address people should write to for help, set as NEXT_PUBLIC_SUPPORT_EMAIL in the
@@ -146,6 +148,10 @@ export default function HelpSupportPage() {
           </div>
         </div>
       </div>
+
+      {/* Support tickets. Rendered (and its requests made) only once SUPPORT_TICKETS_ENABLED is switched on after
+          the backend is activated; until then nothing here exists and no /support endpoint is called. */}
+      {SUPPORT_TICKETS_ENABLED && <MySupportTickets />}
     </div>
   );
 }

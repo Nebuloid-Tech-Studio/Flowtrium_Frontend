@@ -1,3 +1,4 @@
+import WorkTimeGate from "@/components/licensing/WorkTimeGate";
 import AppShell from "@/components/layout/AppShell";
 import YourTimeProviders from "@/components/layout/YourTimeProviders";
 
@@ -8,7 +9,7 @@ export default function MyLeavesLayout({
 }) {
   return (
     <YourTimeProviders>
-      <AppShell activePage="My Leaves">{children}</AppShell>
+      <AppShell activePage="My Leaves"><WorkTimeGate>{children}</WorkTimeGate></AppShell>
     </YourTimeProviders>
   );
 }

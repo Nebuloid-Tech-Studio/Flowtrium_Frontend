@@ -11,6 +11,7 @@ import WorkZenCard from "@/components/settings/WorkZenCard";
 import PageHeader from "@/components/navigation/PageHeader";
 import { useConnectGoogleCalendar } from "@/hooks/use-google-calendar";
 import { useConnectGoogleDrive } from "@/hooks/use-google-drive";
+import { useWorkzenLicense } from "@/hooks/use-workzen-license";
 import { decodeAccessToken } from "@/lib/utils";
 
 function IntegrationsContent() {
@@ -28,6 +29,10 @@ function IntegrationsContent() {
   useEffect(() => {
     setRole(decodeAccessToken()?.role ?? null);
   }, []);
+
+  // WorkZen card (UNTESTED): drawn only when the licence switch is off (today's behaviour) or the entitlement is
+  // confirmed ENABLED. Loading, unavailable and disabled all leave it out. Google integrations are not affected.
+  const workzenLicense = useWorkzenLicense();
 
   const googleDriveParam = searchParams.get("googleDrive");
   const googleCalendarParam = searchParams.get("googleCalendar");
@@ -175,7 +180,7 @@ function IntegrationsContent() {
 
       <GoogleCalendarCard onReconnect={handleConnectCalendar} />
       <ChatIntegrationCard />
-      {role === "OWNER" && (
+      {role === "OWNER" && workzenLicense.allowed && (
         <WorkZenCard
           onToast={(type, message) => setToast({ type, message })}
         />
