@@ -68,6 +68,7 @@ jobs:
             { echo "=== $(basename "$f")"; echo "$clean" | grep -E "^(ℹ )?(tests|pass|fail|cancelled|skipped) " || true; } >> "$out/summary.txt"
             echo "$clean" | grep -nE "$ANNOTATE_PATTERN" | head -150 | cut -c1-300 > "$out/$(basename "$f" .log).failures.txt" || true
             echo "$clean" | tail -n 120 | cut -c1-300 > "$out/$(basename "$f" .log).tail.txt"
+            echo "$clean" | grep -n -B2 -A40 -E "^ +not ok|^not ok" | head -300 | cut -c1-300 > "$out/$(basename "$f" .log).context.txt" || true
           done
           cd "$out"
           git init -q . && git config user.name "ci-results" && git config user.email "ci-results@users.noreply.github.com"
@@ -107,6 +108,7 @@ jobs:
             { echo "=== $(basename "$f")"; echo "$clean" | grep -E "^(ℹ )?(tests|pass|fail|cancelled|skipped) " || true; } >> "$out/summary.txt"
             echo "$clean" | grep -nE "$ANNOTATE_PATTERN" | head -150 | cut -c1-300 > "$out/$(basename "$f" .log).failures.txt" || true
             echo "$clean" | tail -n 120 | cut -c1-300 > "$out/$(basename "$f" .log).tail.txt"
+            echo "$clean" | grep -n -B2 -A40 -E "^ +not ok|^not ok" | head -300 | cut -c1-300 > "$out/$(basename "$f" .log).context.txt" || true
           done
           cd "$out"
           git init -q . && git config user.name "ci-results" && git config user.email "ci-results@users.noreply.github.com"
@@ -146,6 +148,7 @@ jobs:
             { echo "=== $(basename "$f")"; echo "$clean" | grep -E "^(ℹ )?(tests|pass|fail|cancelled|skipped) " || true; } >> "$out/summary.txt"
             echo "$clean" | grep -nE "$ANNOTATE_PATTERN" | head -150 | cut -c1-300 > "$out/$(basename "$f" .log).failures.txt" || true
             echo "$clean" | tail -n 120 | cut -c1-300 > "$out/$(basename "$f" .log).tail.txt"
+            echo "$clean" | grep -n -B2 -A40 -E "^ +not ok|^not ok" | head -300 | cut -c1-300 > "$out/$(basename "$f" .log).context.txt" || true
           done
           cd "$out"
           git init -q . && git config user.name "ci-results" && git config user.email "ci-results@users.noreply.github.com"
@@ -186,6 +189,7 @@ jobs:
             { echo "=== $(basename "$f")"; echo "$clean" | grep -E "^(ℹ )?(tests|pass|fail|cancelled|skipped) " || true; } >> "$out/summary.txt"
             echo "$clean" | grep -nE "$ANNOTATE_PATTERN" | head -150 | cut -c1-300 > "$out/$(basename "$f" .log).failures.txt" || true
             echo "$clean" | tail -n 120 | cut -c1-300 > "$out/$(basename "$f" .log).tail.txt"
+            echo "$clean" | grep -n -B2 -A40 -E "^ +not ok|^not ok" | head -300 | cut -c1-300 > "$out/$(basename "$f" .log).context.txt" || true
           done
           cd "$out"
           git init -q . && git config user.name "ci-results" && git config user.email "ci-results@users.noreply.github.com"
