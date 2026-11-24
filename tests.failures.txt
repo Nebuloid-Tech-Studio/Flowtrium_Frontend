@@ -1,0 +1,4 @@
+14:    not ok 3 - gives up, stops the session and says why when the indicator never appears
+61:not ok 1 - starting a view
+67:  error: '1 subtest failed'
+68:  code: 'ERR_TEST_FAILURE'
