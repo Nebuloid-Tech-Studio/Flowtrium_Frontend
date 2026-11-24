@@ -179,6 +179,7 @@ function setup(options: { startedConfirmed?: boolean } = {}) {
 async function streaming(env: ReturnType<typeof setup>) {
   // start() only settles when the stream ends, so it is not awaited here.
   void env.viewer.start(42);
+  await flush();
   await env.clock.advance(INDICATOR_POLL_MS);
   await flush();
   const socket = env.sockets[0];
@@ -220,6 +221,7 @@ describe("starting a view", () => {
     const env = setup();
     env.setGetSession(async () => session({ indicatorConfirmed: false }));
     void env.viewer.start(42);
+    await flush(); // let start() reach its first wait before time moves
     await env.clock.advance(INDICATOR_WAIT_MS + INDICATOR_POLL_MS * 2);
     const state = env.viewer.getState();
     assert.equal(state.phase, "error");
