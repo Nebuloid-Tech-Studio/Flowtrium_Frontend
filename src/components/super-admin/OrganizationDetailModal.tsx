@@ -39,6 +39,11 @@ interface WorkzenLicense {
     grantedAt: string | null;
     revokedAt: string | null;
   };
+  liveScreens?: {
+    status: "ENABLED" | "DISABLED";
+    grantedAt: string | null;
+    revokedAt: string | null;
+  };
 }
 
 interface OrganizationDetailModalProps {
@@ -145,6 +150,36 @@ export default function OrganizationDetailModal({
   }
 
   const [trackingFeedback, setTrackingFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const [liveFeedback, setLiveFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+
+  async function changeLiveScreens(enable: boolean) {
+    if (saving || !detail) return;
+    const message = enable
+      ? `Enable Live Screens for ${detail.companyName}?`
+      : `Disable Live Screens for ${detail.companyName}? Active viewing sessions will be stopped.`;
+    if (!window.confirm(message)) return;
+    setSaving(true);
+    setLiveFeedback(null);
+    try {
+      const res = await authFetch(`/admin/organizations/${organizationId}/entitlements/WORKZEN_LIVE_SCREENS`, {
+        method: "PUT",
+        body: JSON.stringify({ enabled: enable }),
+      });
+      if (!res.ok) throw new Error(await readMessage(res, "The change could not be saved."));
+      setLicense(null);
+      const refreshed = await authFetch(`/admin/organizations/${organizationId}/entitlements`);
+      if (!refreshed.ok) {
+        throw new Error("Access changed, but the latest status could not be loaded. Reopen this organization.");
+      }
+      setLicense((await refreshed.json()).data as WorkzenLicense);
+      setLiveFeedback({ type: "success", message: enable ? "Live Screens enabled." : "Live Screens disabled; active sessions are being stopped." });
+      onChanged();
+    } catch (err) {
+      setLiveFeedback({ type: "error", message: err instanceof Error ? err.message : "The change could not be saved." });
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function changeTracking(enable: boolean) {
     if (saving || !detail) return;
@@ -372,6 +407,31 @@ export default function OrganizationDetailModal({
                 )}
               </section>
             )}
+
+            <section className="rounded-xl border border-[#D9DBEA] p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-[13px] font-semibold text-[#080D69]">Live Screens</h3>
+                  <p className="mt-1 text-[11px] leading-relaxed text-[#5F6799]">
+                    Control live viewing for this organization. WorkZen and Tracking access are managed separately.
+                  </p>
+                </div>
+                <Badge variant={license?.liveScreens?.status === "ENABLED" ? "success" : "info"}>
+                  {!license?.liveScreens ? "Unavailable" : license.liveScreens.status === "ENABLED" ? "Enabled" : "Disabled"}
+                </Badge>
+              </div>
+              {license?.liveScreens && (
+                <div className="mt-3 flex items-center justify-between gap-3">
+                  <p className="text-[11px] text-[#5F6799]">
+                    {license.liveScreens.status === "ENABLED" ? `Enabled on ${formatDate(license.liveScreens.grantedAt)}.` : "Live viewing is disabled."}
+                  </p>
+                  <Button variant={license.liveScreens.status === "ENABLED" ? "outline" : "primary"} size="sm" disabled={saving} onClick={() => changeLiveScreens(license.liveScreens?.status !== "ENABLED")}>
+                    {saving ? "Saving…" : license.liveScreens.status === "ENABLED" ? "Disable Live Screens" : "Enable Live Screens"}
+                  </Button>
+                </div>
+              )}
+              {liveFeedback && <output className={`mt-3 block text-[11px] ${liveFeedback.type === "success" ? "text-[#16A34A]" : "text-[#EF4444]"}`}>{liveFeedback.message}</output>}
+            </section>
 
             <p className="text-[11px] text-[#5F6799]">
               Activate, deactivate, export and deletion remain available from the Organizations table.
