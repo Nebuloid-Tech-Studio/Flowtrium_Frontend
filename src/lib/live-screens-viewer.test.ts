@@ -8,6 +8,7 @@ import {
   LiveViewer,
   MAX_RECONNECTS,
   MONITOR_INTERVAL_MS,
+  isRetryable,
   isRevocation,
   messageForLiveCode,
   type SocketLike,
@@ -483,5 +484,119 @@ describe("messages", () => {
     }
     assert.equal(messageForLiveCode(undefined), messageForLiveCode(null));
     assert.doesNotMatch(Object.values({ a: messageForLiveCode("WORKZEN_ERROR") }).join(" "), /ticket|token/i);
+  });
+});
+
+describe("LINK_LAPSED (WorkZen is waiting for the next link renewal)", () => {
+  const lapsed = () => new LiveScreensRequestError("LINK_LAPSED", "x", 409);
+
+  function viewerWith(env: ReturnType<typeof setup>, api: ViewerApi, sockets: FakeSocket[]) {
+    return new LiveViewer({
+      api,
+      createSocket: (url) => {
+        const socket = new FakeSocket(url);
+        sockets.push(socket);
+        return socket;
+      },
+      createObjectUrl: () => "blob:x",
+      revokeObjectUrl: () => undefined,
+      timers: env.clock,
+      now: () => env.clock.time,
+    });
+  }
+
+  it("has a friendly message and counts as retryable, never as permission", () => {
+    assert.match(messageForLiveCode("LINK_LAPSED"), /Reconnecting to WorkZen.*few seconds/i);
+    assert.ok(isRetryable("LINK_LAPSED"));
+    assert.ok(isRetryable("WORKZEN_UNAVAILABLE"));
+    assert.ok(isRetryable("CONNECTION_LOST"));
+    assert.ok(!isRetryable("LINK_REQUIRED"));
+    assert.ok(!isRetryable(null));
+    assert.ok(!isRevocation(lapsed()), "a lapsed link is temporary, not a revocation");
+  });
+
+  it("shows the friendly message when starting fails, and a manual retry then works", async () => {
+    const env = setup({ startedConfirmed: true });
+    let fail = true;
+    const sockets: FakeSocket[] = [];
+    const viewer = viewerWith(
+      env,
+      {
+        startSession: async () => {
+          if (fail) throw lapsed();
+          return session({ indicatorConfirmed: true });
+        },
+        getSession: async () => session({ indicatorConfirmed: true }),
+        issueTicket: async () => ticket(1),
+        stopSession: async () => session({ status: "ENDED" }),
+      },
+      sockets,
+    );
+    await viewer.start(42);
+    assert.equal(viewer.getState().phase, "error");
+    assert.equal(viewer.getState().errorCode, "LINK_LAPSED");
+    assert.match(viewer.getState().message ?? "", /Reconnecting to WorkZen/);
+    assert.equal(sockets.length, 0);
+
+    fail = false;
+    void viewer.start(42); // the manual "Try again"
+    await flush();
+    assert.equal(sockets.length, 1);
+    assert.notEqual(viewer.getState().phase, "error");
+  });
+
+  it("shows the message when the ticket request is lapsed, and a retry then gets a ticket", async () => {
+    const env = setup({ startedConfirmed: true });
+    let lapse = true;
+    let tickets = 0;
+    const sockets: FakeSocket[] = [];
+    const viewer = viewerWith(
+      env,
+      {
+        startSession: async () => session({ indicatorConfirmed: true }),
+        getSession: async () => session({ indicatorConfirmed: true }),
+        issueTicket: async () => {
+          if (lapse) throw lapsed();
+          tickets += 1;
+          return ticket(tickets);
+        },
+        stopSession: async () => session({ status: "ENDED" }),
+      },
+      sockets,
+    );
+    await viewer.start(42);
+    assert.equal(viewer.getState().errorCode, "LINK_LAPSED");
+    assert.equal(sockets.length, 0, "no socket without a ticket");
+    assert.equal(env.clock.pending, 0, "the failed attempt left nothing running");
+
+    lapse = false;
+    void viewer.start(42);
+    await flush();
+    assert.equal(sockets.length, 1);
+    sockets[0].open();
+    assert.equal(JSON.parse(sockets[0].sent[0]).ticket, "ticket-1");
+  });
+
+  it("does not keep an open stream alive on it: one is tolerated, three in a row close it", async () => {
+    const env = setup({ startedConfirmed: true });
+    await streaming(env);
+    env.setGetSession(async () => {
+      throw lapsed();
+    });
+    await env.clock.advance(MONITOR_INTERVAL_MS);
+    assert.equal(env.viewer.getState().phase, "streaming", "one lapsed check is a failed check, not yet a close");
+    env.setGetSession(async () => session({ indicatorConfirmed: true }));
+    await env.clock.advance(MONITOR_INTERVAL_MS);
+    env.setGetSession(async () => {
+      throw lapsed();
+    });
+    for (let i = 0; i < FAILURE_LIMIT; i += 1) await env.clock.advance(MONITOR_INTERVAL_MS);
+    const state = env.viewer.getState();
+    assert.equal(state.phase, "error");
+    assert.equal(state.errorCode, "CONNECTION_LOST");
+    assert.equal(state.frameUrl, null);
+    assert.equal(env.liveUrls().length, 0);
+    assert.equal(env.clock.pending, 0);
+    assert.ok(env.log.includes("stop"));
   });
 });

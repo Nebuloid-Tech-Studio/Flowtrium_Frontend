@@ -85,6 +85,7 @@ const MESSAGES: Record<string, string> = {
   WORKZEN_NOT_CONNECTED: "WorkZen is not connected for your organization.",
   SCOPE_MISSING: "Live-screen permission has not been granted to WorkZen yet.",
   LINK_REQUIRED: "Link your WorkZen owner account first.",
+  LINK_LAPSED: "Reconnecting to WorkZen. Try again in a few seconds.",
   LINK_PENDING_APPROVAL: "The WorkZen owner has not approved the link yet.",
   LINK_EXPIRED: "That link request expired. Start the link again.",
   LINK_FAILED: "The link could not be completed. Start again.",
@@ -128,6 +129,22 @@ export function messageForLiveCode(code: string | null | undefined): string {
   return (
     (code && MESSAGES[code]) || "Live screens could not complete the request."
   );
+}
+
+/**
+ * Codes that describe a passing condition, so the user may simply try again. LINK_LAPSED means WorkZen is waiting for
+ * the next link renewal. None of these is ever treated as permission: an open stream does not survive them.
+ */
+const RETRYABLE_CODES = new Set([
+  "LINK_LAPSED",
+  "WORKZEN_UNAVAILABLE",
+  "RATE_LIMITED",
+  "NETWORK",
+  "CONNECTION_LOST",
+]);
+
+export function isRetryable(code: string | null | undefined): boolean {
+  return !!code && RETRYABLE_CODES.has(code);
 }
 
 /** Backend codes that mean permission is gone: the stream must close at once and not be retried. */

@@ -4,7 +4,7 @@ import { Eye, Loader2, Monitor, ShieldAlert, Square } from "lucide-react";
 import Button from "@/components/ui/Button";
 import { CARD, TABLE_HEAD } from "@/components/attendance/workzen/styles";
 import { useLiveEmployees, useLiveViewer } from "@/hooks/use-live-screens";
-import { messageForLiveCode } from "@/lib/live-screens-viewer";
+import { isRetryable, messageForLiveCode } from "@/lib/live-screens-viewer";
 import type { LiveEmployee } from "@/types/workzen-live-screens";
 
 // UNTESTED against a running backend. The employee list and the viewer. Everything about who may watch whom is
@@ -95,9 +95,14 @@ export default function LiveViewerSection() {
 
           {state.frameUrl && state.message && <p className="text-[12px] text-[#6B7280]">{state.message}</p>}
           {phase === "error" && (
-            <p role="alert" className="rounded-lg bg-[#FEF2F2] px-3 py-2 text-[12px] text-[#B91C1C]">
-              {state.message ?? messageForLiveCode(state.errorCode)}
-            </p>
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#FEF2F2] px-3 py-2 text-[12px] text-[#B91C1C]">
+              <span>{state.message ?? messageForLiveCode(state.errorCode)}</span>
+              {isRetryable(state.errorCode) && state.employeeId !== null && (
+                <Button variant="outline" size="sm" onClick={() => viewer.start(state.employeeId as number)}>
+                  Try again
+                </Button>
+              )}
+            </div>
           )}
           {phase === "ended" && state.message && <p className="text-[12px] text-[#6B7280]">{state.message}</p>}
         </div>
@@ -106,9 +111,14 @@ export default function LiveViewerSection() {
       {employees.isLoading ? (
         <div className="h-32 animate-pulse rounded-xl bg-gray-100" aria-busy="true" />
       ) : employees.isError ? (
-        <p role="alert" className="rounded-lg bg-[#FEF2F2] px-3 py-2 text-[12px] text-[#B91C1C]">
-          {messageForLiveCode((employees.error as { code?: string }).code)}
-        </p>
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#FEF2F2] px-3 py-2 text-[12px] text-[#B91C1C]">
+          <span>{messageForLiveCode((employees.error as { code?: string }).code)}</span>
+          {isRetryable((employees.error as { code?: string }).code) && (
+            <Button variant="outline" size="sm" onClick={() => void employees.refetch()}>
+              Try again
+            </Button>
+          )}
+        </div>
       ) : (employees.data ?? []).length === 0 ? (
         <p className="rounded-xl border border-dashed border-[#D1D5DB] bg-white px-4 py-6 text-[13px] text-[#6B7280]">
           No mapped employees are available for live viewing yet.
