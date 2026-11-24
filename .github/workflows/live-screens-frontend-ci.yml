@@ -1,0 +1,193 @@
+name: Live screens frontend CI
+
+# Verification for the WorkZen live-screens frontend. It runs on the feature branch, on pull requests, or by hand, and it
+# deploys nothing. Heavy work (TypeScript, the build) happens here, not on a developer laptop.
+#
+# Every step copies its output to a log in $RUNNER_TEMP. A final step in each job pushes a small text summary to a
+# throwaway ci-results/* branch, so the result can be read without access to the private job logs. contents: write is used
+# only for that; it never touches any other branch.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/workzen-live-screens
+  pull_request:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-screens-frontend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  # Public placeholder only. No secrets are used anywhere in this workflow.
+  NEXT_PUBLIC_API_URL: https://api.flowtrium.example.test
+  ANNOTATE_PATTERN: 'error TS|Error:|ERROR|FAIL|failed|Failed to compile|Type error|not ok|✖|npm ERR!|lint/|Found [0-9]+ error'
+  LIVE_FILES: >-
+    src/components/tracking/LiveScreensPanel.tsx
+    src/components/tracking/LiveViewerSection.tsx
+    src/hooks/use-live-screens.ts
+    src/lib/live-screens-viewer.ts
+    src/lib/live-screens-viewer.test.ts
+    src/services/workzen-live-screens.service.ts
+    src/types/workzen-live-screens.ts
+
+jobs:
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Generate Next route types, then typecheck
+        run: |
+          exec > >(tee "$RUNNER_TEMP/typecheck.log") 2>&1
+          npx next typegen
+          npx tsc --noEmit
+      - name: Publish results
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          GH_PUSH_TOKEN: ${{ github.token }}
+        run: |
+          out="$RUNNER_TEMP/results"; mkdir -p "$out"
+          echo "job=${GITHUB_JOB} status=${JOB_STATUS} sha=${GITHUB_SHA} run=${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}" > "$out/summary.txt"
+          for f in "$RUNNER_TEMP"/*.log; do
+            [ -f "$f" ] || continue
+            clean=$(sed 's/\x1b\[[0-9;]*m//g; s/\r//g' "$f")
+            { echo "=== $(basename "$f")"; echo "$clean" | grep -E "^(ℹ )?(tests|pass|fail|cancelled|skipped) " || true; } >> "$out/summary.txt"
+            echo "$clean" | grep -nE "$ANNOTATE_PATTERN" | head -150 | cut -c1-300 > "$out/$(basename "$f" .log).failures.txt" || true
+            echo "$clean" | tail -n 120 | cut -c1-300 > "$out/$(basename "$f" .log).tail.txt"
+          done
+          cd "$out"
+          git init -q . && git config user.name "ci-results" && git config user.email "ci-results@users.noreply.github.com"
+          git add -A && git commit -q -m "CI results for ${GITHUB_SHA::7} (${GITHUB_JOB})"
+          git push -q "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/ci-results/${GITHUB_SHA::7}-${GITHUB_JOB}-${GITHUB_RUN_ATTEMPT}" || echo "could not publish results"
+
+  lint:
+    name: Lint (the live-screen files)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Biome lint
+        run: |
+          exec > >(tee "$RUNNER_TEMP/lint.log") 2>&1
+          # Errors fail the job. Formatting of the older files is left alone.
+          npx biome lint --diagnostic-level=error $LIVE_FILES
+      - name: Publish results
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          GH_PUSH_TOKEN: ${{ github.token }}
+        run: |
+          out="$RUNNER_TEMP/results"; mkdir -p "$out"
+          echo "job=${GITHUB_JOB} status=${JOB_STATUS} sha=${GITHUB_SHA} run=${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}" > "$out/summary.txt"
+          for f in "$RUNNER_TEMP"/*.log; do
+            [ -f "$f" ] || continue
+            clean=$(sed 's/\x1b\[[0-9;]*m//g; s/\r//g' "$f")
+            { echo "=== $(basename "$f")"; echo "$clean" | grep -E "^(ℹ )?(tests|pass|fail|cancelled|skipped) " || true; } >> "$out/summary.txt"
+            echo "$clean" | grep -nE "$ANNOTATE_PATTERN" | head -150 | cut -c1-300 > "$out/$(basename "$f" .log).failures.txt" || true
+            echo "$clean" | tail -n 120 | cut -c1-300 > "$out/$(basename "$f" .log).tail.txt"
+          done
+          cd "$out"
+          git init -q . && git config user.name "ci-results" && git config user.email "ci-results@users.noreply.github.com"
+          git add -A && git commit -q -m "CI results for ${GITHUB_SHA::7} (${GITHUB_JOB})"
+          git push -q "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/ci-results/${GITHUB_SHA::7}-${GITHUB_JOB}-${GITHUB_RUN_ATTEMPT}" || echo "could not publish results"
+
+  test:
+    name: Unit tests (viewer state machine)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Run tests
+        run: |
+          exec > >(tee "$RUNNER_TEMP/tests.log") 2>&1
+          # tsx is fetched for this job only and is not a project dependency. It resolves the "@/..." imports from tsconfig.
+          npx --yes tsx@4 --test src/lib/live-screens-viewer.test.ts
+      - name: Publish results
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          GH_PUSH_TOKEN: ${{ github.token }}
+        run: |
+          out="$RUNNER_TEMP/results"; mkdir -p "$out"
+          echo "job=${GITHUB_JOB} status=${JOB_STATUS} sha=${GITHUB_SHA} run=${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}" > "$out/summary.txt"
+          for f in "$RUNNER_TEMP"/*.log; do
+            [ -f "$f" ] || continue
+            clean=$(sed 's/\x1b\[[0-9;]*m//g; s/\r//g' "$f")
+            { echo "=== $(basename "$f")"; echo "$clean" | grep -E "^(ℹ )?(tests|pass|fail|cancelled|skipped) " || true; } >> "$out/summary.txt"
+            echo "$clean" | grep -nE "$ANNOTATE_PATTERN" | head -150 | cut -c1-300 > "$out/$(basename "$f" .log).failures.txt" || true
+            echo "$clean" | tail -n 120 | cut -c1-300 > "$out/$(basename "$f" .log).tail.txt"
+          done
+          cd "$out"
+          git init -q . && git config user.name "ci-results" && git config user.email "ci-results@users.noreply.github.com"
+          git add -A && git commit -q -m "CI results for ${GITHUB_SHA::7} (${GITHUB_JOB})"
+          git push -q "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/ci-results/${GITHUB_SHA::7}-${GITHUB_JOB}-${GITHUB_RUN_ATTEMPT}" || echo "could not publish results"
+
+  build:
+    name: Production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      NODE_OPTIONS: --max-old-space-size=3072
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: next build
+        run: |
+          exec > >(tee "$RUNNER_TEMP/build.log") 2>&1
+          npx next build
+      - name: Publish results
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          GH_PUSH_TOKEN: ${{ github.token }}
+        run: |
+          out="$RUNNER_TEMP/results"; mkdir -p "$out"
+          echo "job=${GITHUB_JOB} status=${JOB_STATUS} sha=${GITHUB_SHA} run=${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}" > "$out/summary.txt"
+          for f in "$RUNNER_TEMP"/*.log; do
+            [ -f "$f" ] || continue
+            clean=$(sed 's/\x1b\[[0-9;]*m//g; s/\r//g' "$f")
+            { echo "=== $(basename "$f")"; echo "$clean" | grep -E "^(ℹ )?(tests|pass|fail|cancelled|skipped) " || true; } >> "$out/summary.txt"
+            echo "$clean" | grep -nE "$ANNOTATE_PATTERN" | head -150 | cut -c1-300 > "$out/$(basename "$f" .log).failures.txt" || true
+            echo "$clean" | tail -n 120 | cut -c1-300 > "$out/$(basename "$f" .log).tail.txt"
+          done
+          cd "$out"
+          git init -q . && git config user.name "ci-results" && git config user.email "ci-results@users.noreply.github.com"
+          git add -A && git commit -q -m "CI results for ${GITHUB_SHA::7} (${GITHUB_JOB})"
+          git push -q "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/ci-results/${GITHUB_SHA::7}-${GITHUB_JOB}-${GITHUB_RUN_ATTEMPT}" || echo "could not publish results"
