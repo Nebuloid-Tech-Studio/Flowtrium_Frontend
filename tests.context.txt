@@ -1,0 +1,87 @@
+12-      ...
+13-    # Subtest: gives up, stops the session and says why when the indicator never appears
+14:    not ok 3 - gives up, stops the session and says why when the indicator never appears
+15-      ---
+16-      duration_ms: 1.133476
+17-      location: '/home/runner/work/Flowtrium_Frontend/Flowtrium_Frontend/src/lib/live-screens-viewer.test.ts:219:3'
+18-      failureType: 'testCodeFailure'
+19-      error: |-
+20-        Expected values to be strictly equal:
+21-        + actual - expected
+22-        
+23-        + 'waiting-indicator'
+24-        - 'error'
+25-      code: 'ERR_ASSERTION'
+26-      name: 'AssertionError'
+27-      expected: 'error'
+28-      actual: 'waiting-indicator'
+29-      operator: 'strictEqual'
+30-      stack: |-
+31-        TestContext.<anonymous> (/home/runner/work/Flowtrium_Frontend/Flowtrium_Frontend/src/lib/live-screens-viewer.test.ts:225:12)
+32-        async Test.run (node:internal/test_runner/test:797:9)
+33-        async Suite.processPendingSubtests (node:internal/test_runner/test:526:7)
+34-      ...
+35-    # Subtest: shows a clear message for EMPLOYEE_APP_OFFLINE
+36-    ok 4 - shows a clear message for EMPLOYEE_APP_OFFLINE
+37-      ---
+38-      duration_ms: 0.429199
+39-      ...
+40-    # Subtest: shows a clear message for EMPLOYEE_APP_OUTDATED
+41-    ok 5 - shows a clear message for EMPLOYEE_APP_OUTDATED
+42-      ---
+43-      duration_ms: 0.132408
+44-      ...
+45-    # Subtest: shows a clear message for MONITORING_POLICY_DISABLED
+46-    ok 6 - shows a clear message for MONITORING_POLICY_DISABLED
+47-      ---
+48-      duration_ms: 0.190075
+49-      ...
+50-    # Subtest: shows a clear message for EMPLOYEE_NOT_TRACKING
+51-    ok 7 - shows a clear message for EMPLOYEE_NOT_TRACKING
+52-      ---
+53-      duration_ms: 0.122551
+54-      ...
+--
+59-      ...
+60-    1..8
+61:not ok 1 - starting a view
+62-  ---
+63-  duration_ms: 5.723162
+64-  type: 'suite'
+65-  location: '/home/runner/work/Flowtrium_Frontend/Flowtrium_Frontend/src/lib/live-screens-viewer.test.ts:193:1'
+66-  failureType: 'subtestsFailed'
+67-  error: '1 subtest failed'
+68-  code: 'ERR_TEST_FAILURE'
+69-  ...
+70-# Subtest: the stream
+71-    # Subtest: sends the ticket once, as the first message, and nothing before the socket opens
+72-    ok 1 - sends the ticket once, as the first message, and nothing before the socket opens
+73-      ---
+74-      duration_ms: 0.299662
+75-      ...
+76-    # Subtest: shows frames, and revokes each previous frame URL as soon as it is replaced
+77-    ok 2 - shows frames, and revokes each previous frame URL as soon as it is replaced
+78-      ---
+79-      duration_ms: 0.982534
+80-      ...
+81-    # Subtest: closes everything when WorkZen ends the stream
+82-    ok 3 - closes everything when WorkZen ends the stream
+83-      ---
+84-      duration_ms: 2.289492
+85-      ...
+86-    # Subtest: uses a NEW ticket for a reconnect, and only while the session is still allowed
+87-    ok 4 - uses a NEW ticket for a reconnect, and only while the session is still allowed
+88-      ---
+89-      duration_ms: 0.515665
+90-      ...
+91-    # Subtest: does not reconnect when the session has ended or lost its indicator
+92-    ok 5 - does not reconnect when the session has ended or lost its indicator
+93-      ---
+94-      duration_ms: 2.256104
+95-      ...
+96-    # Subtest: stops reconnecting after a limited number of attempts
+97-    ok 6 - stops reconnecting after a limited number of attempts
+98-      ---
+99-      duration_ms: 0.709666
+100-      ...
+101-    # Subtest: asks for a fresh ticket when WorkZen says the ticket expired, and shows an error for other live errors

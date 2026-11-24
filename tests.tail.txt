@@ -1,0 +1,120 @@
+    ok 6 - stops reconnecting after a limited number of attempts
+      ---
+      duration_ms: 0.709666
+      ...
+    # Subtest: asks for a fresh ticket when WorkZen says the ticket expired, and shows an error for other live errors
+    ok 7 - asks for a fresh ticket when WorkZen says the ticket expired, and shows an error for other live errors
+      ---
+      duration_ms: 0.469255
+      ...
+    # Subtest: gives up on a socket that never answers the handshake
+    ok 8 - gives up on a socket that never answers the handshake
+      ---
+      duration_ms: 2.246134
+      ...
+    1..8
+ok 2 - the stream
+  ---
+  duration_ms: 10.175511
+  type: 'suite'
+  ...
+# Subtest: revocation while the stream is open
+    # Subtest: polls the session every few seconds and closes at once when it is no longer ACTIVE
+    ok 1 - polls the session every few seconds and closes at once when it is no longer ACTIVE
+      ---
+      duration_ms: 0.807133
+      ...
+    # Subtest: closes at once when the backend answers 409 LINK_REQUIRED
+    ok 2 - closes at once when the backend answers 409 LINK_REQUIRED
+      ---
+      duration_ms: 0.778322
+      ...
+    # Subtest: closes at once when the backend answers 409 REVOCATION_PENDING
+    ok 3 - closes at once when the backend answers 409 REVOCATION_PENDING
+      ---
+      duration_ms: 0.579843
+      ...
+    # Subtest: closes at once when the backend answers 404 SESSION_NOT_FOUND
+    ok 4 - closes at once when the backend answers 404 SESSION_NOT_FOUND
+      ---
+      duration_ms: 3.260743
+      ...
+    # Subtest: closes at once when the backend answers 403 FEATURE_LOCKED
+    ok 5 - closes at once when the backend answers 403 FEATURE_LOCKED
+      ---
+      duration_ms: 0.422473
+      ...
+    # Subtest: closes at once when the backend answers 403 WORKZEN_OWNER_REQUIRED
+    ok 6 - closes at once when the backend answers 403 WORKZEN_OWNER_REQUIRED
+      ---
+      duration_ms: 0.401602
+      ...
+    # Subtest: closes at once when the backend answers 401 UNAUTHENTICATED
+    ok 7 - closes at once when the backend answers 401 UNAUTHENTICATED
+      ---
+      duration_ms: 1.706685
+      ...
+    # Subtest: fails closed after repeated checks that cannot be answered, but not on a single hiccup
+    ok 8 - fails closed after repeated checks that cannot be answered, but not on a single hiccup
+      ---
+      duration_ms: 0.99425
+      ...
+    # Subtest: classifies which errors mean permission is gone
+    ok 9 - classifies which errors mean permission is gone
+      ---
+      duration_ms: 0.161218
+      ...
+    1..9
+ok 3 - revocation while the stream is open
+  ---
+  duration_ms: 9.454368
+  type: 'suite'
+  ...
+# Subtest: stopping and cleaning up
+    # Subtest: Stop viewing stops the session, closes the socket and leaves nothing running
+    ok 1 - Stop viewing stops the session, closes the socket and leaves nothing running
+      ---
+      duration_ms: 0.395088
+      ...
+    # Subtest: dispose (the component unmounts) closes the socket, clears timers and frame URLs, and stops the session
+    ok 2 - dispose (the component unmounts) closes the socket, clears timers and frame URLs, and stops the session
+      ---
+      duration_ms: 0.389794
+      ...
+    # Subtest: a session that was started just as the user stopped is stopped too
+    ok 3 - a session that was started just as the user stopped is stopped too
+      ---
+      duration_ms: 0.15796
+      ...
+    # Subtest: ignores a second start while one is running
+    ok 4 - ignores a second start while one is running
+      ---
+      duration_ms: 0.145921
+      ...
+    1..4
+ok 4 - stopping and cleaning up
+  ---
+  duration_ms: 1.220006
+  type: 'suite'
+  ...
+# Subtest: messages
+    # Subtest: has a fixed plain-language message for every backend code and a safe fallback
+    ok 1 - has a fixed plain-language message for every backend code and a safe fallback
+      ---
+      duration_ms: 0.18758
+      ...
+    1..1
+ok 5 - messages
+  ---
+  duration_ms: 0.243297
+  type: 'suite'
+  ...
+1..5
+# tests 30
+# suites 5
+# pass 29
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 349.145854
