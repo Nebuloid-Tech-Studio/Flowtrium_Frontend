@@ -1,0 +1,120 @@
+      duration_ms: 0.058337
+      ...
+    # Subtest: ignores a target that cannot be searched
+    ok 5 - ignores a target that cannot be searched
+      ---
+      duration_ms: 0.056455
+      ...
+    1..5
+ok 9 - row click
+  ---
+  duration_ms: 1.368167
+  type: 'suite'
+  ...
+# Subtest: row keyboard
+    # Subtest: opens the subtask on Enter or Space when the row itself has focus
+    ok 1 - opens the subtask on Enter or Space when the row itself has focus
+      ---
+      duration_ms: 0.112979
+      ...
+    # Subtest: does not open the subtask from a control inside the row
+    ok 2 - does not open the subtask from a control inside the row
+      ---
+      duration_ms: 0.06712
+      ...
+    # Subtest: ignores other keys
+    ok 3 - ignores other keys
+      ---
+      duration_ms: 0.056585
+      ...
+    1..3
+ok 10 - row keyboard
+  ---
+  duration_ms: 0.405847
+  type: 'suite'
+  ...
+# Subtest: sidebar scroll restoration
+    # Subtest: restores the position the menu was left at, once its items are tall enough
+    ok 1 - restores the position the menu was left at, once its items are tall enough
+      ---
+      duration_ms: 0.649562
+      ...
+    # Subtest: restores nothing when no position was remembered (first visit)
+    ok 2 - restores nothing when no position was remembered (first visit)
+      ---
+      duration_ms: 0.100571
+      ...
+    # Subtest: does nothing when the menu already sits at the remembered position
+    ok 3 - does nothing when the menu already sits at the remembered position
+      ---
+      duration_ms: 0.087591
+      ...
+    # Subtest: waits while the menu is still too short to show the remembered position, rather than clamping to the top
+    ok 4 - waits while the menu is still too short to show the remembered position, rather than clamping to the top
+      ---
+      duration_ms: 0.093851
+      ...
+    # Subtest: restores at the exact bottom of the menu
+    ok 5 - restores at the exact bottom of the menu
+      ---
+      duration_ms: 0.057236
+      ...
+    # Subtest: ignores a stored value that is not a usable offset
+    ok 6 - ignores a stored value that is not a usable offset
+      ---
+      duration_ms: 0.050876
+      ...
+    1..6
+ok 11 - sidebar scroll restoration
+  ---
+  duration_ms: 1.817218
+  type: 'suite'
+  ...
+# Subtest: Activity Tracking: who is working now
+    # Subtest: counts an open session with a fresh heartbeat as working
+    ok 1 - counts an open session with a fresh heartbeat as working
+      ---
+      duration_ms: 0.38143
+      ...
+    # Subtest: does not count an open session whose heartbeat is stale, even though it has no end time
+    ok 2 - does not count an open session whose heartbeat is stale, even though it has no end time
+      ---
+      duration_ms: 0.117937
+      ...
+    # Subtest: does not count a session WorkZen did not confirm as fresh
+    ok 3 - does not count a session WorkZen did not confirm as fresh
+      ---
+      duration_ms: 0.078117
+      ...
+    # Subtest: does not count a session that has ended
+    ok 4 - does not count a session that has ended
+      ---
+      duration_ms: 0.087701
+      ...
+    1..4
+ok 12 - Activity Tracking: who is working now
+  ---
+  duration_ms: 1.20346
+  type: 'suite'
+  ...
+# Subtest: Activity Tracking: the date window
+    # Subtest: moves a date forward and backward across month and year boundaries
+    ok 1 - moves a date forward and backward across month and year boundaries
+      ---
+      duration_ms: 0.282463
+      ...
+    1..1
+ok 13 - Activity Tracking: the date window
+  ---
+  duration_ms: 0.336824
+  type: 'suite'
+  ...
+1..13
+# tests 60
+# suites 13
+# pass 60
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1441.740637
