@@ -18,13 +18,14 @@ function retryTransient(failureCount: number, error: unknown) {
 }
 
 /**
- * Today's sessions for every mapped employee. A session with no end time means the person is clocked in right now,
- * and its status says whether they are working or on a break.
+ * Sessions for every mapped employee over a date window. The window is wider than today on purpose: an open session is
+ * current whatever its start date, and the organization's day can differ from the browser's. Whether a session counts
+ * as working is decided from WorkZen's heartbeat, not from the date.
  */
-export function useTrackingSessions(date: string) {
+export function useTrackingSessions(from: string, to: string) {
   return useQuery({
-    queryKey: ["workzen-tracking-sessions", date],
-    queryFn: () => getOrgWorkzenSessions({ from: date, to: date, limit: 100 }),
+    queryKey: ["workzen-tracking-sessions", from, to],
+    queryFn: () => getOrgWorkzenSessions({ from, to, limit: 100 }),
     refetchInterval: REFRESH_MS,
     staleTime: 15_000,
     retry: retryTransient,
