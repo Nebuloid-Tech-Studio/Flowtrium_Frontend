@@ -1,0 +1,120 @@
+      duration_ms: 0.25007
+      ...
+    1..9
+ok 3 - revocation while the stream is open
+  ---
+  duration_ms: 9.446694
+  type: 'suite'
+  ...
+# Subtest: stopping and cleaning up
+    # Subtest: Stop viewing stops the session, closes the socket and leaves nothing running
+    ok 1 - Stop viewing stops the session, closes the socket and leaves nothing running
+      ---
+      duration_ms: 0.730264
+      ...
+    # Subtest: dispose (the component unmounts) closes the socket, clears timers and frame URLs, and stops the session
+    ok 2 - dispose (the component unmounts) closes the socket, clears timers and frame URLs, and stops the session
+      ---
+      duration_ms: 0.690737
+      ...
+    # Subtest: a session that was started just as the user stopped is stopped too
+    ok 3 - a session that was started just as the user stopped is stopped too
+      ---
+      duration_ms: 0.250403
+      ...
+    # Subtest: ignores a second start while one is running
+    ok 4 - ignores a second start while one is running
+      ---
+      duration_ms: 0.245156
+      ...
+    1..4
+ok 4 - stopping and cleaning up
+  ---
+  duration_ms: 2.13973
+  type: 'suite'
+  ...
+# Subtest: messages
+    # Subtest: has a fixed plain-language message for every backend code and a safe fallback
+    ok 1 - has a fixed plain-language message for every backend code and a safe fallback
+      ---
+      duration_ms: 0.302313
+      ...
+    1..1
+ok 5 - messages
+  ---
+  duration_ms: 0.392541
+  type: 'suite'
+  ...
+# Subtest: LINK_LAPSED (WorkZen is waiting for the next link renewal)
+    # Subtest: has a friendly message and counts as retryable, never as permission
+    ok 1 - has a friendly message and counts as retryable, never as permission
+      ---
+      duration_ms: 0.314178
+      ...
+    # Subtest: shows the friendly message when starting fails, and a manual retry then works
+    ok 2 - shows the friendly message when starting fails, and a manual retry then works
+      ---
+      duration_ms: 0.518391
+      ...
+    # Subtest: shows the message when the ticket request is lapsed, and a retry then gets a ticket
+    ok 3 - shows the message when the ticket request is lapsed, and a retry then gets a ticket
+      ---
+      duration_ms: 0.430294
+      ...
+    # Subtest: does not keep an open stream alive on it: one is tolerated, three in a row close it
+    ok 4 - does not keep an open stream alive on it: one is tolerated, three in a row close it
+      ---
+      duration_ms: 1.251811
+      ...
+    1..4
+ok 6 - LINK_LAPSED (WorkZen is waiting for the next link renewal)
+  ---
+  duration_ms: 2.706978
+  type: 'suite'
+  ...
+# Subtest: sidebar scroll restoration
+    # Subtest: restores the position the menu was left at, once its items are tall enough
+    ok 1 - restores the position the menu was left at, once its items are tall enough
+      ---
+      duration_ms: 0.679851
+      ...
+    # Subtest: restores nothing when no position was remembered (first visit)
+    ok 2 - restores nothing when no position was remembered (first visit)
+      ---
+      duration_ms: 0.126231
+      ...
+    # Subtest: does nothing when the menu already sits at the remembered position
+    ok 3 - does nothing when the menu already sits at the remembered position
+      ---
+      duration_ms: 0.111185
+      ...
+    # Subtest: waits while the menu is still too short to show the remembered position, rather than clamping to the top
+    ok 4 - waits while the menu is still too short to show the remembered position, rather than clamping to the top
+      ---
+      duration_ms: 0.142746
+      ...
+    # Subtest: restores at the exact bottom of the menu
+    ok 5 - restores at the exact bottom of the menu
+      ---
+      duration_ms: 0.092207
+      ...
+    # Subtest: ignores a stored value that is not a usable offset
+    ok 6 - ignores a stored value that is not a usable offset
+      ---
+      duration_ms: 0.097073
+      ...
+    1..6
+ok 7 - sidebar scroll restoration
+  ---
+  duration_ms: 2.148481
+  type: 'suite'
+  ...
+1..7
+# tests 40
+# suites 7
+# pass 40
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 815.124645
