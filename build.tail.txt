@@ -1,0 +1,74 @@
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+▲ Next.js 16.2.9 (Turbopack)
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 33.0s
+  Running TypeScript ...
+  Finished TypeScript in 12.2s ...
+  Collecting page data using 1 worker ...
+  Generating static pages using 1 worker (0/51) ...
+  Generating static pages using 1 worker (12/51) 
+  Generating static pages using 1 worker (25/51) 
+  Generating static pages using 1 worker (38/51) 
+✓ Generating static pages using 1 worker (51/51) in 699ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /account-closure
+├ ○ /activity-logs
+├ ○ /approvals
+├ ƒ /approvals/[taskId]/[deliverableId]
+├ ○ /attendance
+├ ○ /auth
+├ ○ /auth/accept-invite
+├ ○ /auth/forgot-password
+├ ○ /auth/set-password
+├ ○ /auth/signin
+├ ○ /auth/signup
+├ ○ /calendar
+├ ○ /corrections
+├ ○ /dashboard
+├ ○ /files-assets
+├ ○ /help-support
+├ ○ /holiday-calendar
+├ ○ /icon.png
+├ ○ /messages
+├ ○ /my-attendance
+├ ○ /my-leaves
+├ ○ /notifications
+├ ○ /privacy-policy
+├ ○ /projects
+├ ƒ /projects/[projectId]
+├ ○ /reports
+├ ○ /settings
+├ ○ /settings/general
+├ ○ /settings/guide
+├ ○ /settings/integrations
+├ ○ /settings/notifications
+├ ○ /settings/organization
+├ ○ /settings/organization/holidays
+├ ○ /settings/organization/regional
+├ ○ /settings/organization/working-schedule
+├ ○ /settings/preferences
+├ ○ /settings/projects
+├ ○ /settings/projects/approval-workflow
+├ ○ /settings/projects/project-defaults
+├ ○ /settings/projects/project-statuses
+├ ○ /settings/projects/project-templates
+├ ○ /settings/users-permissions
+├ ○ /super-admin
+├ ○ /tasks
+├ ƒ /tasks/[taskId]
+├ ƒ /tasks/[taskId]/subtasks/[subtaskId]
+├ ○ /team-attendance-reports
+├ ○ /terms-and-conditions
+├ ○ /tracking
+├ ○ /user-management
+├ ○ /user-management/departments
+└ ○ /user-management/users
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
