@@ -28,7 +28,8 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { sidebarScrollToRestore } from "@/lib/sidebar-scroll";
 import Avatar from "@/components/ui/Avatar";
 import {
   OrganizationBrandingRow,
@@ -113,6 +114,10 @@ function hiddenForStaff(permissions: string[] | null): string[] {
   return hidden;
 }
 
+// Each section has its own layout, so moving between sections mounts a new Sidebar. This module-level value is
+// kept for the life of the page (client-side navigation), so the menu stays where the person left it.
+let rememberedSidebarScrollTop = 0;
+
 export default function Sidebar({
   activePage = "Dashboard",
   sections,
@@ -136,6 +141,15 @@ export default function Sidebar({
     return () => narrow.removeEventListener("change", onChange);
   }, []);
   const pathname = usePathname();
+  const navRef = useRef<HTMLElement>(null);
+  // Runs before paint on every render. It puts the menu back where it was once its items exist: the items can arrive
+  // after the first render (permissions load), so a restore too early would be clamped to the top.
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const target = sidebarScrollToRestore(rememberedSidebarScrollTop, nav);
+    if (target !== null) nav.scrollTop = target;
+  });
   const [openAccordions, setOpenAccordions] = useState<Set<string>>(new Set());
   const { user, isLoading, initials, roleLabel } = useCurrentUser();
   const org = user?.organization;
@@ -338,7 +352,13 @@ export default function Sidebar({
         </div>
       )}
 
-      <nav className="scrollbar-hidden flex-1 overflow-y-auto px-2 py-4">
+      <nav
+        ref={navRef}
+        onScroll={(event) => {
+          rememberedSidebarScrollTop = event.currentTarget.scrollTop;
+        }}
+        className="scrollbar-hidden flex-1 overflow-y-auto px-2 py-4"
+      >
         {navSections.map((section) => (
           <Section
             key={section.label}
