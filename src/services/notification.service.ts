@@ -1,4 +1,5 @@
 import { authFetch } from "@/lib/utils";
+import { notificationTaskPath } from "@/lib/notification-link";
 
 export interface AppNotification {
   id: string;
@@ -6,6 +7,8 @@ export interface AppNotification {
   title: string;
   message: string | null;
   taskId: string | null;
+  /** For a subtask notification, the parent task. The link opens the subtask under it. */
+  parentTaskId?: string | null;
   projectId: string | null;
   actorName: string | null;
   read: boolean;
@@ -53,7 +56,7 @@ export async function markAllNotificationsRead(): Promise<void> {
 
 /** Where clicking a notification leads: its task when it has one, otherwise nowhere. */
 export function notificationLink(item: AppNotification): string | null {
-  return item.taskId ? `/tasks/${item.taskId}` : null;
+  return notificationTaskPath(item);
 }
 
 export function timeAgo(iso: string): string {
