@@ -26,6 +26,8 @@ export interface DeliverableVersion {
   fileSize: number | null;
   url: string | null;
   approvalStatus: DeliverableApprovalState | null;
+  /** Whether the person viewing may approve, reject or request changes on this version (decided by the server). */
+  canDecide?: boolean;
   uploadedBy: number;
   uploader: DeliverableUser | null;
   submittedBy: number | null;

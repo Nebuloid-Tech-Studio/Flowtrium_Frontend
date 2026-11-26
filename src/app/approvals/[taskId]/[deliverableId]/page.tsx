@@ -51,6 +51,7 @@ import type {
   DeliverableApprovalState,
 } from "@/types/deliverable";
 import type { TaskActivityLog, TaskReviewDetail } from "@/types/task";
+import { canTakeDesignAction } from "@/lib/design-decision";
 
 function getInitials(name: string): string {
   return name
@@ -517,10 +518,8 @@ export default function ApprovalReviewPage() {
     return false;
   }
 
-  // Whoever may approve the task (assigner, project manager, Owner) can decide on its designs.
-  const canTakeAction =
-    selectedVersion?.approvalStatus === "PENDING_APPROVAL" &&
-    taskDetail?.permissions?.canApprove === true;
+  // A design is decided on its own approval state, as the server decides it. The task's review state is not involved.
+  const canTakeAction = canTakeDesignAction(selectedVersion);
 
   if (loading) {
     return (
