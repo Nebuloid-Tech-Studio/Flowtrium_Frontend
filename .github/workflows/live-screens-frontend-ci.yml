@@ -13,6 +13,8 @@ on:
       - feature/workzen-live-screens
       - hotfix/2026-11-26-sidebar-review-ui
       - hotfix/subtask-assignment-notifications
+      - hotfix/2026-11-27-tracking-status
+      - release/2026-11-26-subtasks-tracking
   pull_request:
 
 permissions:
@@ -135,7 +137,7 @@ jobs:
         run: |
           exec > >(tee "$RUNNER_TEMP/tests.log") 2>&1
           # tsx is fetched for this job only and is not a project dependency. It resolves the "@/..." imports from tsconfig.
-          npx --yes tsx@4 --test src/lib/live-screens-viewer.test.ts src/lib/sidebar-scroll.test.ts src/lib/notification-link.test.ts
+          npx --yes tsx@4 --test src/lib/live-screens-viewer.test.ts src/lib/sidebar-scroll.test.ts src/lib/notification-link.test.ts src/lib/tracking-presence.test.ts
       - name: Publish results
         if: always()
         env:

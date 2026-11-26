@@ -5,6 +5,7 @@ import WorkzenNotice from "@/components/attendance/workzen/WorkzenNotice";
 import { employeeName, formatClock, formatHours, sessionState, todayInput, toneClass } from "@/components/attendance/workzen/helpers";
 import { CARD, TABLE_HEAD } from "@/components/attendance/workzen/styles";
 import { useTrackingIdle, useTrackingSessions } from "@/hooks/use-workzen-tracking";
+import { isWorkingNow, shiftDateInput } from "@/lib/tracking-presence";
 
 // UNTESTED. Activity Tracking: who is clocked in right now and how much idle time WorkZen has recorded today.
 // Everything shown comes from WorkZen through Flowtrium's existing routes. Nothing is calculated or invented here.
@@ -14,7 +15,7 @@ import { useTrackingIdle, useTrackingSessions } from "@/hooks/use-workzen-tracki
 
 export default function ActivityTrackingPanel() {
   const date = todayInput();
-  const sessions = useTrackingSessions(date);
+  const sessions = useTrackingSessions(shiftDateInput(date, -1), shiftDateInput(date, 1));
   const idle = useTrackingIdle(date);
 
   if (sessions.isLoading) {
@@ -26,7 +27,8 @@ export default function ActivityTrackingPanel() {
 
   const timezone = sessions.data?.timezone;
   const all = sessions.data?.items ?? [];
-  const clockedIn = all.filter((session) => !session.endedAt);
+  // Clocked in now means open AND WorkZen's heartbeat is fresh. A stale, unclosed session is not counted as working.
+  const clockedIn = all.filter((session) => isWorkingNow(session));
   const onBreak = clockedIn.filter((session) => sessionState(session).tone === "break").length;
   const working = clockedIn.length - onBreak;
   const truncated = (sessions.data?.meta.total ?? all.length) > all.length;

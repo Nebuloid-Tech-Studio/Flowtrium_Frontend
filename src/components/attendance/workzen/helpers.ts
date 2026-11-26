@@ -174,6 +174,8 @@ export function sessionState(session: WorkzenSession): {
   tone: "working" | "break" | "done";
 } {
   if (session.endedAt) return { label: "Checked out", tone: "done" };
+  // WorkZen says the device has stopped reporting: the row is still open, but the person is not working.
+  if (session.heartbeatFresh === false) return { label: "Session stale", tone: "done" };
   if (session.status === "ON_BREAK" || session.activeBreak)
     return { label: "On break", tone: "break" };
   return { label: "Working", tone: "working" };

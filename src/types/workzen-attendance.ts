@@ -27,6 +27,8 @@ export interface WorkzenSession {
   breakSeconds: number;
   workingSeconds: number;
   activeBreak: unknown | null;
+  /** WorkZen's heartbeat freshness for this session. An open session that is not fresh is stale, not working. */
+  heartbeatFresh?: boolean;
   breaks: WorkzenBreak[];
 }
 
