@@ -27,6 +27,7 @@ import { lifecycleProgress } from "@/lib/task-lifecycle";
 import type { TaskListItem, TaskType } from "@/types/task";
 import TaskFilterTabs from "./TaskFilterTabs";
 import TaskProgressBar from "./TaskProgressBar";
+import { shouldOpenFromRowClick, shouldOpenFromRowKey } from "@/lib/row-navigation";
 
 const priorityOptions: TaskFilterOption[] = [
   { id: "URGENT", name: "Urgent" },
@@ -464,10 +465,33 @@ export default function TaskDataTable({
       );
     }
 
-    return table.getRowModel().rows.map((row) => (
+    return table.getRowModel().rows.map((row) => {
+      // Subtask rows open as a whole; the controls inside a row keep their own behaviour (see lib/row-navigation).
+      const opensOnRowClick = row.original.taskType === "SUBTASK";
+      return (
       <tr
         key={row.id}
-        className="border-b border-[#F3F4F6] last:border-b-0 h-16 hover:bg-[#FAFBFC] transition-colors"
+        className={`border-b border-[#F3F4F6] last:border-b-0 h-16 hover:bg-[#FAFBFC] transition-colors${
+          opensOnRowClick
+            ? " cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#5665F8]"
+            : ""
+        }`}
+        {...(opensOnRowClick
+          ? {
+              tabIndex: 0,
+              onClick: (event: React.MouseEvent<HTMLTableRowElement>) => {
+                if (shouldOpenFromRowClick({ target: event.target, row: event.currentTarget })) {
+                  onView(row.original);
+                }
+              },
+              onKeyDown: (event: React.KeyboardEvent<HTMLTableRowElement>) => {
+                if (shouldOpenFromRowKey({ key: event.key, target: event.target, row: event.currentTarget })) {
+                  event.preventDefault();
+                  onView(row.original);
+                }
+              },
+            }
+          : {})}
       >
         {row.getVisibleCells().map((cell) => (
           <td key={cell.id} className="px-3 py-0">
@@ -475,7 +499,8 @@ export default function TaskDataTable({
           </td>
         ))}
       </tr>
-    ));
+      );
+    });
   }
 
   return (
