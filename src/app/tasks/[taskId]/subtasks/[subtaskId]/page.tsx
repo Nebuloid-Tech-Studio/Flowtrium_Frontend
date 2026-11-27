@@ -11,6 +11,7 @@ import LiveLinksCard from "@/components/tasks/review/LiveLinksCard";
 import ReviewActionsCard from "@/components/tasks/review/ReviewActionsCard";
 import ReviewTimeline from "@/components/tasks/review/ReviewTimeline";
 import TaskDescriptionCard from "@/components/tasks/review/TaskDescriptionCard";
+import TaskProgressCard from "@/components/tasks/review/TaskProgressCard";
 import TaskReviewError from "@/components/tasks/review/TaskReviewError";
 import TaskReviewHeader from "@/components/tasks/review/TaskReviewHeader";
 import TaskReviewSkeleton from "@/components/tasks/review/TaskReviewSkeleton";
@@ -58,10 +59,11 @@ export default function SubtaskReviewPage() {
         {/* Left column */}
         <div className="space-y-6 lg:col-span-2">
           <TaskDescriptionCard task={task} />
-          <ActivityTimelineCard logs={task.activityTimeline || []} />
           <DesignPreviewCard
             taskId={subtaskId}
             permissions={task.permissions}
+            assigneeId={task.assigneeId}
+            underReview={(task.status?.name ?? "").toLowerCase() === "under review"}
             parentTaskId={taskId}
             canIntegrate={task.permissions.canIntegrate === true}
           />
@@ -82,6 +84,13 @@ export default function SubtaskReviewPage() {
             isCompleted={task.status?.isCompleted === true}
             waitingFor={task.approval?.waitingFor ?? null}
           />
+          <TaskProgressCard
+            taskId={subtaskId}
+            status={task.status}
+            assignee={task.assignee}
+            canChangeStatus={task.permissions?.canChangeStatus === true}
+            reviewTimeline={task.reviewTimeline || []}
+          />
           <AssignedUserCard assignee={task.assignee} />
           <DeadlineCard deadline={task.deadline} />
           <AttachmentsCard
@@ -90,6 +99,7 @@ export default function SubtaskReviewPage() {
             permissions={task.permissions}
           />
           <CommentsCard taskId={subtaskId} permissions={task.permissions} />
+          <ActivityTimelineCard logs={task.activityTimeline || []} />
         </div>
       </div>
     </div>

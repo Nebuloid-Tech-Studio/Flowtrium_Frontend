@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import PageHeader from "@/components/navigation/PageHeader";
 import CreateProjectModal from "@/components/projects/create/CreateProjectModal";
+import { canEditProject } from "@/lib/project-access";
 import { useProjectById } from "@/hooks/use-project-by-id";
 import {
   useProjectActivity,
@@ -96,6 +97,8 @@ export default function ProjectDetailsPage({
   }
 
   const taskList = tasks.data?.tasks ?? [];
+  // Changing the project itself (status, completion, details, archive) is for the Owner and the manager who runs it.
+  const mayEdit = canEditProject(viewer, project.managerId);
 
   const due = (project.deadline ?? project.endDate)?.slice(0, 10) ?? null;
   const pastDue =
@@ -117,7 +120,8 @@ export default function ProjectDetailsPage({
       <div className="flex flex-wrap items-center gap-2">
         <select
           value={project.status}
-          disabled={setStatus.isPending}
+          disabled={setStatus.isPending || !mayEdit}
+          aria-label="Project status"
           onChange={(e) => {
             setActionError(null);
             setStatus.mutate(e.target.value as ProjectStatus, {
@@ -136,7 +140,7 @@ export default function ProjectDetailsPage({
             </option>
           ))}
         </select>
-        {!["COMPLETED", "ARCHIVED"].includes(project.status) && (
+        {mayEdit && !["COMPLETED", "ARCHIVED"].includes(project.status) && (
           <button
             type="button"
             disabled={setStatus.isPending}
@@ -164,15 +168,17 @@ export default function ProjectDetailsPage({
           </span>
         )}
 
-        <button
-          type="button"
-          onClick={() => setEditOpen(true)}
-          className="inline-flex h-9 items-center rounded-lg border border-[#D8DCE8] bg-white px-4 text-[13px] font-medium text-[#374151] hover:bg-gray-50"
-        >
-          Edit project
-        </button>
+        {mayEdit && (
+          <button
+            type="button"
+            onClick={() => setEditOpen(true)}
+            className="inline-flex h-9 items-center rounded-lg border border-[#D8DCE8] bg-white px-4 text-[13px] font-medium text-[#374151] hover:bg-gray-50"
+          >
+            Edit project
+          </button>
+        )}
 
-        {project.status === "ARCHIVED" ? (
+        {!mayEdit ? null : project.status === "ARCHIVED" ? (
           <button
             type="button"
             disabled={setStatus.isPending}

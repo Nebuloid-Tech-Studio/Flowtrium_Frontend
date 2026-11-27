@@ -36,6 +36,8 @@ export interface WorkflowProgress {
   sentBackAt: string | null;
 }
 
+const REVISION_STATUS: TaskStatusInfo = { id: "revision", name: "Revision Required", color: "" };
+
 const DEFAULT_REVIEW_STAGES: ReviewStage[] = [{ key: "review", label: "Under Review" }];
 
 export interface ReviewHistoryEntry {
@@ -80,14 +82,17 @@ export function buildWorkflowProgress(input: {
 }): WorkflowProgress {
   const steps = input.steps ?? [];
   const reviewStages = input.reviewStages?.length ? input.reviewStages : DEFAULT_REVIEW_STAGES;
-  const percent = lifecycleProgress({ status: input.status, assignee: input.assignee });
-  const completed = percent === 100;
+  const lifecycle = lifecycleProgress({ status: input.status, assignee: input.assignee });
+  const completed = lifecycle === 100;
   const name = (input.status?.name ?? "").trim().toLowerCase();
   // A rejection, from the task or from a design, puts the task back to "Assigned". The timeline marks that return as a
   // "Task Assigned" step that is still current, which is the review information that tells it apart from a new task.
   const lastStep = steps[steps.length - 1];
   const returned = lastStep?.title === "Task Assigned" && lastStep.state === "current";
   const revision = !completed && (name === "revision required" || (name === "assigned" && returned));
+  // A returned task is back at the work stage, although its stored status is "Assigned". These are workflow-stage
+  // percentages, not measured effort. The bar and the Progress card both show this number.
+  const percent = revision ? lifecycleProgress({ status: REVISION_STATUS }) : lifecycle;
 
   const draft: WorkflowStage[] = [
     {

@@ -15,6 +15,8 @@ import {
   useProjectCreated,
 } from "@/hooks/use-project-created";
 import { useProjects } from "@/hooks/use-projects";
+import { canCreateProject, canDeleteProject, canEditProject, type ProjectViewer } from "@/lib/project-access";
+import { decodeAccessToken } from "@/lib/utils";
 import type { Project } from "@/types/projects";
 
 export default function ProjectsPage() {
@@ -49,6 +51,13 @@ export default function ProjectsPage() {
 
   useProjectCreated(refetch);
 
+  // Read after mount: the token is in localStorage, which the server render can't see.
+  const [viewer, setViewer] = useState<ProjectViewer | null>(null);
+  useEffect(() => {
+    setViewer(decodeAccessToken());
+  }, []);
+  const mayCreate = canCreateProject(viewer);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [deleteProjectTarget, setDeleteProjectTarget] =
     useState<Project | null>(null);
@@ -66,21 +75,23 @@ export default function ProjectsPage() {
 
   // "+ Project" in the top bar links here with ?new=1 to open the form straight away.
   useEffect(() => {
+    if (!mayCreate) return;
     const url = new URL(window.location.href);
     if (url.searchParams.get("new") !== "1") return;
     setIsModalOpen(true);
     url.searchParams.delete("new");
     window.history.replaceState(null, "", url.pathname + url.search);
-  }, []);
+  }, [mayCreate]);
 
   useEffect(() => {
+    if (!mayCreate) return;
     const open = () => {
       clearEditingProject();
       setIsModalOpen(true);
     };
     window.addEventListener("flowtrium:new-project", open);
     return () => window.removeEventListener("flowtrium:new-project", open);
-  }, [clearEditingProject]);
+  }, [clearEditingProject, mayCreate]);
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
@@ -113,7 +124,7 @@ export default function ProjectsPage() {
 
   return (
     <div className="space-y-[16px]">
-      <ProjectsHeader onNewProject={handleNewProject} />
+      <ProjectsHeader onNewProject={mayCreate ? handleNewProject : undefined} />
       {delayedProjects > 0 && (
         <ProjectsAlertBanner delayedCount={delayedProjects} />
       )}
@@ -139,6 +150,8 @@ export default function ProjectsPage() {
         onEdit={handleEdit}
         onView={handleView}
         onComplete={(id) => completeProject.mutate(id)}
+        canEdit={(project) => canEditProject(viewer, project.manager.id)}
+        canDelete={canDeleteProject(viewer)}
       />
 
       <CreateProjectModal

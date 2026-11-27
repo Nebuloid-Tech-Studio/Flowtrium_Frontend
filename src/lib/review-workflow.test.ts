@@ -79,6 +79,9 @@ describe("workflow stages", () => {
   it("does not invent a progress percentage: it matches the progress card's calculation", () => {
     assert.equal(buildWorkflowProgress({ status: status("Under Review"), assignee }).percent, 80);
     assert.equal(buildWorkflowProgress({ status: null, assignee: null }).percent, 0);
+    assert.equal(buildWorkflowProgress({ status: status("Assigned"), assignee }).percent, 20);
+    assert.equal(buildWorkflowProgress({ status: status("In Progress"), assignee }).percent, 40);
+    assert.equal(buildWorkflowProgress({ status: status("Completed", true), assignee }).percent, 100);
   });
 });
 
@@ -126,7 +129,8 @@ describe("a task the review returned", () => {
     assert.equal(progress.stages[2].label, "Revision Required");
     assert.equal(progress.stages[2].state, "revision");
     assert.equal(progress.sentBackAt, "2026-11-06T09:00:00Z");
-    assert.equal(progress.percent, 20);
+    assert.equal(progress.percent, 40);
+    assert.equal(progress.summary, "Revision required: rework and resubmit for review");
   });
 
   it("keeps the original assignment date on the Task Assigned stage", () => {

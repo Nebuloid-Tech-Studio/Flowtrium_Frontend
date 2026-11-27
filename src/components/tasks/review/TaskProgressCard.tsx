@@ -6,36 +6,28 @@ import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import { useTaskStatuses } from "@/hooks/use-task-statuses";
 import { useUpdateTask } from "@/hooks/use-task-review";
-import { lifecycleProgress } from "@/lib/task-lifecycle";
-import type { TaskStatusInfo } from "@/types/task";
-
-/** Words for each stage of the task lifecycle, matching lib/task-lifecycle.ts. */
-function stageLabel(statusName: string, isCompleted: boolean, hasAssignee: boolean): string {
-  const name = statusName.trim().toLowerCase();
-  if (isCompleted) return "Completed";
-  if (name === "under review") return "Waiting for review";
-  if (name === "revision required") return "Changes requested";
-  if (name === "in progress") return "In progress";
-  return hasAssignee ? "Assigned, not started" : "Not assigned yet";
-}
+import { buildWorkflowProgress } from "@/lib/review-workflow";
+import type { ReviewTimelineStep, TaskStatusInfo } from "@/types/task";
 
 // From these statuses the person doing the task can start (or resume) work.
 const STARTABLE = new Set(["pending", "assigned", "revision required"]);
 
 /**
- * Where the task stands, as the same percentage the task list and project page show.
- * Progress follows the workflow: the assignee starts work here, then submits it for review.
+ * Where the task stands: the same workflow stage and percentage as the review timeline, from one calculation.
+ * The percentage marks the workflow stage, not measured effort. The assignee starts work here.
  */
 export default function TaskProgressCard({
   taskId,
   status,
   assignee,
   canChangeStatus,
+  reviewTimeline,
 }: {
   taskId: string;
   status: TaskStatusInfo | null | undefined;
   assignee: unknown | null;
   canChangeStatus: boolean;
+  reviewTimeline: ReviewTimelineStep[];
 }) {
   const statuses = useTaskStatuses();
   const update = useUpdateTask(taskId);
@@ -43,7 +35,9 @@ export default function TaskProgressCard({
 
   const statusName = status?.name ?? "";
   const isCompleted = status?.isCompleted === true;
-  const percent = lifecycleProgress({ status, assignee });
+  const progress = buildWorkflowProgress({ status, assignee, steps: reviewTimeline });
+  const percent = progress.percent;
+  const needsRevision = progress.stages.some((stage) => stage.state === "revision");
   const inProgress = statuses.find((s) => s.name.trim().toLowerCase() === "in progress");
   const canStart =
     canChangeStatus &&
@@ -72,7 +66,7 @@ export default function TaskProgressCard({
         />
       </div>
       <p className="mt-2 text-xs text-[#5F6799]">
-        {stageLabel(statusName, isCompleted, !!assignee)}
+        {progress.summary}
       </p>
       {canStart && (
         <Button
@@ -93,7 +87,7 @@ export default function TaskProgressCard({
           <Play className="mr-1.5 h-3.5 w-3.5" />
           {update.isPending
             ? "Starting..."
-            : statusName.trim().toLowerCase() === "revision required"
+            : needsRevision
               ? "Resume work"
               : "Start work"}
         </Button>

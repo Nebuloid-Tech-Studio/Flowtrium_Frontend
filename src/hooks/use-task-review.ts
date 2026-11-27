@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   addTaskComment,
   approveTask,
@@ -131,13 +131,20 @@ export function useCreateLink(taskId: string) {
   });
 }
 
+/** Refreshes everything a change of review state touches, on the task page and the subtask page alike. */
+function refreshReview(qc: QueryClient, taskId: string) {
+  qc.invalidateQueries({ queryKey: ["task", taskId] });
+  qc.invalidateQueries({ queryKey: ["task-review", taskId] });
+  // Keyed by parent and subtask, and the parent is not known here.
+  qc.invalidateQueries({ queryKey: ["subtask"] });
+  qc.invalidateQueries({ queryKey: ["design-deliverables", taskId] });
+}
+
 export function useUpdateTask(taskId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (payload: UpdateTaskPayload) => updateTask(taskId, payload),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["task", taskId] });
-    },
+    onSuccess: () => refreshReview(qc, taskId),
   });
 }
 
@@ -145,10 +152,7 @@ export function useSubmitForReview(taskId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => submitTaskForReview(taskId),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["task", taskId] });
-      qc.invalidateQueries({ queryKey: ["task-review", taskId] });
-    },
+    onSuccess: () => refreshReview(qc, taskId),
   });
 }
 
@@ -156,10 +160,7 @@ export function useApproveTask(taskId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => approveTask(taskId),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["task", taskId] });
-      qc.invalidateQueries({ queryKey: ["task-review", taskId] });
-    },
+    onSuccess: () => refreshReview(qc, taskId),
   });
 }
 
@@ -167,10 +168,7 @@ export function useRejectTask(taskId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (reason: string) => rejectTask(taskId, reason),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["task", taskId] });
-      qc.invalidateQueries({ queryKey: ["task-review", taskId] });
-    },
+    onSuccess: () => refreshReview(qc, taskId),
   });
 }
 

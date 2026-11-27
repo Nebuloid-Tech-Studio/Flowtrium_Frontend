@@ -52,20 +52,21 @@ export default function TaskReviewPage() {
         {/* Left column */}
         <div className="space-y-6 lg:col-span-2">
           <TaskDescriptionCard task={task} />
-          <SubtasksCard
-            taskId={taskId}
-            parentProjectId={task.projectId}
-            parentProjectName={task.project?.name ?? ""}
-            permissions={task.permissions}
-          />
-          <ActivityTimelineCard logs={task.activityTimeline || []} />
           <DesignPreviewCard
             taskId={taskId}
             permissions={task.permissions}
+            assigneeId={task.assigneeId}
+            underReview={(task.status?.name ?? "").toLowerCase() === "under review"}
           />
           <LiveLinksCard
             attachments={links}
             taskId={taskId}
+            permissions={task.permissions}
+          />
+          <SubtasksCard
+            taskId={taskId}
+            parentProjectId={task.projectId}
+            parentProjectName={task.project?.name ?? ""}
             permissions={task.permissions}
           />
         </div>
@@ -85,6 +86,7 @@ export default function TaskReviewPage() {
             status={task.status}
             assignee={task.assignee}
             canChangeStatus={task.permissions?.canChangeStatus === true}
+            reviewTimeline={task.reviewTimeline || []}
           />
           <AssignedUserCard assignee={task.assignee} />
           <DeadlineCard
@@ -97,6 +99,7 @@ export default function TaskReviewPage() {
             permissions={task.permissions}
           />
           <CommentsCard taskId={taskId} permissions={task.permissions} />
+          <ActivityTimelineCard logs={task.activityTimeline || []} />
         </div>
       </div>
     </div>

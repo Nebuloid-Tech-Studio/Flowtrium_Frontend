@@ -7,6 +7,7 @@ import {
   Download,
   Loader2,
   Plus,
+  Trash2,
   Upload,
   X,
   XCircle,
@@ -16,11 +17,12 @@ import { useCallback, useEffect, useState } from "react";
 import BlobImage from "@/components/ui/BlobImage";
 import Card from "@/components/ui/Card";
 import { designFeedback, groupDesignsBySection, type DesignSectionKey } from "@/lib/design-sections";
-import { BASE_URL, getAccessToken } from "@/lib/utils";
+import { BASE_URL, decodeAccessToken, getAccessToken } from "@/lib/utils";
 import {
   useCreateDesignDeliverable,
   useDesignDeliverables,
   useIntegrateDesign,
+  useRemoveDraft,
   useUploadDesignVersion,
 } from "@/hooks/use-deliverables";
 import type {
@@ -49,7 +51,7 @@ const STATUS_CONFIG: Record<
   DeliverableApprovalState,
   { label: string; color: string; bg: string }
 > = {
-  DRAFT: { label: "Draft", color: "#6B7280", bg: "#6B72801A" },
+  DRAFT: { label: "Draft · Not submitted", color: "#4B5563", bg: "#6B72801A" },
   PENDING_APPROVAL: { label: "Pending Review", color: "#F59E0B", bg: "#F59E0B1A" },
   CHANGES_REQUESTED: { label: "Changes Requested", color: "#F97316", bg: "#F973161A" },
   APPROVED: { label: "Approved", color: "#22C55E", bg: "#22C55E1A" },
@@ -61,7 +63,8 @@ const SECTION_STYLE: Record<DesignSectionKey, { box: string; dot: string }> = {
   approved: { box: "border-[#BBE8CB] bg-[#F5FCF7]", dot: "bg-[#22C55E]" },
   changes: { box: "border-[#F8D9A0] bg-[#FFFBF2]", dot: "bg-[#F59E0B]" },
   rejected: { box: "border-[#F8C4C4] bg-[#FFF7F7]", dot: "bg-[#EF4444]" },
-  drafts: { box: "border-[#E5E7EB] bg-[#FAFBFC]", dot: "bg-[#9CA3AF]" },
+  drafts: { box: "border-dashed border-[#C9CDD8] bg-[#FAFBFC]", dot: "bg-[#9CA3AF]" },
+  other: { box: "border-[#E5E7EB] bg-[#FAFBFC]", dot: "bg-[#6B7280]" },
 };
 
 function isApiUrl(url: string): boolean {
@@ -102,13 +105,10 @@ function StatusChip({ status }: { status: DeliverableApprovalState | null }) {
   );
 }
 
+// Outside a review round a new version can be prepared for anything not yet approved. It stays a private draft until
+// the task is submitted. During a round the server refuses uploads, so nothing is offered then.
 function canUploadVersion(status: DeliverableApprovalState | null): boolean {
-  return (
-    status === null ||
-    status === "DRAFT" ||
-    status === "CHANGES_REQUESTED" ||
-    status === "REJECTED"
-  );
+  return status !== "APPROVED";
 }
 
 type ModalTarget =
@@ -118,11 +118,16 @@ type ModalTarget =
 export default function DesignPreviewCard({
   taskId,
   permissions,
+  assigneeId,
+  underReview,
   parentTaskId = null,
   canIntegrate = false,
 }: {
   taskId: string;
   permissions: TaskReviewPermissions;
+  assigneeId: number | null;
+  /** Designs are frozen while the task is in review. */
+  underReview: boolean;
   /** Set on a subtask: its approved designs can be copied into this parent task. */
   parentTaskId?: string | null;
   canIntegrate?: boolean;
@@ -132,6 +137,16 @@ export default function DesignPreviewCard({
   const createMutation = useCreateDesignDeliverable(taskId);
   const uploadMutation = useUploadDesignVersion(taskId);
   const integrateMutation = useIntegrateDesign(taskId, parentTaskId);
+  const removeDraftMutation = useRemoveDraft(taskId);
+  const currentUserId = decodeAccessToken()?.userId;
+  const isAssignee = !!currentUserId && currentUserId === assigneeId;
+  const canDraft = permissions.canUpload && !underReview;
+
+  function removeDraft(d: DeliverableListItem) {
+    if (!window.confirm(`Remove your unsubmitted draft of "${d.name}"?`)) return;
+    setActionError(null);
+    removeDraftMutation.mutate(d.id, { onError: (err) => setActionError(getErrorMessage(err)) });
+  }
   const [actionError, setActionError] = useState<string | null>(null);
   const [integratedIds, setIntegratedIds] = useState<Set<string>>(new Set());
 
@@ -248,7 +263,7 @@ export default function DesignPreviewCard({
           <h3 className="text-sm font-semibold text-[#080D69]">
             Design Previews
           </h3>
-          {permissions.canUpload && (
+          {canDraft && (
             <button
               type="button"
               onClick={() => openModal({ mode: "create" })}
@@ -259,6 +274,11 @@ export default function DesignPreviewCard({
             </button>
           )}
         </div>
+        {underReview && permissions.canUpload && (
+          <p className="mb-3 text-[11px] text-[#6B7280]">
+            Designs are locked while this task is under review.
+          </p>
+        )}
         {error && (
           <div className="mb-3 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] font-medium text-[#DC2626]">
             {getErrorMessage(error)}
@@ -274,7 +294,9 @@ export default function DesignPreviewCard({
             <Loader2 className="h-5 w-5 animate-spin text-[#5665F8]" />
           </div>
         ) : items.length === 0 ? (
-          <p className="text-xs text-[#9CA3AF]">No design previews yet.</p>
+          <p className="text-xs text-[#9CA3AF]">
+            {isAssignee ? "No design previews yet." : "No designs submitted yet."}
+          </p>
         ) : (
           <div className="space-y-4">
             {sections.map((section) => (
@@ -293,12 +315,20 @@ export default function DesignPreviewCard({
                     {section.items.length}
                   </span>
                 </h4>
+                {section.key === "drafts" && (
+                  <p className="-mt-1 mb-3 text-[11px] text-[#6B7280]">
+                    Reviewers can&apos;t see drafts. Submit for Review sends your drafts to them.
+                  </p>
+                )}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {section.items.map((d) => {
               const version = d.latestVersion;
               const isPreviewable =
                 !!version?.url && version.mimeType?.startsWith("image/");
-              const feedback = designFeedback(version);
+              const isDraftVersion = version?.approvalStatus === "DRAFT";
+              const submitted = isDraftVersion ? (d.lastSubmittedVersion ?? null) : null;
+              // While you prepare a correction, the feedback on what was submitted stays in front of you.
+              const feedback = designFeedback(submitted ?? version);
               return (
                 <div
                   key={d.id}
@@ -342,6 +372,14 @@ export default function DesignPreviewCard({
                       </div>
                       <StatusChip status={version?.approvalStatus || d.approvalStatus} />
                     </div>
+                    {submitted && (
+                      <p className="mt-1.5 text-[11px] text-[#6B7280]">
+                        Submitted v{submitted.versionNumber}
+                        {submitted.approvalStatus
+                          ? `: ${STATUS_CONFIG[submitted.approvalStatus].label}`
+                          : ""}
+                      </p>
+                    )}
                     {feedback && (
                       <p className="mt-1.5 whitespace-pre-wrap break-words text-[11px] text-[#4B5563]">
                         <span
@@ -352,8 +390,8 @@ export default function DesignPreviewCard({
                         {feedback.text}
                       </p>
                     )}
-                    <div className="mt-2 flex items-center gap-1.5">
-                      {d.requiresApproval && (
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      {d.requiresApproval && (!isDraftVersion || submitted) && (
                         <button
                           type="button"
                           onClick={() =>
@@ -361,7 +399,7 @@ export default function DesignPreviewCard({
                           }
                           className="inline-flex h-7 flex-1 items-center justify-center gap-1 rounded-md bg-[#030526] px-2 text-[11px] font-medium text-white hover:bg-[#0a0f3a] transition-colors"
                         >
-                          Review
+                          {submitted ? "History" : "Review"}
                         </button>
                       )}
                       {version && (
@@ -385,17 +423,28 @@ export default function DesignPreviewCard({
                             disabled={integrateMutation.isPending || integratedIds.has(version.id)}
                             className="inline-flex h-7 items-center justify-center gap-1 rounded-md bg-[#030526] px-2 text-[11px] font-medium text-white hover:bg-[#0a0f3a] transition-colors disabled:opacity-50"
                           >
-                            {integratedIds.has(version.id) ? "Integrated" : "Integrate into task"}
+                            {integratedIds.has(version.id) ? "Added to task as draft" : "Integrate into task"}
                           </button>
                         )}
-                      {permissions.canUpload && canUploadVersion(version?.approvalStatus || d.approvalStatus) && (
+                      {isDraftVersion && permissions.canUpload && (
+                        <button
+                          type="button"
+                          onClick={() => removeDraft(d)}
+                          disabled={removeDraftMutation.isPending}
+                          className="inline-flex h-7 items-center justify-center gap-1 rounded-md border border-[#FECACA] bg-white px-2 text-[11px] font-medium text-[#DC2626] hover:bg-[#FEF2F2] transition-colors disabled:opacity-50"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          Remove draft
+                        </button>
+                      )}
+                      {canDraft && canUploadVersion(version?.approvalStatus || d.approvalStatus) && (
                         <button
                           type="button"
                           onClick={() => openModal({ mode: "version", deliverable: d })}
                           className="inline-flex h-7 items-center justify-center gap-1 rounded-md border border-[#D8DCE8] bg-white px-2 text-[11px] font-medium text-[#5F6799] hover:bg-gray-50 transition-colors"
                         >
                           <Upload className="h-3 w-3" />
-                          New Version
+                          {isDraftVersion ? "Replace" : "New Version"}
                         </button>
                       )}
                     </div>
@@ -439,7 +488,8 @@ export default function DesignPreviewCard({
                 File
               </span>
               <p className="mb-2 text-[12px] text-[#6B7280]">
-                Any file up to 25MB: images, PDFs and more. Images can be commented on spot by spot during review.
+                Any file up to 25MB: images, PDFs and more. It is saved as a private draft until you submit the task for
+                review. Images can be commented on spot by spot during review.
               </p>
               <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-[#D9DBEA] px-3 py-6 text-[13px] text-[#5F6799] transition-colors hover:border-[#5665F8] hover:text-[#5665F8]">
                 <Upload className="h-4 w-4" />

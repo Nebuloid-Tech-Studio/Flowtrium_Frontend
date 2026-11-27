@@ -3,6 +3,7 @@ export interface ProjectMember {
 }
 
 export interface ProjectManager {
+  id?: number;
   name: string;
   initials: string;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Avatar from "@/components/ui/Avatar";
 import Card from "@/components/ui/Card";
 import { formatDistanceToNow } from "@/lib/date-format";
@@ -30,21 +31,32 @@ function getRejectReason(log: TaskActivityLog): string | null {
   return typeof reason === "string" && reason.trim() ? reason : null;
 }
 
+/** How many entries show before the history is expanded. */
+const COLLAPSED_COUNT = 5;
+
 export default function ActivityTimelineCard({
   logs,
 }: {
   logs: TaskActivityLog[];
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const shown = expanded ? logs : logs.slice(0, COLLAPSED_COUNT);
+
   return (
     <Card className="p-5">
       <h3 className="mb-4 text-sm font-semibold text-[#080D69]">
         Activity Timeline
       </h3>
-      <div className="max-h-[300px] space-y-4 overflow-y-auto">
+      <div
+        className={`${expanded ? "max-h-[480px]" : "max-h-[280px]"} space-y-3 overflow-y-auto pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5665F8]`}
+        tabIndex={0}
+        role="region"
+        aria-label="Task activity"
+      >
         {logs.length === 0 && (
           <p className="text-xs text-[#9CA3AF]">No activity yet.</p>
         )}
-        {logs.map((log) => (
+        {shown.map((log) => (
           <div key={log.id} className="flex items-start gap-3">
             <Avatar initials={getInitials(log.actor?.name || "?")} size="sm" />
             <div className="flex-1 min-w-0">
@@ -66,6 +78,16 @@ export default function ActivityTimelineCard({
           </div>
         ))}
       </div>
+      {logs.length > COLLAPSED_COUNT && (
+        <button
+          type="button"
+          onClick={() => setExpanded((value) => !value)}
+          aria-expanded={expanded}
+          className="mt-3 text-xs font-medium text-[#5665F8] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5665F8]"
+        >
+          {expanded ? "Show less" : `Show all ${logs.length} entries`}
+        </button>
+      )}
     </Card>
   );
 }

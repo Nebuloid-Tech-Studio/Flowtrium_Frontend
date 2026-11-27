@@ -68,6 +68,22 @@ export function useUploadDesignVersion(taskId: string) {
   });
 }
 
+/** Discards your own unsubmitted draft. Submitted versions are not affected. */
+export function useRemoveDraft(taskId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (deliverableId: string) => {
+      const res = await authFetch(`/tasks/${taskId}/deliverables/${deliverableId}/draft`, { method: "DELETE" });
+      const json = await res.json();
+      if (!res.ok) throw json;
+      return json;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["design-deliverables", taskId] });
+    },
+  });
+}
+
 /** Copies an approved subtask design into its parent task's Design Previews. */
 export function useIntegrateDesign(subtaskId: string, parentTaskId: string | null) {
   const qc = useQueryClient();

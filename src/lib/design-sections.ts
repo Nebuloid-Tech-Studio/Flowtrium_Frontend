@@ -5,7 +5,7 @@ import type { DeliverableApprovalState } from "@/types/deliverable";
  * A new version moves the design: once the revised version is pending again, it returns to Pending Approval.
  */
 
-export type DesignSectionKey = "pending" | "approved" | "changes" | "rejected" | "drafts";
+export type DesignSectionKey = "pending" | "approved" | "changes" | "rejected" | "drafts" | "other";
 
 export const DESIGN_SECTION_TITLES: Record<DesignSectionKey, string> = {
   pending: "Pending Approval",
@@ -13,10 +13,11 @@ export const DESIGN_SECTION_TITLES: Record<DesignSectionKey, string> = {
   changes: "Changes Requested",
   rejected: "Rejected Designs",
   drafts: "Drafts",
+  other: "No Approval Needed",
 };
 
 /** Display order of the sections. */
-const SECTION_ORDER: DesignSectionKey[] = ["pending", "approved", "changes", "rejected", "drafts"];
+const SECTION_ORDER: DesignSectionKey[] = ["drafts", "pending", "approved", "changes", "rejected", "other"];
 
 export interface SectionableDesign {
   id: string;
@@ -38,9 +39,11 @@ export function designSectionOf(design: SectionableDesign): DesignSectionKey {
       return "changes";
     case "REJECTED":
       return "rejected";
-    default:
-      // DRAFT, or a design that never needed approval.
+    case "DRAFT":
       return "drafts";
+    default:
+      // No status: a submitted design that needs no approval, or a design whose file has not arrived yet.
+      return design.latestVersion ? "other" : "drafts";
   }
 }
 

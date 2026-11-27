@@ -132,6 +132,9 @@ interface ProjectsDataTableProps {
   onEdit: (id: string) => void;
   onView: (id: string) => void;
   onComplete?: (id: string) => void;
+  /** Whether the viewer may edit (and complete) this project, and whether they may delete projects. */
+  canEdit: (project: Project) => boolean;
+  canDelete: boolean;
 }
 
 export default function ProjectsDataTable({
@@ -151,6 +154,8 @@ export default function ProjectsDataTable({
   onEdit,
   onView,
   onComplete,
+  canEdit,
+  canDelete,
 }: ProjectsDataTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
 
@@ -292,7 +297,7 @@ export default function ProjectsDataTable({
               >
                 <ClipboardCheck className="h-3.5 w-3.5" />
               </button>
-              {onComplete && !["COMPLETED", "ARCHIVED"].includes(project.status) && (
+              {onComplete && canEdit(project) && !["COMPLETED", "ARCHIVED"].includes(project.status) && (
                 <button
                   type="button"
                   className="inline-flex h-8 items-center gap-1 rounded-md bg-[#030526] px-2.5 text-[11px] font-medium text-white hover:bg-[#0a0f3a] transition-colors"
@@ -302,29 +307,33 @@ export default function ProjectsDataTable({
                   Mark complete
                 </button>
               )}
-              <button
-                type="button"
-                className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#F9FAFB] transition-colors"
-                title="Edit"
-                onClick={() => onEdit(project.id)}
-              >
-                <Pencil className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#F9FAFB] transition-colors"
-                title="Delete"
-                onClick={() => onDelete(project.id)}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
+              {canEdit(project) && (
+                <button
+                  type="button"
+                  className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#F9FAFB] transition-colors"
+                  title="Edit"
+                  onClick={() => onEdit(project.id)}
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+              )}
+              {canDelete && (
+                <button
+                  type="button"
+                  className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#F9FAFB] transition-colors"
+                  title="Delete"
+                  onClick={() => onDelete(project.id)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
           );
         },
         size: 120,
       },
     ],
-    [onComplete, onDelete, onEdit, onView],
+    [onComplete, onDelete, onEdit, onView, canEdit, canDelete],
   );
 
   const table = useReactTable({

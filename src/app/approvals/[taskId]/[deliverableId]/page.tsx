@@ -107,7 +107,7 @@ function getStatusConfig(status: DeliverableApprovalState | null): {
         color: "#F59E0B",
       };
     case "DRAFT":
-      return { label: "Draft", variant: "info", color: "#3B82F6" };
+      return { label: "Draft · Not submitted", variant: "info", color: "#3B82F6" };
     default:
       return { label: "Unknown", variant: "info", color: "#3B82F6" };
   }
@@ -570,7 +570,12 @@ export default function ApprovalReviewPage() {
                   {getDecisionIcon(selectedVersion.approvalStatus)}
                   <span className="text-xs text-[#374151]">
                     {getDecisionLabel(selectedVersion.approvalStatus) ||
-                      "Awaiting review"}
+                      (selectedVersion.approvalStatus === "DRAFT"
+                        ? "Not submitted yet"
+                        : selectedVersion.approvalStatus === "PENDING_APPROVAL" &&
+                            (taskDetail?.status?.name ?? "").toLowerCase() !== "under review"
+                          ? "Can be decided once the task is submitted for review"
+                          : "Awaiting review")}
                   </span>
                 </span>
               )}

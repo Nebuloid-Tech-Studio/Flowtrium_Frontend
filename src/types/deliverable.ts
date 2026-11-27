@@ -69,6 +69,8 @@ export interface DeliverableListItem {
   approvalStatus: DeliverableApprovalState | null;
   latestVersionNumber: number | null;
   latestVersion: DeliverableVersion | null;
+  /** While the latest version you can see is your draft: what was submitted before it, with its feedback. */
+  lastSubmittedVersion?: DeliverableVersion | null;
   sortOrder: number | null;
   createdBy: number;
   updatedBy: number | null;

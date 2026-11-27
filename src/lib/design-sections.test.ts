@@ -31,11 +31,11 @@ describe("design sections", () => {
     assert.deepEqual(
       sections.map((s) => [s.key, s.title, s.items.length]),
       [
+        ["drafts", "Drafts", 1],
         ["pending", "Pending Approval", 2],
         ["approved", "Approved Designs", 1],
         ["changes", "Changes Requested", 1],
         ["rejected", "Rejected Designs", 1],
-        ["drafts", "Drafts", 1],
       ],
     );
   });
@@ -70,6 +70,10 @@ describe("design sections", () => {
 
   it("puts a design with no version, or no approval status, in Drafts", () => {
     assert.equal(designSectionOf({ id: "a", approvalStatus: null, latestVersion: null }), "drafts");
+  });
+
+  it("does not call a submitted design that needs no approval a draft", () => {
+    assert.equal(designSectionOf(design("a", null)), "other");
   });
 
   it("lists each design in exactly one section, with no duplicates", () => {

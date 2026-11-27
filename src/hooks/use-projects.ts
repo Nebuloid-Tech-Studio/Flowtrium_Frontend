@@ -73,6 +73,7 @@ function mapToFrontend(bp: BackendProject): Project {
     name: bp.name,
     type: bp.description || bp.name,
     manager: {
+      id: bp.manager?.id,
       name: bp.manager?.name || "Unknown",
       initials: getInitials(bp.manager?.name || "UN"),
     },

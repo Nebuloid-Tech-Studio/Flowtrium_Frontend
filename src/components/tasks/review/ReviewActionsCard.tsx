@@ -8,6 +8,7 @@ import {
   useRejectTask,
   useSubmitForReview,
 } from "@/hooks/use-task-review";
+import { useDesignDeliverables } from "@/hooks/use-deliverables";
 import { decodeAccessToken } from "@/lib/utils";
 import type { TaskReviewPermissions } from "@/types/task";
 
@@ -46,9 +47,17 @@ export default function ReviewActionsCard({
   const isAssignee = !!currentUser?.userId && currentUser.userId === assigneeId;
   const isUnderReview = (statusName || "").toLowerCase() === "under review";
 
-  // Assignee variant.
+  // The only drafts the server returns are your own (or ones shared with you to submit).
+  const { data: designs } = useDesignDeliverables(taskId);
+  const draftCount = (designs ?? []).filter((d) => d.latestVersion?.approvalStatus === "DRAFT").length;
+
+  // One submission for the whole task: it sends your draft designs and moves the task into review. The assignee
+  // submits; someone else who prepared drafts of their own may too.
   const showSubmit =
-    isAssignee && permissions.canSubmitReview && !isCompleted && !isUnderReview;
+    (isAssignee || draftCount > 0) &&
+    permissions.canSubmitReview &&
+    !isCompleted &&
+    !isUnderReview;
   // Who may approve or reject is decided by the server, which never lets people sign off
   // their own work; the one exception is the Owner.
   const showApprove = permissions.canApprove;
@@ -106,14 +115,20 @@ export default function ReviewActionsCard({
               Waiting for {waitingFor ?? "Project Manager"} Review
             </div>
           )}
+          {showSubmit && draftCount > 0 && (
+            <p className="text-[12px] text-[#6B7280]">
+              {draftCount === 1 ? "1 draft design" : `${draftCount} draft designs`} will be shared with reviewers.
+            </p>
+          )}
           {showSubmit && (
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                setError(null);
                 submitMutation.mutate(undefined, {
                   onError: (err) => setError(getErrorMessage(err)),
-                })
-              }
+                });
+              }}
               disabled={submitMutation.isPending}
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#030526] px-3 py-2 text-[12px] font-medium text-white hover:bg-[#0a0f3a] transition-colors disabled:cursor-not-allowed disabled:opacity-50"
             >
