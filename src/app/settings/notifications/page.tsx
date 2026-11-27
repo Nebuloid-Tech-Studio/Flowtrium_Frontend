@@ -48,7 +48,7 @@ const TYPES: { type: string; label: string; detail: string }[] = [
   {
     type: "DESIGN_DECISION",
     label: "Design decisions",
-    detail: "When a design you uploaded is approved or rejected.",
+    detail: "When a design you uploaded, or one on your task, is approved or rejected.",
   },
   {
     type: "ADDED_TO_PROJECT",

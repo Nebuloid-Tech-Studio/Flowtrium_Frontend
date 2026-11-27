@@ -1,4 +1,4 @@
-import { authFetch, decodeAccessToken } from "@/lib/utils";
+import { authFetch } from "@/lib/utils";
 import { notificationPath } from "@/lib/notification-link";
 
 export interface AppNotification {
@@ -59,8 +59,7 @@ export async function markAllNotificationsRead(): Promise<void> {
 
 /** Where clicking a notification leads, or null when there is nothing to open. */
 export function notificationLink(item: AppNotification): string | null {
-  const role = decodeAccessToken()?.role;
-  return notificationPath(item, { reviewsDesigns: role === "OWNER" || role === "MANAGER" });
+  return notificationPath(item);
 }
 
 export function timeAgo(iso: string): string {

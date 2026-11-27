@@ -10,19 +10,20 @@ export interface NotificationTarget {
 
 export interface NotificationDestination extends NotificationTarget {
   projectId?: string | null;
-  /** The design a design notification is about. */
+  /** Sent by the server only to someone permitted to review that design. */
   deliverableId?: string | null;
   /** False when what it was about has been deleted or can no longer be opened. */
   available?: boolean;
 }
 
 /**
- * The page a notification opens: the design's review page for those who review designs, else the subtask or task, else
- * the project. Nothing when it can no longer be opened.
+ * The page a notification opens: the design's review page when the server names the design, which it does only for those
+ * permitted to review it (a role alone does not say so); else the subtask or task; else the project. Nothing when it can
+ * no longer be opened.
  */
-export function notificationPath(item: NotificationDestination, options: { reviewsDesigns: boolean }): string | null {
+export function notificationPath(item: NotificationDestination): string | null {
   if (item.available === false) return null;
-  if (options.reviewsDesigns && item.taskId && item.deliverableId) {
+  if (item.taskId && item.deliverableId) {
     return `/approvals/${item.taskId}/${item.deliverableId}`;
   }
   const task = notificationTaskPath(item);

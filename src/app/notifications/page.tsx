@@ -230,11 +230,6 @@ export default function NotificationsPage() {
                             {item.message}
                           </span>
                         )}
-                        {item.available === false && (
-                          <span className="mt-0.5 block text-[12px] italic text-[#9CA3AF]">
-                            This item was deleted or you no longer have access to it.
-                          </span>
-                        )}
                         <span className="mt-1 block text-[11px] text-[#9CA3AF]">
                           {item.actorName ? `${item.actorName} · ` : ""}
                           {timeAgo(item.createdAt)}
