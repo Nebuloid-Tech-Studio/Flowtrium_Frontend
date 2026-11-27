@@ -1,0 +1,115 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { designFeedback, designSectionOf, groupDesignsBySection } from "./design-sections";
+import type { DeliverableApprovalState } from "@/types/deliverable";
+
+type Status = DeliverableApprovalState | null;
+
+// A design as the list returns it: its own status plus the latest version's status and reviewer comment.
+function design(id: string, versionStatus: Status, comment: string | null = null, ownStatus: Status = versionStatus) {
+  return {
+    id,
+    approvalStatus: ownStatus,
+    latestVersion: { approvalStatus: versionStatus, decisionComment: comment },
+  };
+}
+
+function idsBySection(designs: ReturnType<typeof design>[]) {
+  return Object.fromEntries(groupDesignsBySection(designs).map((s) => [s.key, s.items.map((d) => d.id)]));
+}
+
+describe("design sections", () => {
+  it("places mixed statuses into their own sections, in display order", () => {
+    const sections = groupDesignsBySection([
+      design("a", "APPROVED"),
+      design("b", "PENDING_APPROVAL"),
+      design("c", "CHANGES_REQUESTED"),
+      design("d", "REJECTED"),
+      design("e", "DRAFT"),
+      design("f", "PENDING_APPROVAL"),
+    ]);
+    assert.deepEqual(
+      sections.map((s) => [s.key, s.title, s.items.length]),
+      [
+        ["pending", "Pending Approval", 2],
+        ["approved", "Approved Designs", 1],
+        ["changes", "Changes Requested", 1],
+        ["rejected", "Rejected Designs", 1],
+        ["drafts", "Drafts", 1],
+      ],
+    );
+  });
+
+  it("hides sections that have no designs", () => {
+    const sections = groupDesignsBySection([design("a", "APPROVED")]);
+    assert.deepEqual(sections.map((s) => s.key), ["approved"]);
+  });
+
+  it("shows every design in Rejected Designs when all designs are rejected", () => {
+    assert.deepEqual(idsBySection([design("a", "REJECTED"), design("b", "REJECTED")]), {
+      rejected: ["a", "b"],
+    });
+  });
+
+  it("shows every design in Changes Requested when all designs require changes", () => {
+    assert.deepEqual(idsBySection([design("a", "CHANGES_REQUESTED"), design("b", "CHANGES_REQUESTED")]), {
+      changes: ["a", "b"],
+    });
+  });
+
+  it("moves a revised design back into Pending Approval once its new version is submitted", () => {
+    // The design was requested to change; the new version is pending, while the design's own status may lag behind.
+    const revised = design("a", "PENDING_APPROVAL", null, "CHANGES_REQUESTED");
+    assert.equal(designSectionOf(revised), "pending");
+    assert.deepEqual(idsBySection([revised]), { pending: ["a"] });
+  });
+
+  it("uses the latest version's status when the design's own status is older", () => {
+    assert.equal(designSectionOf(design("a", "APPROVED", null, "PENDING_APPROVAL")), "approved");
+  });
+
+  it("puts a design with no version, or no approval status, in Drafts", () => {
+    assert.equal(designSectionOf({ id: "a", approvalStatus: null, latestVersion: null }), "drafts");
+  });
+
+  it("lists each design in exactly one section, with no duplicates", () => {
+    const designs = [
+      design("a", "APPROVED"),
+      design("b", "PENDING_APPROVAL"),
+      design("c", "CHANGES_REQUESTED"),
+      design("d", "REJECTED"),
+      design("e", null),
+      design("f", "DRAFT"),
+    ];
+    const listed = groupDesignsBySection(designs).flatMap((s) => s.items.map((d) => d.id));
+    assert.equal(listed.length, designs.length);
+    assert.deepEqual([...new Set(listed)].sort(), designs.map((d) => d.id).sort());
+  });
+
+  it("returns no sections when there are no designs", () => {
+    assert.deepEqual(groupDesignsBySection([]), []);
+  });
+});
+
+describe("design feedback", () => {
+  it("gives a rejection reason for a rejected version that has one", () => {
+    assert.deepEqual(designFeedback({ approvalStatus: "REJECTED", decisionComment: "  Wrong brand colour  " }), {
+      label: "Rejection reason",
+      text: "Wrong brand colour",
+    });
+  });
+
+  it("gives the revision feedback for a version whose changes were requested", () => {
+    assert.deepEqual(designFeedback({ approvalStatus: "CHANGES_REQUESTED", decisionComment: "Larger logo" }), {
+      label: "Feedback",
+      text: "Larger logo",
+    });
+  });
+
+  it("gives nothing for an approved or pending version, or when no words were written", () => {
+    assert.equal(designFeedback({ approvalStatus: "APPROVED", decisionComment: "Looks good" }), null);
+    assert.equal(designFeedback({ approvalStatus: "PENDING_APPROVAL", decisionComment: "x" }), null);
+    assert.equal(designFeedback({ approvalStatus: "REJECTED", decisionComment: "   " }), null);
+    assert.equal(designFeedback(null), null);
+  });
+});

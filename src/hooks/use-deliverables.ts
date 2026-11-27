@@ -25,7 +25,8 @@ export function useDesignDeliverables(taskId: string | null) {
     },
     enabled: !!taskId,
     retry: 1,
-    staleTime: 5 * 60 * 1000,
+    // No staleTime of its own: the section's short default lets a design move to its new section
+    // after a decision, including one made by someone else, when the page or tab is returned to.
   });
 }
 

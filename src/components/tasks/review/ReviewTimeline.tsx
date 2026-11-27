@@ -1,7 +1,13 @@
 "use client";
 
-import { Check, Clock, RotateCcw } from "lucide-react";
-import type { ReviewTimelineStep } from "@/types/task";
+import { Check, RotateCcw } from "lucide-react";
+import {
+  buildWorkflowProgress,
+  type ReviewStage,
+  type WorkflowStage,
+  type WorkflowStageState,
+} from "@/lib/review-workflow";
+import type { ReviewTimelineStep, TaskStatusInfo } from "@/types/task";
 
 function formatTime(dateStr: string | null): string {
   if (!dateStr) return "";
@@ -21,64 +27,142 @@ function formatTime(dateStr: string | null): string {
   );
 }
 
-const NODE_STYLE: Record<ReviewTimelineStep["state"], string> = {
-  done: "border-[#22C55E] bg-[#22C55E] text-white",
-  current: "border-[#3B82F6] bg-[#3B82F6] text-white",
-  sent_back: "border-[#EF4444] bg-[#EF4444] text-white",
+const SEGMENT_STYLE: Record<WorkflowStageState, string> = {
+  done: "bg-[#22C55E] text-white",
+  active: "bg-[#3B82F6] text-white",
+  revision: "bg-[#F59E0B] text-white",
+  upcoming: "bg-[#E5E7EB] text-[#9CA3AF]",
 };
 
+const STATE_WORD: Record<WorkflowStageState, string> = {
+  done: "completed",
+  active: "current stage",
+  revision: "revision required",
+  upcoming: "upcoming",
+};
+
+/** Depth of the chevron point and notch, in px. Adjacent segments leave a white chevron-shaped gap between them. */
+const CHEVRON_DEPTH = 14;
+
+function chevronClip(first: boolean, last: boolean): string {
+  const d = `${CHEVRON_DEPTH}px`;
+  const points = ["0 0", last ? "100% 0" : `calc(100% - ${d}) 0`];
+  if (!last) points.push("100% 50%");
+  points.push(last ? "100% 100%" : `calc(100% - ${d}) 100%`, "0 100%");
+  if (!first) points.push(`${d} 50%`);
+  return `polygon(${points.join(", ")})`;
+}
+
+function detailFor(stage: WorkflowStage, sentBackAt: string | null): string {
+  if (stage.state === "revision") return sentBackAt ? `Sent back ${formatTime(sentBackAt)}` : "Changes requested";
+  if (stage.state === "active") return "In progress";
+  if (stage.state === "upcoming") return "Upcoming";
+  return stage.completedAt ? formatTime(stage.completedAt) : "Done";
+}
+
+/**
+ * The task's workflow as a segmented bar, with the stage labels and dates underneath.
+ * It is informational only: the stage labels and their states are the text screen readers get, and the bar is hidden from them.
+ */
 export default function ReviewTimeline({
   steps,
+  status,
+  assignee,
+  reviewStages,
+  currentReviewStage,
 }: {
   steps: ReviewTimelineStep[];
+  status?: TaskStatusInfo | null;
+  assignee?: unknown | null;
+  /** Approval stages in order, when the review has more than one. */
+  reviewStages?: ReviewStage[];
+  currentReviewStage?: string | null;
 }) {
+  const progress = buildWorkflowProgress({
+    status,
+    assignee,
+    steps,
+    reviewStages,
+    currentReviewStage,
+  });
+  const count = progress.stages.length;
+  const columns = { gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` };
+  // The floating percentage sits over the active stage, or over the last stage once the task is completed.
+  const bubbleIndex = progress.activeIndex >= 0 ? progress.activeIndex : count - 1;
+  const bubbleLeft = `${((bubbleIndex + 0.5) / count) * 100}%`;
+
   return (
-    <div className="rounded-xl border border-[#D9DBEA] bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
-      <h3 className="mb-4 text-sm font-semibold text-[#080D69]">
-        Review Timeline
-      </h3>
-      <ol className="flex flex-wrap items-start gap-y-4">
-        {steps.map((step, i) => {
-          const linkToPrevious = i > 0 && steps[i - 1].state === "done" && step.state !== "current";
-          return (
-            <li
-              key={`${step.title}-${i}`}
-              className="flex min-w-[88px] flex-1 items-start"
+    <section
+      aria-labelledby="review-timeline-title"
+      className="rounded-xl border border-[#D9DBEA] bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.05)]"
+    >
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h3 id="review-timeline-title" className="text-sm font-semibold text-[#080D69]">
+          Review Timeline
+        </h3>
+        <p className="text-xs text-[#5F6799]">{progress.summary}</p>
+      </div>
+
+      <div className="overflow-x-auto">
+        <div className="min-w-[560px]">
+          <div className="relative pt-8">
+            <div
+              className="pointer-events-none absolute top-0 -translate-x-1/2 rounded-md bg-[#080D69] px-2 py-0.5 text-[11px] font-semibold text-white"
+              style={{ left: bubbleLeft }}
+              aria-hidden="true"
             >
-              {i > 0 && (
+              {progress.percent}%
+            </div>
+            <div
+              aria-hidden="true"
+              className="grid h-11 overflow-hidden rounded-xl bg-white"
+              style={columns}
+            >
+              {progress.stages.map((stage, i) => (
                 <div
-                  className={`mt-[14px] h-[2px] flex-1 ${
-                    linkToPrevious ? "bg-[#22C55E]" : "bg-[#E5E7EB]"
-                  }`}
-                />
-              )}
-              <div className="flex min-w-0 flex-col items-center px-1 text-center">
-                <div
-                  className={`flex h-7 w-7 items-center justify-center rounded-full border-2 text-xs ${NODE_STYLE[step.state]}`}
+                  key={stage.key}
+                  className={`relative flex items-center justify-center ${SEGMENT_STYLE[stage.state]}`}
+                  style={{ clipPath: chevronClip(i === 0, i === count - 1) }}
                 >
-                  {step.state === "sent_back" ? (
-                    <RotateCcw className="h-3.5 w-3.5" />
-                  ) : step.state === "current" ? (
-                    <Clock className="h-3.5 w-3.5" />
-                  ) : (
-                    <Check className="h-3.5 w-3.5" />
+                  {stage.state === "done" && <Check className="h-4 w-4" />}
+                  {stage.state === "revision" && <RotateCcw className="h-4 w-4" />}
+                  {stage.state === "active" && (
+                    <>
+                      <span className="absolute inset-0 bg-white/20 motion-safe:animate-pulse" />
+                      <span className="relative h-2 w-2 rounded-full bg-white" />
+                    </>
                   )}
                 </div>
-                <p className="mt-2 text-[11px] font-medium text-[#080D69]">
-                  {step.title}
-                </p>
-                <p className="mt-0.5 whitespace-nowrap text-[9px] text-[#9CA3AF]">
-                  {step.state === "current"
-                    ? "In progress"
-                    : step.state === "sent_back"
-                      ? `Sent back ${formatTime(step.completedAt)}`
-                      : formatTime(step.completedAt)}
-                </p>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
+              ))}
+            </div>
+          </div>
+
+          <ol className="mt-3 grid" style={columns}>
+            {progress.stages.map((stage) => {
+              const isCurrent = stage.state === "active" || stage.state === "revision";
+              return (
+                <li
+                  key={stage.key}
+                  aria-current={isCurrent ? "step" : undefined}
+                  className="flex min-w-0 flex-col items-center px-1 text-center"
+                >
+                  <p
+                    className={`text-[11px] font-medium ${
+                      stage.state === "upcoming" ? "text-[#9CA3AF]" : "text-[#080D69]"
+                    }`}
+                  >
+                    {stage.label}
+                  </p>
+                  <p className="mt-0.5 text-[10px] text-[#9CA3AF]">
+                    {detailFor(stage, progress.sentBackAt)}
+                  </p>
+                  <span className="sr-only">{STATE_WORD[stage.state]}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </div>
+    </section>
   );
 }

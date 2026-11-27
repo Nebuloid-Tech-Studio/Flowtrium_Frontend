@@ -48,7 +48,11 @@ export default function SubtaskReviewPage() {
     <div className="space-y-6">
       <TaskReviewHeader task={task} kind="subtask" parentTask={parentTask} />
 
-      <ReviewTimeline steps={task.reviewTimeline || []} />
+      <ReviewTimeline
+        steps={task.reviewTimeline || []}
+        status={task.status}
+        assignee={task.assignee}
+      />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Left column */}

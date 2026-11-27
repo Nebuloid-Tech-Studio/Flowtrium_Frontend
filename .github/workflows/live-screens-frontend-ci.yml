@@ -137,7 +137,7 @@ jobs:
         run: |
           exec > >(tee "$RUNNER_TEMP/tests.log") 2>&1
           # tsx is fetched for this job only and is not a project dependency. It resolves the "@/..." imports from tsconfig.
-          npx --yes tsx@4 --test src/lib/live-screens-viewer.test.ts src/lib/sidebar-scroll.test.ts src/lib/notification-link.test.ts src/lib/tracking-presence.test.ts src/lib/design-decision.test.ts src/lib/row-navigation.test.ts
+          npx --yes tsx@4 --test src/lib/live-screens-viewer.test.ts src/lib/sidebar-scroll.test.ts src/lib/notification-link.test.ts src/lib/tracking-presence.test.ts src/lib/design-decision.test.ts src/lib/row-navigation.test.ts src/lib/review-workflow.test.ts src/lib/design-sections.test.ts
       - name: Publish results
         if: always()
         env:

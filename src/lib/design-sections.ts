@@ -1,0 +1,78 @@
+import type { DeliverableApprovalState } from "@/types/deliverable";
+
+/**
+ * Groups a task's designs by the status of their latest version, so each design sits in exactly one section.
+ * A new version moves the design: once the revised version is pending again, it returns to Pending Approval.
+ */
+
+export type DesignSectionKey = "pending" | "approved" | "changes" | "rejected" | "drafts";
+
+export const DESIGN_SECTION_TITLES: Record<DesignSectionKey, string> = {
+  pending: "Pending Approval",
+  approved: "Approved Designs",
+  changes: "Changes Requested",
+  rejected: "Rejected Designs",
+  drafts: "Drafts",
+};
+
+/** Display order of the sections. */
+const SECTION_ORDER: DesignSectionKey[] = ["pending", "approved", "changes", "rejected", "drafts"];
+
+export interface SectionableDesign {
+  id: string;
+  approvalStatus: DeliverableApprovalState | null;
+  latestVersion: {
+    approvalStatus: DeliverableApprovalState | null;
+    decisionComment?: string | null;
+  } | null;
+}
+
+export function designSectionOf(design: SectionableDesign): DesignSectionKey {
+  const status = design.latestVersion?.approvalStatus ?? design.approvalStatus ?? null;
+  switch (status) {
+    case "PENDING_APPROVAL":
+      return "pending";
+    case "APPROVED":
+      return "approved";
+    case "CHANGES_REQUESTED":
+      return "changes";
+    case "REJECTED":
+      return "rejected";
+    default:
+      // DRAFT, or a design that never needed approval.
+      return "drafts";
+  }
+}
+
+/** Returns the sections that have at least one design, in display order. Empty sections are left out. */
+export function groupDesignsBySection<T extends SectionableDesign>(
+  designs: T[],
+): Array<{ key: DesignSectionKey; title: string; items: T[] }> {
+  const buckets = new Map<DesignSectionKey, T[]>();
+  for (const design of designs) {
+    const key = designSectionOf(design);
+    const bucket = buckets.get(key);
+    if (bucket) bucket.push(design);
+    else buckets.set(key, [design]);
+  }
+  return SECTION_ORDER.filter((key) => buckets.has(key)).map((key) => ({
+    key,
+    title: DESIGN_SECTION_TITLES[key],
+    items: buckets.get(key)!,
+  }));
+}
+
+/**
+ * The reviewer's words for a version that was sent back, shown on its card so the reason is easy to reach.
+ * Null for any other status, or when no words were written.
+ */
+export function designFeedback(
+  version: { approvalStatus: DeliverableApprovalState | null; decisionComment?: string | null } | null,
+): { label: string; text: string } | null {
+  if (!version) return null;
+  const text = version.decisionComment?.trim();
+  if (!text) return null;
+  if (version.approvalStatus === "REJECTED") return { label: "Rejection reason", text };
+  if (version.approvalStatus === "CHANGES_REQUESTED") return { label: "Feedback", text };
+  return null;
+}

@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import BlobImage from "@/components/ui/BlobImage";
 import Card from "@/components/ui/Card";
+import { designFeedback, groupDesignsBySection, type DesignSectionKey } from "@/lib/design-sections";
 import { BASE_URL, getAccessToken } from "@/lib/utils";
 import {
   useCreateDesignDeliverable,
@@ -53,6 +54,14 @@ const STATUS_CONFIG: Record<
   CHANGES_REQUESTED: { label: "Changes Requested", color: "#F97316", bg: "#F973161A" },
   APPROVED: { label: "Approved", color: "#22C55E", bg: "#22C55E1A" },
   REJECTED: { label: "Rejected", color: "#EF4444", bg: "#EF44441A" },
+};
+
+const SECTION_STYLE: Record<DesignSectionKey, { box: string; dot: string }> = {
+  pending: { box: "border-[#C7CCFB] bg-[#F7F8FF]", dot: "bg-[#5665F8]" },
+  approved: { box: "border-[#BBE8CB] bg-[#F5FCF7]", dot: "bg-[#22C55E]" },
+  changes: { box: "border-[#F8D9A0] bg-[#FFFBF2]", dot: "bg-[#F59E0B]" },
+  rejected: { box: "border-[#F8C4C4] bg-[#FFF7F7]", dot: "bg-[#EF4444]" },
+  drafts: { box: "border-[#E5E7EB] bg-[#FAFBFC]", dot: "bg-[#9CA3AF]" },
 };
 
 function isApiUrl(url: string): boolean {
@@ -155,6 +164,8 @@ export default function DesignPreviewCard({
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const items = deliverables || [];
+  // Each design sits in one section, by the status of its latest version. Empty sections are not shown.
+  const sections = groupDesignsBySection(items);
 
   const previewable = items.filter(
     (d) => d.latestVersion?.url && d.latestVersion.mimeType?.startsWith("image/"),
@@ -265,15 +276,33 @@ export default function DesignPreviewCard({
         ) : items.length === 0 ? (
           <p className="text-xs text-[#9CA3AF]">No design previews yet.</p>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((d) => {
+          <div className="space-y-4">
+            {sections.map((section) => (
+              <section
+                key={section.key}
+                aria-labelledby={`design-section-${section.key}`}
+                className={`rounded-xl border p-4 ${SECTION_STYLE[section.key].box}`}
+              >
+                <h4
+                  id={`design-section-${section.key}`}
+                  className="mb-3 flex items-center gap-2 text-[12px] font-semibold text-[#374151]"
+                >
+                  <span className={`h-2 w-2 rounded-full ${SECTION_STYLE[section.key].dot}`} aria-hidden="true" />
+                  {section.title}
+                  <span className="rounded-full border border-[#E5E7EB] bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#6B7280]">
+                    {section.items.length}
+                  </span>
+                </h4>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {section.items.map((d) => {
               const version = d.latestVersion;
               const isPreviewable =
                 !!version?.url && version.mimeType?.startsWith("image/");
+              const feedback = designFeedback(version);
               return (
                 <div
                   key={d.id}
-                  className="group flex flex-col overflow-hidden rounded-lg border border-[#E5E7EB]"
+                  className="group flex flex-col overflow-hidden rounded-lg border border-[#E5E7EB] bg-white"
                 >
                   {isPreviewable ? (
                     <button
@@ -313,6 +342,16 @@ export default function DesignPreviewCard({
                       </div>
                       <StatusChip status={version?.approvalStatus || d.approvalStatus} />
                     </div>
+                    {feedback && (
+                      <p className="mt-1.5 whitespace-pre-wrap break-words text-[11px] text-[#4B5563]">
+                        <span
+                          className={`font-medium ${section.key === "rejected" ? "text-[#B91C1C]" : "text-[#B45309]"}`}
+                        >
+                          {feedback.label}:{" "}
+                        </span>
+                        {feedback.text}
+                      </p>
+                    )}
                     <div className="mt-2 flex items-center gap-1.5">
                       {d.requiresApproval && (
                         <button
@@ -364,6 +403,9 @@ export default function DesignPreviewCard({
                 </div>
               );
             })}
+                </div>
+              </section>
+            ))}
           </div>
         )}
       </Card>
