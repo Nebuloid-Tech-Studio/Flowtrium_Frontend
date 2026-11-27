@@ -22,7 +22,7 @@ import {
 } from "@/hooks/use-project-milestones";
 import { useTaskDecision } from "@/hooks/use-task-decision";
 import { describeActivity } from "@/lib/activity-labels";
-import { lifecycleProgress } from "@/lib/task-lifecycle";
+import { displayStatus, lifecycleProgress } from "@/lib/task-lifecycle";
 import type { ProjectDetail } from "@/types/project";
 import type { TaskListItem } from "@/types/task";
 
@@ -120,7 +120,7 @@ function TaskTable({
                 {t.assignee?.name ?? "Unassigned"}
               </td>
               {showStatus && (
-                <td className="px-3 py-2.5 text-[#374151]">{t.status?.name}</td>
+                <td className="px-3 py-2.5 text-[#374151]">{displayStatus(t)?.name}</td>
               )}
               <td className="px-3 py-2.5 text-[#374151]">
                 {fmtDate(t.deadline)}
@@ -799,7 +799,7 @@ export function ApprovalsTab({
   const [notice, setNotice] = useState<string | null>(null);
 
   const waiting = tasks.filter((t) => /review/i.test(t.status?.name ?? ""));
-  const sentBack = tasks.filter((t) => /revision/i.test(t.status?.name ?? ""));
+  const sentBack = tasks.filter((t) => /revision/i.test(displayStatus(t)?.name ?? ""));
   const busy = approve.isPending || requestRevision.isPending;
 
   function messageOf(err: unknown): string {

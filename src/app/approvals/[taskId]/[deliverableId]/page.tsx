@@ -52,6 +52,7 @@ import type {
 } from "@/types/deliverable";
 import type { TaskActivityLog, TaskReviewDetail } from "@/types/task";
 import { canTakeDesignAction } from "@/lib/design-decision";
+import { reviewPageTools } from "@/lib/draft-review";
 
 function getInitials(name: string): string {
   return name
@@ -310,6 +311,7 @@ export default function ApprovalReviewPage() {
   const selectedVersion = versions[selectedVersionIndex] || null;
 
   const selectedVersionId = selectedVersion?.id ?? null;
+  const tools = reviewPageTools(selectedVersion?.approvalStatus, taskDetail?.permissions?.canComment === true);
   const { data: annotationsData, isLoading: annotationsLoading } =
     useDeliverableAnnotations(taskId, deliverableId, selectedVersionId);
   const annotations: DeliverableAnnotation[] = annotationsData || [];
@@ -336,6 +338,7 @@ export default function ApprovalReviewPage() {
   >(null);
 
   useEffect(() => {
+    setCommentMode(false);
     setDraftPin(null);
     setDraftText("");
     setCommentError(null);
@@ -460,12 +463,12 @@ export default function ApprovalReviewPage() {
   }
 
   function toggleCommentMode() {
-    if (!taskDetail?.permissions?.canComment) return;
+    if (!tools.annotate) return;
     setCommentMode((m) => !m);
   }
 
   function handleImageClick(e: React.MouseEvent<HTMLImageElement>) {
-    if (!commentMode) return;
+    if (!commentMode || !tools.annotate) return;
     const rect = e.currentTarget.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
     const x = (e.clientX - rect.left) / rect.width;
@@ -670,34 +673,36 @@ export default function ApprovalReviewPage() {
                 >
                   <Plus className="h-4 w-4" />
                 </button>
-                <div className="mx-1 h-4 w-px bg-white/20" />
-                <button
-                  type="button"
-                  onClick={toggleCommentMode}
-                  disabled={
-                    !taskDetail?.permissions?.canComment || !selectedVersion
-                  }
-                  className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
-                    commentMode
-                      ? "bg-[#030526] text-white"
-                      : "text-white/60 hover:bg-white/10 hover:text-white"
-                  } disabled:cursor-not-allowed disabled:text-white/40 disabled:hover:bg-transparent`}
-                  title={
-                    taskDetail?.permissions?.canComment
-                      ? "Comment"
-                      : "You don't have permission to comment"
-                  }
-                >
-                  <MessageSquare className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-white/40 transition-colors hover:bg-white/10 hover:text-white/60"
-                  title="Highlight (coming soon)"
-                  disabled
-                >
-                  <ZoomIn className="h-4 w-4" />
-                </button>
+                {tools.comments && (
+                  <>
+                    <div className="mx-1 h-4 w-px bg-white/20" />
+                    <button
+                      type="button"
+                      onClick={toggleCommentMode}
+                      disabled={!tools.annotate || !selectedVersion}
+                      className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
+                        commentMode
+                          ? "bg-[#030526] text-white"
+                          : "text-white/60 hover:bg-white/10 hover:text-white"
+                      } disabled:cursor-not-allowed disabled:text-white/40 disabled:hover:bg-transparent`}
+                      title={
+                        taskDetail?.permissions?.canComment
+                          ? "Comment"
+                          : "You don't have permission to comment"
+                      }
+                    >
+                      <MessageSquare className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      className="flex h-7 w-7 items-center justify-center rounded-md text-white/40 transition-colors hover:bg-white/10 hover:text-white/60"
+                      title="Highlight (coming soon)"
+                      disabled
+                    >
+                      <ZoomIn className="h-4 w-4" />
+                    </button>
+                  </>
+                )}
                 <div className="mx-1 h-4 w-px bg-white/20" />
                 <button
                   type="button"
@@ -1113,6 +1118,15 @@ export default function ApprovalReviewPage() {
           </Card>
 
           {/* Comments */}
+          {!tools.comments && (
+            <Card className="p-4">
+              <p className="text-[12px] text-[#6B7280]">
+                This is your unsubmitted draft. Comments and review actions become available after you submit the task
+                for review. Replace or remove the draft from the task page.
+              </p>
+            </Card>
+          )}
+          {tools.comments && (
           <Card className="p-4">
             <h3 className="mb-3 text-sm font-semibold text-[#080D69]">
               Comments ({annotations.length})
@@ -1193,6 +1207,7 @@ export default function ApprovalReviewPage() {
               </div>
             )}
           </Card>
+          )}
         </div>
       </div>
 

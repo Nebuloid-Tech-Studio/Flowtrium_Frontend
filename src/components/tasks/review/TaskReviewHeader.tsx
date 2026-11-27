@@ -3,6 +3,7 @@
 import { Calendar } from "lucide-react";
 import PageHeader from "@/components/navigation/PageHeader";
 import Badge from "@/components/ui/Badge";
+import { displayStatus, REVISION_LABEL } from "@/lib/task-lifecycle";
 import type { TaskReviewDetail } from "@/types/task";
 
 function priorityVariant(p: string): "high" | "medium" | "low" | "danger" {
@@ -52,7 +53,9 @@ export default function TaskReviewHeader({
         subtitle="Details, progress, files and review for this task"
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="success">{task.status?.name || "Unknown"}</Badge>
+        <Badge variant={displayStatus(task)?.name === REVISION_LABEL ? "medium" : "success"}>
+          {displayStatus(task)?.name || "Unknown"}
+        </Badge>
         <Badge variant={priorityVariant(task.priority)}>
           {task.priority} Priority
         </Badge>

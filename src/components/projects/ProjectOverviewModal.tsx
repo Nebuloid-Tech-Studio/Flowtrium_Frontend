@@ -12,6 +12,7 @@ import {
   User,
   X,
 } from "lucide-react";
+import { displayStatus, lifecycleProgress } from "@/lib/task-lifecycle";
 import { useCallback, useEffect, useState } from "react";
 import { getProjectById } from "@/services/project.service";
 import { getTasks, listSubtasks } from "@/services/task.service";
@@ -409,20 +410,20 @@ function TaskRow({
           <span
             className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium"
             style={{
-              backgroundColor: task.status.color + "1A",
-              color: task.status.color,
+              backgroundColor: (displayStatus(task) ?? task.status).color + "1A",
+              color: (displayStatus(task) ?? task.status).color,
             }}
           >
-            {task.status.name}
+            {(displayStatus(task) ?? task.status).name}
           </span>
         </td>
         <td className="px-4 py-3">
           <div className="flex items-center gap-2">
             <Progress
-              value={task.progress}
+              value={lifecycleProgress(task)}
               className="h-[6px] w-16 rounded-full bg-[#E5E7EB]"
             />
-            <span className="text-[11px] text-[#6B7280]">{task.progress}%</span>
+            <span className="text-[11px] text-[#6B7280]">{lifecycleProgress(task)}%</span>
           </div>
         </td>
         <td className="px-4 py-3">

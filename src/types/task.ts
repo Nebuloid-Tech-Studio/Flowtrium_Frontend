@@ -40,6 +40,8 @@ export interface TaskPermissions {
 }
 
 export interface TaskListItem {
+  /** The review returned it and the revision is not resubmitted yet. */
+  needsRevision?: boolean;
   id: string;
   title: string;
   description: string | null;
@@ -153,6 +155,7 @@ export interface TaskDetail {
 export type AttachmentType = "FILE" | "DESIGN" | "LINK";
 
 export interface TaskSubtask {
+  needsRevision?: boolean;
   id: string;
   taskId: string;
   title: string;
@@ -258,6 +261,7 @@ export interface TaskMemberInfo {
 }
 
 export interface TaskReviewDetail {
+  needsRevision?: boolean;
   id: string;
   title: string;
   description: string | null;

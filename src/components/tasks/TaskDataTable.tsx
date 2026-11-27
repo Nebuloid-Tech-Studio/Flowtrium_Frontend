@@ -23,7 +23,7 @@ import { useMemo, useState } from "react";
 import ProjectsPagination from "@/components/projects/ProjectsPagination";
 import Avatar from "@/components/ui/Avatar";
 import type { TaskFilterOption } from "@/hooks/use-task-filter-options";
-import { lifecycleProgress } from "@/lib/task-lifecycle";
+import { displayStatus, lifecycleProgress } from "@/lib/task-lifecycle";
 import type { TaskListItem, TaskType } from "@/types/task";
 import TaskFilterTabs from "./TaskFilterTabs";
 import TaskProgressBar from "./TaskProgressBar";
@@ -308,7 +308,7 @@ export default function TaskDataTable({
         accessorKey: "status",
         header: "Status",
         cell: ({ row }) => {
-          return <StatusBadge status={row.original.status} />;
+          return <StatusBadge status={displayStatus(row.original) ?? row.original.status} />;
         },
         size: 110,
       },

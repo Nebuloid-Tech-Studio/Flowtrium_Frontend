@@ -36,8 +36,6 @@ export interface WorkflowProgress {
   sentBackAt: string | null;
 }
 
-const REVISION_STATUS: TaskStatusInfo = { id: "revision", name: "Revision Required", color: "" };
-
 const DEFAULT_REVIEW_STAGES: ReviewStage[] = [{ key: "review", label: "Under Review" }];
 
 export interface ReviewHistoryEntry {
@@ -92,7 +90,7 @@ export function buildWorkflowProgress(input: {
   const revision = !completed && (name === "revision required" || (name === "assigned" && returned));
   // A returned task is back at the work stage, although its stored status is "Assigned". These are workflow-stage
   // percentages, not measured effort. The bar and the Progress card both show this number.
-  const percent = revision ? lifecycleProgress({ status: REVISION_STATUS }) : lifecycle;
+  const percent = lifecycleProgress({ status: input.status, assignee: input.assignee, needsRevision: revision });
 
   const draft: WorkflowStage[] = [
     {

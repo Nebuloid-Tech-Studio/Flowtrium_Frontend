@@ -10,6 +10,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
+import { displayStatus, lifecycleProgress } from "@/lib/task-lifecycle";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
@@ -321,13 +322,11 @@ export default function SubtasksCard({
                       Unassigned
                     </span>
                   )}
-                  {st.status && <StatusBadge status={st.status} />}
-                  {typeof st.progress === "number" && (
-                    <TaskProgressBar
-                      value={st.progress}
-                      className="scale-[0.8] origin-left"
-                    />
-                  )}
+                  {st.status && <StatusBadge status={displayStatus(st) ?? st.status} />}
+                  <TaskProgressBar
+                    value={lifecycleProgress(st)}
+                    className="scale-[0.8] origin-left"
+                  />
                   {st.deadline && (
                     <span className="inline-flex items-center gap-1 text-[11px] text-[#6B7280]">
                       <Calendar className="h-3 w-3" />
