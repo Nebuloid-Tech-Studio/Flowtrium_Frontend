@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildWorkflowProgress } from "./review-workflow";
+import { buildWorkflowProgress, reviewHistory } from "./review-workflow";
 import type { ReviewTimelineStep } from "@/types/task";
 
 // The bar always shows the same five stages, plus any extra approval stage, in order.
@@ -92,7 +92,7 @@ describe("active stage from the task's status", () => {
     });
     assert.equal(progress.stages[2].state, "active");
     assert.ok(progress.stages.every((s) => s.state !== "revision"));
-    assert.equal(progress.sentBackAt, "2026-11-06T09:00:00Z");
+    assert.equal(progress.sentBackAt, null);
   });
 });
 
@@ -107,6 +107,58 @@ describe("revision required", () => {
     assert.equal(progress.stages[2].state, "revision");
     assert.equal(progress.percent, 40);
     assert.equal(progress.summary, "Revision required: rework and resubmit for review");
+  });
+});
+
+// The history the server sends after a rejection: the review step keeps its submission time, and the return is a
+// "Task Assigned" step that is still current. The task's status is "Assigned".
+const rejectedRound = [
+  step("Task Created", "done", "2026-11-01T09:00:00Z"),
+  step("Task Assigned", "done", "2026-11-02T09:00:00Z"),
+  step("Review", "sent_back", "2026-11-05T09:00:00Z"),
+  step("Task Assigned", "current", "2026-11-06T09:00:00Z"),
+];
+
+describe("a task the review returned", () => {
+  it("shows Revision Required, not a plain Task Assigned, dated when it was returned", () => {
+    const progress = buildWorkflowProgress({ status: status("Assigned"), assignee, steps: rejectedRound });
+    assert.equal(progress.stages[1].state, "done");
+    assert.equal(progress.stages[2].label, "Revision Required");
+    assert.equal(progress.stages[2].state, "revision");
+    assert.equal(progress.sentBackAt, "2026-11-06T09:00:00Z");
+    assert.equal(progress.percent, 20);
+  });
+
+  it("keeps the original assignment date on the Task Assigned stage", () => {
+    const progress = buildWorkflowProgress({ status: status("Assigned"), assignee, steps: rejectedRound });
+    assert.equal(progress.stages[1].completedAt, "2026-11-02T09:00:00Z");
+  });
+
+  it("leaves the revision state once the work is resubmitted", () => {
+    const progress = buildWorkflowProgress({
+      status: status("Under Review"),
+      assignee,
+      steps: [
+        ...rejectedRound.slice(0, 3),
+        step("Task Assigned", "done", "2026-11-06T09:00:00Z"),
+        step("Review", "current", "2026-11-09T09:00:00Z"),
+      ],
+    });
+    assert.equal(progress.stages[3].state, "active");
+    assert.equal(progress.stages[3].completedAt, "2026-11-09T09:00:00Z");
+    assert.ok(progress.stages.every((s) => s.state !== "revision"));
+  });
+
+  it("keeps every review round in the history", () => {
+    assert.deepEqual(
+      reviewHistory(rejectedRound).map((e) => [e.label, e.at]),
+      [
+        ["Task Created", "2026-11-01T09:00:00Z"],
+        ["Task Assigned", "2026-11-02T09:00:00Z"],
+        ["Submitted for review", "2026-11-05T09:00:00Z"],
+        ["Returned for revision", "2026-11-06T09:00:00Z"],
+      ],
+    );
   });
 });
 

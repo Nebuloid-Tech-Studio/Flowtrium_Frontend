@@ -3,6 +3,7 @@
 import { Check, RotateCcw } from "lucide-react";
 import {
   buildWorkflowProgress,
+  reviewHistory,
   type ReviewStage,
   type WorkflowStage,
   type WorkflowStageState,
@@ -55,7 +56,7 @@ function chevronClip(first: boolean, last: boolean): string {
 
 function detailFor(stage: WorkflowStage, sentBackAt: string | null): string {
   if (stage.state === "revision") return sentBackAt ? `Sent back ${formatTime(sentBackAt)}` : "Changes requested";
-  if (stage.state === "active") return "In progress";
+  if (stage.state === "active") return stage.completedAt ? formatTime(stage.completedAt) : "In progress";
   if (stage.state === "upcoming") return "Upcoming";
   return stage.completedAt ? formatTime(stage.completedAt) : "Done";
 }
@@ -85,6 +86,7 @@ export default function ReviewTimeline({
     reviewStages,
     currentReviewStage,
   });
+  const history = reviewHistory(steps);
   const count = progress.stages.length;
   const columns = { gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` };
   // The floating percentage sits over the active stage, or over the last stage once the task is completed.
@@ -163,6 +165,22 @@ export default function ReviewTimeline({
           </ol>
         </div>
       </div>
+
+      {history.length > 0 && (
+        <details className="mt-4 border-t border-[#EEF0FA] pt-3">
+          <summary className="cursor-pointer rounded text-xs font-medium text-[#5F6799] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5665F8]">
+            Review history ({history.length})
+          </summary>
+          <ol className="mt-2 space-y-1">
+            {history.map((entry, i) => (
+              <li key={`${entry.label}-${i}`} className="flex flex-wrap justify-between gap-2 text-[11px]">
+                <span className="text-[#080D69]">{entry.label}</span>
+                <span className="text-[#9CA3AF]">{formatTime(entry.at)}</span>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
     </section>
   );
 }

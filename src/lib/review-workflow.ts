@@ -32,11 +32,36 @@ export interface WorkflowProgress {
   activeIndex: number;
   /** Short line for the bar, e.g. "Waiting for review". */
   summary: string;
-  /** Latest time the review sent the task back, for showing revision history. */
+  /** When the review returned the task, while that revision is still waiting to be picked up. */
   sentBackAt: string | null;
 }
 
 const DEFAULT_REVIEW_STAGES: ReviewStage[] = [{ key: "review", label: "Under Review" }];
+
+export interface ReviewHistoryEntry {
+  label: string;
+  at: string | null;
+}
+
+/**
+ * Every review timeline event in order, so earlier review rounds stay visible next to the bar.
+ * A "Task Assigned" step that follows a review or a completion is the review returning the task, dated when it did.
+ * A sent-back "Review" step keeps the date the work was submitted.
+ */
+export function reviewHistory(steps: ReviewTimelineStep[]): ReviewHistoryEntry[] {
+  return steps.map((step, i) => {
+    let label = step.title;
+    if (step.title === "Review") {
+      label = "Submitted for review";
+    } else if (
+      step.title === "Task Assigned" &&
+      steps.slice(0, i).some((s) => s.title === "Review" || s.title === "Completed")
+    ) {
+      label = "Returned for revision";
+    }
+    return { label, at: step.completedAt };
+  });
+}
 
 function timestampOf(steps: ReviewTimelineStep[], title: string): string | null {
   for (let i = steps.length - 1; i >= 0; i--) {
@@ -58,7 +83,11 @@ export function buildWorkflowProgress(input: {
   const percent = lifecycleProgress({ status: input.status, assignee: input.assignee });
   const completed = percent === 100;
   const name = (input.status?.name ?? "").trim().toLowerCase();
-  const revision = !completed && name === "revision required";
+  // A rejection, from the task or from a design, puts the task back to "Assigned". The timeline marks that return as a
+  // "Task Assigned" step that is still current, which is the review information that tells it apart from a new task.
+  const lastStep = steps[steps.length - 1];
+  const returned = lastStep?.title === "Task Assigned" && lastStep.state === "current";
+  const revision = !completed && (name === "revision required" || (name === "assigned" && returned));
 
   const draft: WorkflowStage[] = [
     {
@@ -71,7 +100,8 @@ export function buildWorkflowProgress(input: {
       key: "assigned",
       label: "Task Assigned",
       state: "upcoming",
-      completedAt: timestampOf(steps, "Task Assigned"),
+      // The first such event is the assignment itself; later ones are returns, listed in the review history.
+      completedAt: steps.find((s) => s.title === "Task Assigned")?.completedAt ?? null,
     },
     {
       key: "work",
@@ -132,13 +162,11 @@ export function buildWorkflowProgress(input: {
     summary = input.assignee ? "Assigned, not started" : "Not assigned yet";
   }
 
-  const sentBack = [...steps].reverse().find((s) => s.state === "sent_back");
-
   return {
     stages,
     percent,
     activeIndex: completed ? -1 : current,
     summary,
-    sentBackAt: sentBack?.completedAt ?? null,
+    sentBackAt: revision && returned ? lastStep.completedAt : null,
   };
 }
