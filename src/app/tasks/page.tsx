@@ -30,7 +30,9 @@ export default function TasksPage() {
   const {
     tasks,
     allStatuses,
-    statusCounts,
+    counts,
+    tab,
+    setTab,
     summary,
     loading,
     error,
@@ -222,8 +224,9 @@ export default function TasksPage() {
         totalPages={totalPages}
         search={search}
         selectedStatus={statusFilter}
-        statuses={allStatuses}
-        statusCounts={statusCounts}
+        tab={tab}
+        onTabChange={setTab}
+        counts={counts}
         projects={projects}
         departments={departments}
         assignees={assignees}

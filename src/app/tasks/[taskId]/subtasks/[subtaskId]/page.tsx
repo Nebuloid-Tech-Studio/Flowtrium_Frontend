@@ -92,7 +92,10 @@ export default function SubtaskReviewPage() {
             reviewTimeline={task.reviewTimeline || []}
           />
           <AssignedUserCard assignee={task.assignee} />
-          <DeadlineCard deadline={task.deadline} />
+          <DeadlineCard
+            deadline={task.deadline}
+            isCompleted={task.status?.isCompleted === true}
+          />
           <AttachmentsCard
             attachments={files}
             taskId={subtaskId}

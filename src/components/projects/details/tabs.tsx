@@ -3,6 +3,9 @@
 import { shownProjectStatus } from "@/lib/project-lifecycle";
 import { Check, Paperclip, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { openableRowProps } from "@/lib/row-navigation";
+import { rowSeparatorClasses, tableRowClasses } from "@/lib/row-styles";
 import { type ReactNode, useRef, useState } from "react";
 import { useActiveUsers } from "@/hooks/use-active-users";
 import {
@@ -94,11 +97,13 @@ function TaskTable({
   tasks: TaskListItem[];
   showStatus?: boolean;
 }) {
+  const router = useRouter();
+  const cell = `${rowSeparatorClasses} px-3 py-2.5`;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-[13px]">
+    <div className="overflow-x-auto pb-1.5">
+      <table className="w-full border-separate border-spacing-0 text-left text-[13px]">
         <thead>
-          <tr className="border-b border-[#E5E7EB] text-[12px] text-[#6B7280]">
+          <tr className="text-[12px] text-[#6B7280] [&>th]:border-b [&>th]:border-[#E5E7EB]">
             <th className="px-3 py-2.5 font-medium">Task</th>
             <th className="px-3 py-2.5 font-medium">Assignee</th>
             {showStatus && <th className="px-3 py-2.5 font-medium">Status</th>}
@@ -108,8 +113,12 @@ function TaskTable({
         </thead>
         <tbody>
           {tasks.map((t) => (
-            <tr key={t.id} className="border-b border-[#F3F4F6] last:border-0">
-              <td className="px-3 py-2.5">
+            <tr
+              key={t.id}
+              className={tableRowClasses}
+              {...openableRowProps(() => router.push(`/tasks/${t.id}`))}
+            >
+              <td className={cell}>
                 <Link
                   href={`/tasks/${t.id}`}
                   className="font-medium text-[#5665F8] hover:underline"
@@ -117,16 +126,16 @@ function TaskTable({
                   {t.title}
                 </Link>
               </td>
-              <td className="px-3 py-2.5 text-[#374151]">
+              <td className={`${cell} text-[#374151]`}>
                 {t.assignee?.name ?? "Unassigned"}
               </td>
               {showStatus && (
-                <td className="px-3 py-2.5 text-[#374151]">{displayStatus(t)?.name}</td>
+                <td className={`${cell} text-[#374151]`}>{displayStatus(t)?.name}</td>
               )}
-              <td className="px-3 py-2.5 text-[#374151]">
+              <td className={`${cell} text-[#374151]`}>
                 {fmtDate(t.deadline)}
               </td>
-              <td className="px-3 py-2.5 text-[#374151]">{lifecycleProgress(t)}%</td>
+              <td className={`${cell} text-[#374151]`}>{lifecycleProgress(t)}%</td>
             </tr>
           ))}
         </tbody>

@@ -27,7 +27,9 @@ import { displayStatus, lifecycleProgress } from "@/lib/task-lifecycle";
 import type { TaskListItem, TaskType } from "@/types/task";
 import TaskFilterTabs from "./TaskFilterTabs";
 import TaskProgressBar from "./TaskProgressBar";
-import { shouldOpenFromRowClick, shouldOpenFromRowKey } from "@/lib/row-navigation";
+import { openableRowProps } from "@/lib/row-navigation";
+import { rowSeparatorClasses, tableRowClasses } from "@/lib/row-styles";
+import { isShownOverdue, statusFiltersFor, TASK_TABS, type TaskListCounts, type TaskTab } from "@/lib/task-list";
 
 const priorityOptions: TaskFilterOption[] = [
   { id: "URGENT", name: "Urgent" },
@@ -49,9 +51,12 @@ interface TaskDataTableProps {
   page: number;
   totalPages: number;
   search: string;
+  tab: TaskTab;
+  onTabChange: (tab: TaskTab) => void;
+  /** Counted across every matching task; null until the first answer. */
+  counts: TaskListCounts | null;
+  /** The status filter within the tab. */
   selectedStatus: string;
-  statuses: { id: string; name: string; color: string }[];
-  statusCounts: Record<string, number>;
   projects: TaskFilterOption[];
   departments: TaskFilterOption[];
   assignees: TaskFilterOption[];
@@ -128,27 +133,12 @@ function StatusBadge({ status }: { status: { name: string; color: string } }) {
   );
 }
 
-function formatDeadline(deadline: string): {
-  date: string;
-  isOverdue: boolean;
-  daysText: string;
-} {
-  const d = new Date(deadline);
-  const date = d.toLocaleDateString("en-US", {
+function formatDate(deadline: string): string {
+  return new Date(deadline).toLocaleDateString("en-US", {
     day: "numeric",
     month: "short",
     year: "numeric",
   });
-  const daysRemaining = Math.ceil(
-    (d.getTime() - Date.now()) / (1000 * 60 * 60 * 24),
-  );
-  const isOverdue = daysRemaining < 0;
-  const daysText = isOverdue
-    ? `${Math.abs(daysRemaining)}d overdue`
-    : daysRemaining === 0
-      ? "Due today"
-      : `${daysRemaining}d left`;
-  return { date, isOverdue, daysText };
 }
 
 export default function TaskDataTable({
@@ -158,9 +148,10 @@ export default function TaskDataTable({
   page,
   totalPages,
   search,
+  tab,
+  onTabChange,
+  counts,
   selectedStatus,
-  statuses,
-  statusCounts,
   projects,
   departments,
   assignees,
@@ -258,17 +249,23 @@ export default function TaskDataTable({
           if (!deadline) {
             return <span className="text-xs text-[#9CA3AF] italic">TBD</span>;
           }
-          const { date, isOverdue } = formatDeadline(deadline);
+          const completed = row.original.status.isCompleted === true;
+          const isOverdue = isShownOverdue(deadline, completed, new Date().toLocaleDateString("en-CA"));
           return (
             <div className="flex items-center gap-1.5">
               <Calendar className="h-3.5 w-3.5 shrink-0 text-[#6B7280]" />
-              <p
-                className={`text-xs font-medium ${
-                  isOverdue ? "text-[#EF4444]" : "text-[#374151]"
-                }`}
-              >
-                {date}
-              </p>
+              <div>
+                <p
+                  className={`text-xs font-medium ${
+                    isOverdue ? "text-[#EF4444]" : "text-[#374151]"
+                  }`}
+                >
+                  {formatDate(deadline)}
+                </p>
+                {completed && row.original.completedLate && (
+                  <p className="text-[11px] text-[#6B7280]">Completed late</p>
+                )}
+              </div>
             </div>
           );
         },
@@ -465,53 +462,45 @@ export default function TaskDataTable({
       );
     }
 
-    return table.getRowModel().rows.map((row) => {
-      // Subtask rows open as a whole; the controls inside a row keep their own behaviour (see lib/row-navigation).
-      const opensOnRowClick = row.original.taskType === "SUBTASK";
-      return (
-      <tr
-        key={row.id}
-        className={`border-b border-[#F3F4F6] last:border-b-0 h-16 hover:bg-[#FAFBFC] transition-colors${
-          opensOnRowClick
-            ? " cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#5665F8]"
-            : ""
-        }`}
-        {...(opensOnRowClick
-          ? {
-              tabIndex: 0,
-              onClick: (event: React.MouseEvent<HTMLTableRowElement>) => {
-                if (shouldOpenFromRowClick({ target: event.target, row: event.currentTarget })) {
-                  onView(row.original);
-                }
-              },
-              onKeyDown: (event: React.KeyboardEvent<HTMLTableRowElement>) => {
-                if (shouldOpenFromRowKey({ key: event.key, target: event.target, row: event.currentTarget })) {
-                  event.preventDefault();
-                  onView(row.original);
-                }
-              },
-            }
-          : {})}
-      >
+    return table.getRowModel().rows.map((row) => (
+      // The whole row opens the task or subtask; the controls inside it keep their own behaviour.
+      <tr key={row.id} className={`h-16 ${tableRowClasses}`} {...openableRowProps(() => onView(row.original))}>
         {row.getVisibleCells().map((cell) => (
-          <td key={cell.id} className="px-3 py-0">
+          <td key={cell.id} className={`${rowSeparatorClasses} px-3 py-0`}>
             {flexRender(cell.column.columnDef.cell, cell.getContext())}
           </td>
         ))}
       </tr>
-      );
-    });
+    ));
   }
 
   return (
     <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
-      {/* Card Header - Filter Pills */}
-      <div className="flex h-14 items-center justify-between border-b border-[#E5E7EB] px-5">
-        <h3 className="text-base font-semibold text-[#111827]">All Tasks</h3>
+      {/* Card Header - Ongoing and Completed, and the status filters within the tab */}
+      <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] px-5 py-3">
+        <div role="tablist" aria-label="Tasks by progress" className="flex items-center gap-1">
+          {TASK_TABS.map(({ key, label }) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              onClick={() => onTabChange(key)}
+              className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-semibold transition-colors ${
+                tab === key ? "bg-[#EEF0FF] text-[#080D69]" : "text-[#6B7280] hover:bg-gray-50"
+              }`}
+            >
+              {label}
+              <span className="rounded-full bg-white px-1.5 text-[11px] font-medium text-[#6B7280] ring-1 ring-[#E5E7EB]">
+                {counts?.[key] ?? "—"}
+              </span>
+            </button>
+          ))}
+        </div>
         <TaskFilterTabs
-          statuses={statuses}
+          statuses={statusFiltersFor(counts, tab)}
           selectedStatus={selectedStatus}
-          statusCounts={statusCounts}
+          totalCount={counts?.[tab] ?? 0}
           onStatusChange={onStatusChange}
         />
       </div>
@@ -576,9 +565,9 @@ export default function TaskDataTable({
         </div>
       </div>
 
-      {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full">
+      {/* Table. The space below leaves room for the last row's shadow. */}
+      <div className="overflow-x-auto pb-1.5">
+        <table className="w-full border-separate border-spacing-0">
           <thead>
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id} className="bg-[#F9FAFB]">

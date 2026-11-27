@@ -1,5 +1,5 @@
-import { authFetch } from "@/lib/utils";
-import { notificationTaskPath } from "@/lib/notification-link";
+import { authFetch, decodeAccessToken } from "@/lib/utils";
+import { notificationPath } from "@/lib/notification-link";
 
 export interface AppNotification {
   id: string;
@@ -10,6 +10,9 @@ export interface AppNotification {
   /** For a subtask notification, the parent task. The link opens the subtask under it. */
   parentTaskId?: string | null;
   projectId: string | null;
+  deliverableId?: string | null;
+  /** False when what it was about has been deleted or can no longer be opened. */
+  available?: boolean;
   actorName: string | null;
   read: boolean;
   createdAt: string;
@@ -54,9 +57,10 @@ export async function markAllNotificationsRead(): Promise<void> {
   window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
 }
 
-/** Where clicking a notification leads: its task when it has one, otherwise nowhere. */
+/** Where clicking a notification leads, or null when there is nothing to open. */
 export function notificationLink(item: AppNotification): string | null {
-  return notificationTaskPath(item);
+  const role = decodeAccessToken()?.role;
+  return notificationPath(item, { reviewsDesigns: role === "OWNER" || role === "MANAGER" });
 }
 
 export function timeAgo(iso: string): string {

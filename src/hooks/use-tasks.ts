@@ -1,7 +1,9 @@
 "use client";
 
 import { useRefreshOnReturn } from "@/hooks/use-refresh-on-return";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { pageWithin } from "@/lib/project-lifecycle";
+import { REVISION_KEY, taskListQuery, type TaskListCounts, type TaskTab } from "@/lib/task-list";
 import { getTasks } from "@/services/task.service";
 import type {
   TaskListItem,
@@ -19,15 +21,12 @@ function useDebounce<T>(value: T, delay: number): T {
   return debouncedValue;
 }
 
-const COMPLETED_STATUS_NAMES = ["completed", "done", "complete"];
-
-function isCompletedStatus(status: TaskStatusInfo): boolean {
-  return COMPLETED_STATUS_NAMES.includes(status.name.toLowerCase());
-}
-
 export function useTasks(initialLimit = 20) {
   const [tasks, setTasks] = useState<TaskListItem[]>([]);
-  const [allStatuses, setAllStatuses] = useState<TaskStatusInfo[]>([]);
+  const [counts, setCounts] = useState<TaskListCounts | null>(null);
+  const [tab, setTab] = useState<TaskTab>("ongoing");
+  // Only the latest request may fill the list, so a slow answer for another tab cannot replace it.
+  const latestRequest = useRef(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
@@ -45,6 +44,7 @@ export function useTasks(initialLimit = 20) {
   const debouncedSearch = useDebounce(search, 500);
 
   const fetchData = useCallback(async () => {
+    const request = ++latestRequest.current;
     setLoading(true);
     setError(null);
     try {
@@ -53,40 +53,34 @@ export function useTasks(initialLimit = 20) {
         limit,
         search: debouncedSearch || undefined,
         type: typeFilter,
-        statusId: statusFilter === "All" ? undefined : statusFilter,
+        ...taskListQuery(tab, statusFilter),
         priority: priorityFilter || undefined,
         projectId: projectFilter || undefined,
         departmentId: departmentFilter ? Number(departmentFilter) : undefined,
         assigneeId: assigneeFilter ? Number(assigneeFilter) : undefined,
       });
+      if (request !== latestRequest.current) return;
       if (res.data) {
+        const pages = res.data.pagination.totalPages;
+        setPage((current) => pageWithin(current, pages));
+        setCounts(res.data.counts ?? null);
         setTasks(res.data.tasks);
         setTotal(res.data.pagination.total);
         setTotalPages(res.data.pagination.totalPages);
-        setAllStatuses((prev) => {
-          const map = new Map<string, TaskStatusInfo>(
-            prev.map((s) => [s.id, s]),
-          );
-          const data = res.data;
-          if (data) {
-            for (const task of data.tasks) {
-              map.set(task.status.id, task.status);
-            }
-          }
-          return Array.from(map.values());
-        });
       }
     } catch (err: unknown) {
+      if (request !== latestRequest.current) return;
       console.error("Failed to fetch tasks:", err);
       const apiErr = err as { message?: string };
       setError(apiErr?.message || "Unable to load tasks.");
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
   }, [
     page,
     limit,
     debouncedSearch,
+    tab,
     statusFilter,
     typeFilter,
     priorityFilter,
@@ -102,31 +96,25 @@ export function useTasks(initialLimit = 20) {
   // Show changes made meanwhile when the person comes back to the page.
   useRefreshOnReturn(fetchData);
 
-  const statusCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const task of tasks) {
-      counts[task.status.id] = (counts[task.status.id] || 0) + 1;
-    }
-    return counts;
-  }, [tasks]);
+  // The cards and filters come from the server's counts over every matching task, never from the page shown.
+  const summary = useMemo<TaskSummary>(
+    () => ({
+      totalTasks: counts?.total ?? 0,
+      inProgressTasks: counts?.ongoing ?? 0,
+      overdueTasks: counts?.overdue ?? 0,
+      completedTasks: counts?.completed ?? 0,
+    }),
+    [counts],
+  );
 
-  const summary = useMemo<TaskSummary>(() => {
-    const completedTasks = tasks.filter(
-      (t) => t.progress >= 100 || isCompletedStatus(t.status),
-    ).length;
-    const overdueTasks = tasks.filter(
-      (t) =>
-        t.deadline &&
-        new Date(t.deadline).getTime() < Date.now() &&
-        t.progress < 100,
-    ).length;
-    return {
-      totalTasks: total,
-      inProgressTasks: tasks.length - completedTasks,
-      overdueTasks,
-      completedTasks,
-    };
-  }, [tasks, total]);
+  // The statuses seen across all matching tasks, for the task form when the organization's list is unavailable.
+  const allStatuses = useMemo<TaskStatusInfo[]>(
+    () =>
+      (counts?.statuses ?? [])
+        .filter((s) => s.id !== REVISION_KEY)
+        .map((s) => ({ id: s.id, name: s.name, color: s.color, isCompleted: s.completed })),
+    [counts],
+  );
 
   const resetPage = (setter: (v: string) => void) => (value: string) => {
     setter(value);
@@ -136,7 +124,13 @@ export function useTasks(initialLimit = 20) {
   return {
     tasks,
     allStatuses,
-    statusCounts,
+    counts,
+    tab,
+    setTab: (next: TaskTab) => {
+      setTab(next);
+      setStatusFilter("All");
+      setPage(1);
+    },
     summary,
     loading,
     error,

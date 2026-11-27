@@ -30,7 +30,8 @@ import {
 import { useTaskStatuses } from "@/hooks/use-task-statuses";
 import { authFetch } from "@/lib/utils";
 import type { TaskPermissions, TaskPriority } from "@/types/task";
-import { shouldOpenFromRowClick, shouldOpenFromRowKey } from "@/lib/row-navigation";
+import { openableRowProps } from "@/lib/row-navigation";
+import { liftClasses } from "@/lib/row-styles";
 
 function getErrorMessage(err: unknown): string {
   const e = err as { message?: string; errors?: string[] } | null;
@@ -227,19 +228,8 @@ export default function SubtasksCard({
             {subtasks.map((st) => (
               <div
                 key={st.id}
-                tabIndex={0}
-                onClick={(event) => {
-                  if (shouldOpenFromRowClick({ target: event.target, row: event.currentTarget })) {
-                    router.push(`/tasks/${taskId}/subtasks/${st.id}`);
-                  }
-                }}
-                onKeyDown={(event) => {
-                  if (shouldOpenFromRowKey({ key: event.key, target: event.target, row: event.currentTarget })) {
-                    event.preventDefault();
-                    router.push(`/tasks/${taskId}/subtasks/${st.id}`);
-                  }
-                }}
-                className="cursor-pointer rounded-lg border border-[#EEF0FA] bg-[#FAFBFC] px-3 py-2.5 transition-colors hover:border-[#D9DBEA] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#5665F8]"
+                {...openableRowProps(() => router.push(`/tasks/${taskId}/subtasks/${st.id}`))}
+                className={`rounded-lg border border-[#E5E7EB] px-3 py-2.5 ${liftClasses}`}
               >
                 <div className="flex items-center gap-2">
                   <span

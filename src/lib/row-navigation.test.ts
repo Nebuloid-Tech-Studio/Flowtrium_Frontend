@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { shouldOpenFromRowClick, shouldOpenFromRowKey } from "./row-navigation";
+import { openableRowProps, shouldOpenFromRowClick, shouldOpenFromRowKey } from "./row-navigation";
 
 // Regression: only the eye icon opened a subtask. Clicking the row must open it, while the controls inside the row keep
 // their own behaviour, and the keyboard opens the row only when the row itself has focus.
@@ -36,6 +36,63 @@ describe("row click", () => {
 
   it("ignores a target that cannot be searched", () => {
     assert.equal(shouldOpenFromRowClick({ target: null, row }), true);
+  });
+});
+
+describe("an openable row, as used by the task, subtask and project lists", () => {
+  function opened(selected = "") {
+    let times = 0;
+    const props = openableRowProps(() => {
+      times += 1;
+    }, () => selected);
+    return { props, times: () => times };
+  }
+  const click = (control: unknown, keys: Record<string, boolean> = {}) => ({
+    target: element(control),
+    currentTarget: row,
+    ...keys,
+  });
+
+  it("opens once on a click on the row, and is reachable by keyboard", () => {
+    const state = opened();
+    state.props.onClick(click(null));
+    assert.equal(state.times(), 1);
+    assert.equal(state.props.tabIndex, 0);
+  });
+
+  it("stays put for action buttons, dropdowns and links", () => {
+    for (const tag of ["button", "select", "a", "input"]) {
+      const state = opened();
+      state.props.onClick(click({ tag }));
+      assert.equal(state.times(), 0, tag);
+    }
+  });
+
+  it("stays put while text is selected, and for modified clicks", () => {
+    const selecting = opened("some words");
+    selecting.props.onClick(click(null));
+    assert.equal(selecting.times(), 0);
+    for (const key of ["ctrlKey", "metaKey", "shiftKey", "altKey"]) {
+      const state = opened();
+      state.props.onClick(click(null, { [key]: true }));
+      assert.equal(state.times(), 0, key);
+    }
+  });
+
+  it("opens on Enter from the row itself and stops the page scrolling", () => {
+    const state = opened();
+    let prevented = false;
+    const self = {};
+    state.props.onKeyDown({
+      key: " ",
+      target: self,
+      currentTarget: self,
+      preventDefault: () => {
+        prevented = true;
+      },
+    });
+    assert.equal(state.times(), 1);
+    assert.equal(prevented, true);
   });
 });
 

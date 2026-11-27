@@ -1,3 +1,5 @@
+import type { TaskListCounts } from "@/lib/task-list";
+
 export interface TaskUser {
   id: number;
   name: string;
@@ -40,6 +42,8 @@ export interface TaskPermissions {
 }
 
 export interface TaskListItem {
+  /** A completed task that was finished after its deadline. */
+  completedLate?: boolean;
   /** The review returned it and the revision is not resubmitted yet. */
   needsRevision?: boolean;
   id: string;
@@ -83,6 +87,8 @@ export interface PaginationInfo {
 
 export interface TasksListResponse {
   tasks: TaskListItem[];
+  /** Counted across every task the filters match, not just this page. */
+  counts?: TaskListCounts;
   pagination: PaginationInfo;
 }
 

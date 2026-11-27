@@ -1,19 +1,20 @@
 "use client";
 
 interface TaskFilterTabsProps {
-  statuses: { id: string; name: string; color: string }[];
+  /** The statuses in the current tab, each with its count across all matching tasks. */
+  statuses: { id: string; name: string; color: string; count: number }[];
   selectedStatus: string;
-  statusCounts: Record<string, number>;
+  /** Every task in the current tab. */
+  totalCount: number;
   onStatusChange: (statusId: string) => void;
 }
 
 export default function TaskFilterTabs({
   statuses,
   selectedStatus,
-  statusCounts,
+  totalCount,
   onStatusChange,
 }: TaskFilterTabsProps) {
-  const totalCount = Object.values(statusCounts).reduce((a, b) => a + b, 0);
 
   return (
     <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide">
@@ -45,11 +46,7 @@ export default function TaskFilterTabs({
             style={{ backgroundColor: status.color }}
           />
           {status.name}
-          {statusCounts[status.id] !== undefined && (
-            <span className="ml-1.5 text-[10px] opacity-70">
-              {statusCounts[status.id]}
-            </span>
-          )}
+          <span className="ml-1.5 text-[10px] opacity-70">{status.count}</span>
         </button>
       ))}
     </div>

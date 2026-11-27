@@ -161,6 +161,11 @@ export default function NotificationBell() {
                         {item.message}
                       </span>
                     )}
+                    {item.available === false && (
+                      <span className="mt-0.5 block text-[12px] italic text-[#9CA3AF]">
+                        No longer available
+                      </span>
+                    )}
                     <span className="mt-0.5 block text-[11px] text-[#9CA3AF]">
                       {item.actorName ? `${item.actorName} · ` : ""}
                       {timeAgo(item.createdAt)}

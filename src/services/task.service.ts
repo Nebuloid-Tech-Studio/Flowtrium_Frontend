@@ -28,6 +28,8 @@ export interface TaskListParams {
   assigneeId?: number;
   dueDate?: string;
   overdue?: boolean;
+  completion?: "ongoing" | "completed";
+  workflow?: "revision";
   type?: TaskType | "ALL";
 }
 
@@ -48,6 +50,8 @@ export async function getTasks(
   if (params?.dueDate) searchParams.set("dueDate", params.dueDate);
   if (params?.overdue) searchParams.set("overdue", "true");
   if (params?.type) searchParams.set("type", params.type);
+  if (params?.completion) searchParams.set("completion", params.completion);
+  if (params?.workflow) searchParams.set("workflow", params.workflow);
   const qs = searchParams.toString();
   const url = `${BASE_URL}/tasks${qs ? `?${qs}` : ""}`;
   const res = await fetch(url, { headers: getAuthHeaders() });

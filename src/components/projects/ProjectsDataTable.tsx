@@ -32,7 +32,8 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { shouldOpenFromRowClick, shouldOpenFromRowKey } from "@/lib/row-navigation";
+import { openableRowProps } from "@/lib/row-navigation";
+import { rowSeparatorClasses, tableRowClasses } from "@/lib/row-styles";
 import Avatar from "@/components/ui/Avatar";
 import Badge from "@/components/ui/Badge";
 import type { Project } from "@/types/projects";
@@ -58,22 +59,8 @@ const statusLabel: Record<string, string> = {
   archived: "Archived",
 };
 
-/*
- * A whole row opens its project. On hover or keyboard focus it tints and lifts by 1px. The lift uses "translate" and a
- * shadow, so no other row moves; it is dropped for people who ask for reduced motion. The shadow falls only downwards,
- * into the next row or the space under the table, so the scrolling container does not cut it off.
- */
-const rowClasses = [
-  "group relative z-0 h-16 cursor-pointer bg-white",
-  "transition-[translate,box-shadow,background-color] duration-150 ease-out motion-reduce:transition-none",
-  "hover:z-10 hover:bg-[#EAF0FC] hover:shadow-[0_4px_8px_-3px_rgba(16,24,40,0.18)] motion-safe:hover:-translate-y-px",
-  "focus-visible:z-10 focus-visible:bg-[#EAF0FC] focus-visible:shadow-[0_4px_8px_-3px_rgba(16,24,40,0.18)]",
-  "motion-safe:focus-visible:-translate-y-px",
-  "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#5665F8]",
-].join(" ");
-
-// Separators sit on the cells, so each one moves with its row.
-const cellClasses = "border-b border-[#E5E7EB] px-3 py-0 group-last:border-b-0";
+const rowClasses = `h-16 ${tableRowClasses}`;
+const cellClasses = `${rowSeparatorClasses} px-3 py-0`;
 
 // The pinned actions column has its own background, so it follows the row's tint.
 const pinnedCellClasses =
@@ -485,22 +472,7 @@ export default function ProjectsDataTable({
       <tr
         key={row.id}
         className={rowClasses}
-        tabIndex={0}
-        onClick={(event) => {
-          // Links and buttons in the row do their own job (see lib/row-navigation). Selecting text, or a click with a
-          // modifier key, is not a request to leave the page.
-          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-          if (window.getSelection()?.toString()) return;
-          if (shouldOpenFromRowClick({ target: event.target, row: event.currentTarget })) {
-            openProject(row.original.id);
-          }
-        }}
-        onKeyDown={(event) => {
-          if (shouldOpenFromRowKey({ key: event.key, target: event.target, row: event.currentTarget })) {
-            event.preventDefault();
-            openProject(row.original.id);
-          }
-        }}
+        {...openableRowProps(() => openProject(row.original.id))}
       >
         {row.getVisibleCells().map((cell) => (
           <td

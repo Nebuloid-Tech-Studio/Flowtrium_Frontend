@@ -8,6 +8,28 @@ export interface NotificationTarget {
   parentTaskId?: string | null;
 }
 
+export interface NotificationDestination extends NotificationTarget {
+  projectId?: string | null;
+  /** The design a design notification is about. */
+  deliverableId?: string | null;
+  /** False when what it was about has been deleted or can no longer be opened. */
+  available?: boolean;
+}
+
+/**
+ * The page a notification opens: the design's review page for those who review designs, else the subtask or task, else
+ * the project. Nothing when it can no longer be opened.
+ */
+export function notificationPath(item: NotificationDestination, options: { reviewsDesigns: boolean }): string | null {
+  if (item.available === false) return null;
+  if (options.reviewsDesigns && item.taskId && item.deliverableId) {
+    return `/approvals/${item.taskId}/${item.deliverableId}`;
+  }
+  const task = notificationTaskPath(item);
+  if (task) return task;
+  return item.projectId ? `/projects/${item.projectId}` : null;
+}
+
 export function notificationTaskPath(item: NotificationTarget): string | null {
   if (!item.taskId) return null;
   if (item.parentTaskId) return `/tasks/${item.parentTaskId}/subtasks/${item.taskId}`;

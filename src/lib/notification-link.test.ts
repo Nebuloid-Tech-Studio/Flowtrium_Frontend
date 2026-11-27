@@ -1,9 +1,37 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { notificationTaskPath } from "./notification-link";
+import { notificationPath, notificationTaskPath } from "./notification-link";
 
 // Regression: a subtask notification opened the task route with the subtask's id, which is not a task page for the
 // recipient. It must open the subtask itself, under its parent.
+describe("where a notification opens", () => {
+  const reviewer = { reviewsDesigns: true };
+  const member = { reviewsDesigns: false };
+
+  it("opens the project for a notification about a project", () => {
+    assert.equal(notificationPath({ taskId: null, projectId: "p-1" }, member), "/projects/p-1");
+  });
+
+  it("prefers the subtask or task over its project", () => {
+    assert.equal(
+      notificationPath({ taskId: "sub-1", parentTaskId: "parent-1", projectId: "p-1" }, member),
+      "/tasks/parent-1/subtasks/sub-1",
+    );
+    assert.equal(notificationPath({ taskId: "t-1", projectId: "p-1" }, member), "/tasks/t-1");
+  });
+
+  it("opens a design's review page for reviewers, and the task for everyone else", () => {
+    const item = { taskId: "t-1", deliverableId: "d-1", projectId: "p-1" };
+    assert.equal(notificationPath(item, reviewer), "/approvals/t-1/d-1");
+    assert.equal(notificationPath(item, member), "/tasks/t-1");
+  });
+
+  it("opens nothing for what was deleted or can no longer be opened", () => {
+    assert.equal(notificationPath({ taskId: "t-1", projectId: "p-1", available: false }, reviewer), null);
+    assert.equal(notificationPath({ taskId: null, projectId: null }, member), null);
+  });
+});
+
 describe("notification links", () => {
   it("opens an assigned subtask directly, under its parent task", () => {
     assert.equal(

@@ -13,7 +13,7 @@ const TYPES: { type: string; label: string; detail: string }[] = [
   {
     type: "DEADLINE_REMINDER",
     label: "Deadline reminders",
-    detail: "Your tasks due tomorrow, today, or overdue.",
+    detail: "The day before your task is due, on the day, and once if it becomes overdue.",
   },
   {
     type: "MENTION",
@@ -43,7 +43,7 @@ const TYPES: { type: string; label: string; detail: string }[] = [
   {
     type: "COMMENT_ADDED",
     label: "Comments",
-    detail: "New comments on tasks you are assigned or manage.",
+    detail: "New comments on tasks you are assigned, assigned to others, manage or commented on.",
   },
   {
     type: "DESIGN_DECISION",
@@ -59,6 +59,16 @@ const TYPES: { type: string; label: string; detail: string }[] = [
     type: "PROJECT_UPDATED",
     label: "Project updates",
     detail: "When a project you work on changes status or details.",
+  },
+  {
+    type: "TASK_UPDATED",
+    label: "Task changes",
+    detail: "Status, deadline and priority changes, completion, removal and deletion of your tasks.",
+  },
+  {
+    type: "DESIGN_COMMENT",
+    label: "Design comments",
+    detail: "Comments pinned on a design you uploaded or are assigned to.",
   },
   {
     type: "FILE_SHARED",

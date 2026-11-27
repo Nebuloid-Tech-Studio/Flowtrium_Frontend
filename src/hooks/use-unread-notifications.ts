@@ -13,12 +13,16 @@ const REFRESH_MS = 10_000;
 let count = 0;
 let timer: ReturnType<typeof setInterval> | null = null;
 const listeners = new Set<(count: number) => void>();
+// A slow earlier answer must not undo a newer one, for example right after marking everything read.
+let latestCheck = 0;
 
 function check(): void {
   // Skip while the tab is in the background; it catches up when the tab is shown again.
   if (document.hidden) return;
+  const request = ++latestCheck;
   getUnreadCount()
     .then((next) => {
+      if (request !== latestCheck) return;
       count = next;
       for (const listener of listeners) listener(next);
     })

@@ -1,5 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { openableRowProps } from "@/lib/row-navigation";
+import { liftClasses, rowSeparatorClasses, tableRowClasses } from "@/lib/row-styles";
 import { shownProjectStatus } from "@/lib/project-lifecycle";
 import {
   AlertCircle,
@@ -283,8 +286,8 @@ export default function ProjectOverviewModal({
                     </p>
                   </div>
                 ) : (
-                  <div className="overflow-hidden rounded-xl border border-[#E5E7EB]">
-                    <table className="w-full">
+                  <div className="overflow-hidden rounded-xl border border-[#E5E7EB] pb-1.5">
+                    <table className="w-full border-separate border-spacing-0">
                       <thead>
                         <tr className="bg-[#F9FAFB]">
                           <th className="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
@@ -375,11 +378,12 @@ function TaskRow({
   subtasks?: TaskSubtask[];
   subtasksLoading: boolean;
 }) {
+  const router = useRouter();
   return (
     <>
-      <tr className="border-b border-[#F3F4F6] hover:bg-[#FAFBFC] transition-colors">
-        <td className="px-4 py-3 text-[13px] text-[#6B7280]">{index}</td>
-        <td className="px-4 py-3">
+      <tr className={tableRowClasses} {...openableRowProps(() => router.push(`/tasks/${task.id}`))}>
+        <td className={`${rowSeparatorClasses} px-4 py-3 text-[13px] text-[#6B7280]`}>{index}</td>
+        <td className={`${rowSeparatorClasses} px-4 py-3`}>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -402,12 +406,12 @@ function TaskRow({
             )}
           </div>
         </td>
-        <td className="px-4 py-3 text-[13px] text-[#374151]">
+        <td className={`${rowSeparatorClasses} px-4 py-3 text-[13px] text-[#374151]`}>
           {task.assignee?.name || (
             <span className="text-[#9CA3AF]">Unassigned</span>
           )}
         </td>
-        <td className="px-4 py-3">
+        <td className={`${rowSeparatorClasses} px-4 py-3`}>
           <span
             className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium"
             style={{
@@ -418,7 +422,7 @@ function TaskRow({
             {(displayStatus(task) ?? task.status).name}
           </span>
         </td>
-        <td className="px-4 py-3">
+        <td className={`${rowSeparatorClasses} px-4 py-3`}>
           <div className="flex items-center gap-2">
             <Progress
               value={lifecycleProgress(task)}
@@ -427,15 +431,15 @@ function TaskRow({
             <span className="text-[11px] text-[#6B7280]">{lifecycleProgress(task)}%</span>
           </div>
         </td>
-        <td className="px-4 py-3">
+        <td className={`${rowSeparatorClasses} px-4 py-3`}>
           <Badge variant={priorityVariant[task.priority] || "low"}>
             {task.priority.charAt(0) + task.priority.slice(1).toLowerCase()}
           </Badge>
         </td>
-        <td className="px-4 py-3 text-[13px] text-[#374151]">
+        <td className={`${rowSeparatorClasses} px-4 py-3 text-[13px] text-[#374151]`}>
           {formatDate(task.deadline)}
         </td>
-        <td className="px-4 py-3">
+        <td className={`${rowSeparatorClasses} px-4 py-3`}>
           <a
             href={`/tasks/${task.id}`}
             className="text-[13px] font-medium text-[#080D69] underline-offset-2 hover:underline"
@@ -460,7 +464,8 @@ function TaskRow({
                 {subtasks.map((st) => (
                   <div
                     key={st.id}
-                    className="flex items-center gap-3 border-b border-[#F3F4F6] py-2 pl-4 last:border-b-0"
+                    className={`flex items-center gap-3 border-b border-[#E5E7EB] py-2 pl-4 pr-2 last:border-b-0 ${liftClasses}`}
+                    {...openableRowProps(() => router.push(`/tasks/${task.id}/subtasks/${st.id}`))}
                   >
                     {st.completed ? (
                       <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#22C55E]" />

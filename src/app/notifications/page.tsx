@@ -10,6 +10,7 @@ import {
   FolderPlus,
   MessageSquare,
   Paperclip,
+  RefreshCw,
   RotateCcw,
   Send,
   UserPlus,
@@ -18,6 +19,7 @@ import {
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/navigation/PageHeader";
+import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import {
   type AppNotification,
   dayLabel,
@@ -42,6 +44,8 @@ const ICONS: Record<string, { icon: typeof Bell; color: string }> = {
   MENTION: { icon: AtSign, color: "#8B5CF6" },
   PROJECT_UPDATED: { icon: FolderOpen, color: "#5665F8" },
   FILE_SHARED: { icon: Paperclip, color: "#0EA5E9" },
+  TASK_UPDATED: { icon: RefreshCw, color: "#5665F8" },
+  DESIGN_COMMENT: { icon: MessageSquare, color: "#8B5CF6" },
 };
 
 type Filter = "all" | "unread";
@@ -55,6 +59,8 @@ export default function NotificationsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const unreadElsewhere = useUnreadNotifications();
 
   const load = useCallback(async (pageToLoad: number, which: Filter) => {
     setLoading(true);
@@ -73,9 +79,11 @@ export default function NotificationsPage() {
     }
   }, []);
 
+  // Reloaded when the shared unread count changes, so new notifications appear without a page refresh.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `unreadElsewhere` is the signal to reload
   useEffect(() => {
     load(page, filter);
-  }, [load, page, filter]);
+  }, [load, page, filter, unreadElsewhere]);
 
   // Keeps the page in step when something is marked read from the bell in the top bar.
   useEffect(() => {
@@ -220,6 +228,11 @@ export default function NotificationsPage() {
                         {item.message && (
                           <span className="mt-0.5 block text-[12px] text-[#6B7280]">
                             {item.message}
+                          </span>
+                        )}
+                        {item.available === false && (
+                          <span className="mt-0.5 block text-[12px] italic text-[#9CA3AF]">
+                            This item was deleted or you no longer have access to it.
                           </span>
                         )}
                         <span className="mt-1 block text-[11px] text-[#9CA3AF]">
