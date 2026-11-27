@@ -1,0 +1,120 @@
+      duration_ms: 0.149972
+      ...
+    1..3
+ok 22 - row keyboard
+  ---
+  duration_ms: 0.929787
+  type: 'suite'
+  ...
+# Subtest: sidebar scroll restoration
+    # Subtest: restores the position the menu was left at, once its items are tall enough
+    ok 1 - restores the position the menu was left at, once its items are tall enough
+      ---
+      duration_ms: 0.827334
+      ...
+    # Subtest: restores nothing when no position was remembered (first visit)
+    ok 2 - restores nothing when no position was remembered (first visit)
+      ---
+      duration_ms: 0.158478
+      ...
+    # Subtest: does nothing when the menu already sits at the remembered position
+    ok 3 - does nothing when the menu already sits at the remembered position
+      ---
+      duration_ms: 0.165391
+      ...
+    # Subtest: waits while the menu is still too short to show the remembered position, rather than clamping to the top
+    ok 4 - waits while the menu is still too short to show the remembered position, rather than clamping to the top
+      ---
+      duration_ms: 0.243006
+      ...
+    # Subtest: restores at the exact bottom of the menu
+    ok 5 - restores at the exact bottom of the menu
+      ---
+      duration_ms: 0.155202
+      ...
+    # Subtest: ignores a stored value that is not a usable offset
+    ok 6 - ignores a stored value that is not a usable offset
+      ---
+      duration_ms: 0.136457
+      ...
+    1..6
+ok 23 - sidebar scroll restoration
+  ---
+  duration_ms: 2.916549
+  type: 'suite'
+  ...
+# Subtest: returned work in lists, subtask rows and detail views
+    # Subtest: shows 40% and Revision Required in a list or subtask row
+    ok 1 - shows 40% and Revision Required in a list or subtask row
+      ---
+      duration_ms: 0.89415
+      ...
+    # Subtest: agrees with the detail page, which reads the same return from the review timeline
+    ok 2 - agrees with the detail page, which reads the same return from the review timeline
+      ---
+      duration_ms: 0.412274
+      ...
+    # Subtest: leaves a newly assigned task at 20% with its own status
+    ok 3 - leaves a newly assigned task at 20% with its own status
+      ---
+      duration_ms: 0.215986
+      ...
+    # Subtest: never relabels or lowers completed work
+    ok 4 - never relabels or lowers completed work
+      ---
+      duration_ms: 0.253005
+      ...
+    1..4
+ok 24 - returned work in lists, subtask rows and detail views
+  ---
+  duration_ms: 2.931517
+  type: 'suite'
+  ...
+# Subtest: Activity Tracking: who is working now
+    # Subtest: counts an open session with a fresh heartbeat as working
+    ok 1 - counts an open session with a fresh heartbeat as working
+      ---
+      duration_ms: 0.726205
+      ...
+    # Subtest: does not count an open session whose heartbeat is stale, even though it has no end time
+    ok 2 - does not count an open session whose heartbeat is stale, even though it has no end time
+      ---
+      duration_ms: 0.206888
+      ...
+    # Subtest: does not count a session WorkZen did not confirm as fresh
+    ok 3 - does not count a session WorkZen did not confirm as fresh
+      ---
+      duration_ms: 0.147587
+      ...
+    # Subtest: does not count a session that has ended
+    ok 4 - does not count a session that has ended
+      ---
+      duration_ms: 0.20237
+      ...
+    1..4
+ok 25 - Activity Tracking: who is working now
+  ---
+  duration_ms: 2.344354
+  type: 'suite'
+  ...
+# Subtest: Activity Tracking: the date window
+    # Subtest: moves a date forward and backward across month and year boundaries
+    ok 1 - moves a date forward and backward across month and year boundaries
+      ---
+      duration_ms: 0.401665
+      ...
+    1..1
+ok 26 - Activity Tracking: the date window
+  ---
+  duration_ms: 0.547859
+  type: 'suite'
+  ...
+1..26
+# tests 103
+# suites 26
+# pass 103
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4567.473869
