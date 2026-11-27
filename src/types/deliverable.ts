@@ -26,6 +26,8 @@ export interface DeliverableVersion {
   fileSize: number | null;
   url: string | null;
   approvalStatus: DeliverableApprovalState | null;
+  /** Set when the retention policy removed the stored file. The version, its feedback and history remain. */
+  fileExpiredAt?: string | null;
   /** Whether the person viewing may approve, reject or request changes on this version (decided by the server). */
   canDecide?: boolean;
   uploadedBy: number;

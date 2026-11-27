@@ -25,6 +25,8 @@ export interface BackendProject {
   endDate: string | null;
   deadline: string | null;
   progress: number;
+  /** The files this project has in Files & Assets, as far as the viewer may see them. */
+  fileCount?: number;
   createdBy: number;
   manager: ProjectMember;
   creator: ProjectMember;

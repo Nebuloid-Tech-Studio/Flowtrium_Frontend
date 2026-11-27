@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import PageHeader from "@/components/navigation/PageHeader";
 import CreateProjectModal from "@/components/projects/create/CreateProjectModal";
+import ProjectLifecycleDialog from "@/components/projects/ProjectLifecycleDialog";
+import { canMarkComplete, canReopen, type LifecycleAction } from "@/lib/project-lifecycle";
 import { canEditProject } from "@/lib/project-access";
 import { useProjectById } from "@/hooks/use-project-by-id";
 import {
@@ -62,6 +64,7 @@ export default function ProjectDetailsPage({
   const setStatus = useSetProjectStatus(projectId);
   const coManagers = useCoManagers(projectId);
   const [editOpen, setEditOpen] = useState(false);
+  const [lifecycleAction, setLifecycleAction] = useState<LifecycleAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [viewer, setViewer] = useState<{
     userId?: number;
@@ -120,7 +123,8 @@ export default function ProjectDetailsPage({
       <div className="flex flex-wrap items-center gap-2">
         <select
           value={project.status}
-          disabled={setStatus.isPending || !mayEdit}
+          // A completed project is changed only through Reopen, which asks first.
+          disabled={setStatus.isPending || !mayEdit || canReopen(project.status)}
           aria-label="Project status"
           onChange={(e) => {
             setActionError(null);
@@ -140,23 +144,24 @@ export default function ProjectDetailsPage({
             </option>
           ))}
         </select>
-        {mayEdit && !["COMPLETED", "ARCHIVED"].includes(project.status) && (
+        {mayEdit && canMarkComplete(project.status) && (
           <button
             type="button"
             disabled={setStatus.isPending}
-            onClick={() => {
-              setActionError(null);
-              setStatus.mutate("COMPLETED", {
-                onError: (err) =>
-                  setActionError(
-                    (err as { message?: string })?.message ||
-                      "Couldn't mark the project completed.",
-                  ),
-              });
-            }}
+            onClick={() => setLifecycleAction("complete")}
             className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#030526] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#0a0f3a] disabled:opacity-50"
           >
             Mark complete
+          </button>
+        )}
+        {mayEdit && canReopen(project.status) && (
+          <button
+            type="button"
+            disabled={setStatus.isPending}
+            onClick={() => setLifecycleAction("reopen")}
+            className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#030526] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#0a0f3a] disabled:opacity-50"
+          >
+            Reopen project
           </button>
         )}
         {pastDue && (
@@ -208,6 +213,14 @@ export default function ProjectDetailsPage({
       </div>
       {actionError && (
         <p className="text-[13px] font-medium text-[#DC2626]">{actionError}</p>
+      )}
+      {lifecycleAction && (
+        <ProjectLifecycleDialog
+          action={lifecycleAction}
+          projectId={projectId}
+          projectName={project.name}
+          onClose={() => setLifecycleAction(null)}
+        />
       )}
       <CreateProjectModal
         open={editOpen}

@@ -16,7 +16,12 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import BlobImage from "@/components/ui/BlobImage";
 import Card from "@/components/ui/Card";
-import { designFeedback, groupDesignsBySection, type DesignSectionKey } from "@/lib/design-sections";
+import {
+  designFeedback,
+  expiredFileNotice,
+  groupDesignsBySection,
+  type DesignSectionKey,
+} from "@/lib/design-sections";
 import { BASE_URL, decodeAccessToken, getAccessToken } from "@/lib/utils";
 import {
   useCreateDesignDeliverable,
@@ -353,8 +358,10 @@ export default function DesignPreviewCard({
                     </button>
                   ) : (
                     <div className="aspect-video flex items-center justify-center bg-[#F6F7FB]">
-                      <span className="text-xs text-[#9CA3AF]">
-                        {version?.originalName || d.name}
+                      <span className="px-3 text-center text-xs text-[#9CA3AF]">
+                        {version?.fileExpiredAt
+                          ? expiredFileNotice(version.fileExpiredAt)
+                          : version?.originalName || d.name}
                       </span>
                     </div>
                   )}
@@ -402,7 +409,7 @@ export default function DesignPreviewCard({
                           {submitted ? "History" : "Review"}
                         </button>
                       )}
-                      {version && (
+                      {version && !version.fileExpiredAt && (
                         <button
                           type="button"
                           onClick={() => download(d)}

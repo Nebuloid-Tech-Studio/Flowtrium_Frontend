@@ -53,6 +53,7 @@ import type {
 import type { TaskActivityLog, TaskReviewDetail } from "@/types/task";
 import { canTakeDesignAction } from "@/lib/design-decision";
 import { reviewPageTools } from "@/lib/draft-review";
+import { expiredFileNotice } from "@/lib/design-sections";
 
 function getInitials(name: string): string {
   return name
@@ -725,7 +726,11 @@ export default function ApprovalReviewPage() {
 
             {/* Image Canvas */}
             <div className="flex min-h-[500px] items-center justify-center overflow-auto p-4">
-              {selectedVersion?.url && selectedVersion.mimeType === "application/pdf" ? (
+              {selectedVersion?.fileExpiredAt ? (
+                <p role="status" className="max-w-sm text-center text-[13px] text-white/70">
+                  {expiredFileNotice(selectedVersion.fileExpiredAt)}
+                </p>
+              ) : selectedVersion?.url && selectedVersion.mimeType === "application/pdf" ? (
                 <BlobFrame
                   src={selectedVersion.url}
                   title={selectedVersion.originalName}

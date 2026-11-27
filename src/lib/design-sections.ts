@@ -65,6 +65,12 @@ export function groupDesignsBySection<T extends SectionableDesign>(
   }));
 }
 
+/** What a review page says in place of a file the retention policy removed. */
+export function expiredFileNotice(expiredAt: string): string {
+  const on = new Date(expiredAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return `This file was removed on ${on} under the file retention policy. Its feedback, comments and history are kept.`;
+}
+
 /**
  * The reviewer's words for a version that was sent back, shown on its card so the reason is easy to reach.
  * Null for any other status, or when no words were written.

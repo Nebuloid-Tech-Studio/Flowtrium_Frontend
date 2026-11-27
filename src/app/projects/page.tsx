@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import CreateProjectModal from "@/components/projects/create/CreateProjectModal";
+import ProjectLifecycleDialog from "@/components/projects/ProjectLifecycleDialog";
 import ProjectOverviewModal from "@/components/projects/ProjectOverviewModal";
 import ProjectsAlertBanner from "@/components/projects/ProjectsAlertBanner";
 import ProjectsDataTable from "@/components/projects/ProjectsDataTable";
 import ProjectsHeader from "@/components/projects/ProjectsHeader";
 import ProjectsKPICards from "@/components/projects/ProjectsKPICards";
 import DeleteConfirmationModal from "@/components/shared/DeleteConfirmationModal";
-import { useCompleteProject } from "@/hooks/use-set-project-status";
 import { useDeleteProject } from "@/hooks/use-delete-project";
 import {
   notifyProjectCreated,
@@ -16,6 +16,7 @@ import {
 } from "@/hooks/use-project-created";
 import { useProjects } from "@/hooks/use-projects";
 import { canCreateProject, canDeleteProject, canEditProject, type ProjectViewer } from "@/lib/project-access";
+import type { LifecycleAction } from "@/lib/project-lifecycle";
 import { decodeAccessToken } from "@/lib/utils";
 import type { Project } from "@/types/projects";
 
@@ -111,7 +112,11 @@ export default function ProjectsPage() {
     setViewProjectId(id);
   };
 
-  const completeProject = useCompleteProject();
+  const [lifecycle, setLifecycle] = useState<{ project: Project; action: LifecycleAction } | null>(null);
+  const askLifecycle = (id: string, action: LifecycleAction) => {
+    const project = projects.find((p) => p.id === id);
+    if (project) setLifecycle({ project, action });
+  };
 
   const handleDeleteConfirm = async () => {
     if (!deleteProjectTarget) return;
@@ -149,10 +154,22 @@ export default function ProjectsPage() {
         onDelete={handleDeleteClick}
         onEdit={handleEdit}
         onView={handleView}
-        onComplete={(id) => completeProject.mutate(id)}
+        onComplete={(id) => askLifecycle(id, "complete")}
+        onReopen={(id) => askLifecycle(id, "reopen")}
         canEdit={(project) => canEditProject(viewer, project.manager.id)}
         canDelete={canDeleteProject(viewer)}
       />
+
+      {lifecycle && (
+        <ProjectLifecycleDialog
+          action={lifecycle.action}
+          projectId={lifecycle.project.id}
+          projectName={lifecycle.project.name}
+          onClose={() => setLifecycle(null)}
+          // The list is loaded outside the query cache, so it is reloaded here.
+          onDone={refetch}
+        />
+      )}
 
       <CreateProjectModal
         open={isModalOpen}

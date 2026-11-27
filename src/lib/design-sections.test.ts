@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { designFeedback, designSectionOf, groupDesignsBySection } from "./design-sections";
+import { designFeedback, designSectionOf, expiredFileNotice, groupDesignsBySection } from "./design-sections";
 import type { DeliverableApprovalState } from "@/types/deliverable";
 
 type Status = DeliverableApprovalState | null;
@@ -92,6 +92,14 @@ describe("design sections", () => {
 
   it("returns no sections when there are no designs", () => {
     assert.deepEqual(groupDesignsBySection([]), []);
+  });
+});
+
+describe("a file removed under retention", () => {
+  it("says when it was removed and that the history is kept", () => {
+    const notice = expiredFileNotice("2026-11-27T10:00:00Z");
+    assert.match(notice, /removed on 27 Nov 2026/);
+    assert.match(notice, /feedback, comments and history are kept/);
   });
 });
 

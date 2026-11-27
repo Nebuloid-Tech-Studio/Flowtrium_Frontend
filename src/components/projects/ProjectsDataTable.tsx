@@ -17,10 +17,12 @@ import {
   ClipboardCheck,
   FileText,
   Pencil,
+  RotateCcw,
   RefreshCw,
   Search,
   Trash2,
 } from "lucide-react";
+import { canMarkComplete, canReopen } from "@/lib/project-lifecycle";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
@@ -132,6 +134,7 @@ interface ProjectsDataTableProps {
   onEdit: (id: string) => void;
   onView: (id: string) => void;
   onComplete?: (id: string) => void;
+  onReopen?: (id: string) => void;
   /** Whether the viewer may edit (and complete) this project, and whether they may delete projects. */
   canEdit: (project: Project) => boolean;
   canDelete: boolean;
@@ -154,6 +157,7 @@ export default function ProjectsDataTable({
   onEdit,
   onView,
   onComplete,
+  onReopen,
   canEdit,
   canDelete,
 }: ProjectsDataTableProps) {
@@ -297,7 +301,7 @@ export default function ProjectsDataTable({
               >
                 <ClipboardCheck className="h-3.5 w-3.5" />
               </button>
-              {onComplete && canEdit(project) && !["COMPLETED", "ARCHIVED"].includes(project.status) && (
+              {onComplete && canEdit(project) && canMarkComplete(project.status) && (
                 <button
                   type="button"
                   className="inline-flex h-8 items-center gap-1 rounded-md bg-[#030526] px-2.5 text-[11px] font-medium text-white hover:bg-[#0a0f3a] transition-colors"
@@ -305,6 +309,16 @@ export default function ProjectsDataTable({
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   Mark complete
+                </button>
+              )}
+              {onReopen && canEdit(project) && canReopen(project.status) && (
+                <button
+                  type="button"
+                  className="inline-flex h-8 items-center gap-1 rounded-md border border-[#D8DCE8] bg-white px-2.5 text-[11px] font-medium text-[#374151] hover:bg-gray-50 transition-colors"
+                  onClick={() => onReopen(project.id)}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Reopen
                 </button>
               )}
               {canEdit(project) && (
@@ -333,7 +347,7 @@ export default function ProjectsDataTable({
         size: 120,
       },
     ],
-    [onComplete, onDelete, onEdit, onView, canEdit, canDelete],
+    [onComplete, onReopen, onDelete, onEdit, onView, canEdit, canDelete],
   );
 
   const table = useReactTable({

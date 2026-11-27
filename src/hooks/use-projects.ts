@@ -82,7 +82,7 @@ function mapToFrontend(bp: BackendProject): Project {
     progress: Math.max(0, Math.min(100, bp.progress ?? 0)),
     deadline: bp.deadline || bp.endDate || "TBD",
     priority: bp.priority.toLowerCase() as Project["priority"],
-    files: 0,
+    files: bp.fileCount ?? 0,
   };
 }
 
@@ -151,6 +151,8 @@ export function useProjects(initialLimit = 8) {
   ).length;
 
   const delayedProjects = backendProjects.filter((p) => {
+    // A completed project is not late, however old its deadline.
+    if (p.status === "COMPLETED") return false;
     if (p.status === "DELAYED") return true;
     const effectiveDeadline = getEffectiveDeadline(p.deadline, p.endDate);
     return !!effectiveDeadline && isDateOverdue(effectiveDeadline);
