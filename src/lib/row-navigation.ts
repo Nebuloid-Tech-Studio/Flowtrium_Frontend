@@ -1,5 +1,5 @@
 /**
- * Whole-row navigation for subtask rows, without stealing clicks from the controls inside the row.
+ * Whole-row navigation (subtask and project rows), without stealing clicks from the controls inside the row.
  *
  * A click opens the row only when it did not land on a control (a button, link, form field, menu or checkbox) that sits
  * inside the row. Those controls keep their own behaviour. A keypress opens the row only when the row itself has focus,

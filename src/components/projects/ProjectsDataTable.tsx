@@ -30,7 +30,9 @@ import {
   type ProjectLifecycle,
 } from "@/lib/project-lifecycle";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { shouldOpenFromRowClick, shouldOpenFromRowKey } from "@/lib/row-navigation";
 import Avatar from "@/components/ui/Avatar";
 import Badge from "@/components/ui/Badge";
 import type { Project } from "@/types/projects";
@@ -55,6 +57,28 @@ const statusLabel: Record<string, string> = {
   draft: "Draft",
   archived: "Archived",
 };
+
+/*
+ * A whole row opens its project. On hover or keyboard focus it tints and lifts by 1px. The lift uses "translate" and a
+ * shadow, so no other row moves; it is dropped for people who ask for reduced motion. The shadow falls only downwards,
+ * into the next row or the space under the table, so the scrolling container does not cut it off.
+ */
+const rowClasses = [
+  "group relative z-0 h-16 cursor-pointer bg-white",
+  "transition-[translate,box-shadow,background-color] duration-150 ease-out motion-reduce:transition-none",
+  "hover:z-10 hover:bg-[#EAF0FC] hover:shadow-[0_4px_8px_-3px_rgba(16,24,40,0.18)] motion-safe:hover:-translate-y-px",
+  "focus-visible:z-10 focus-visible:bg-[#EAF0FC] focus-visible:shadow-[0_4px_8px_-3px_rgba(16,24,40,0.18)]",
+  "motion-safe:focus-visible:-translate-y-px",
+  "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#5665F8]",
+].join(" ");
+
+// Separators sit on the cells, so each one moves with its row.
+const cellClasses = "border-b border-[#E5E7EB] px-3 py-0 group-last:border-b-0";
+
+// The pinned actions column has its own background, so it follows the row's tint.
+const pinnedCellClasses =
+  "sticky right-0 bg-white shadow-[-6px_0_6px_-6px_rgba(16,24,40,0.15)] transition-colors duration-150 " +
+  "motion-reduce:transition-none group-hover:bg-[#EAF0FC] group-focus-visible:bg-[#EAF0FC]";
 
 const priorityBadge: Record<string, "high" | "medium" | "low"> = {
   high: "high",
@@ -167,6 +191,8 @@ export default function ProjectsDataTable({
   canDelete,
 }: ProjectsDataTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
+  const router = useRouter();
+  const openProject = (id: string) => router.push(`/projects/${id}`);
 
   const columns: ColumnDef<Project>[] = useMemo(
     () => [
@@ -455,17 +481,32 @@ export default function ProjectsDataTable({
     }
 
     return table.getRowModel().rows.map((row) => (
+      // The row stays a table row; the project name inside it remains the link that assistive technology announces.
       <tr
         key={row.id}
-        className="border-b border-[#F3F4F6] last:border-b-0 h-16 hover:bg-[#FAFBFC] transition-colors"
+        className={rowClasses}
+        tabIndex={0}
+        onClick={(event) => {
+          // Links and buttons in the row do their own job (see lib/row-navigation). Selecting text, or a click with a
+          // modifier key, is not a request to leave the page.
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          if (window.getSelection()?.toString()) return;
+          if (shouldOpenFromRowClick({ target: event.target, row: event.currentTarget })) {
+            openProject(row.original.id);
+          }
+        }}
+        onKeyDown={(event) => {
+          if (shouldOpenFromRowKey({ key: event.key, target: event.target, row: event.currentTarget })) {
+            event.preventDefault();
+            openProject(row.original.id);
+          }
+        }}
       >
         {row.getVisibleCells().map((cell) => (
           <td
             key={cell.id}
             className={
-              cell.column.id === "actions"
-                ? "sticky right-0 bg-white px-3 py-0 shadow-[-6px_0_6px_-6px_rgba(16,24,40,0.15)]"
-                : "px-3 py-0"
+              cell.column.id === "actions" ? `${cellClasses} ${pinnedCellClasses}` : cellClasses
             }
           >
             {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -554,9 +595,9 @@ export default function ProjectsDataTable({
         </div>
       </div>
 
-      {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full">
+      {/* Table. The space below leaves room for the last row's shadow. */}
+      <div className="overflow-x-auto pb-1.5">
+        <table className="w-full border-separate border-spacing-0">
           <thead>
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id} className="bg-[#F9FAFB]">
