@@ -1,3 +1,5 @@
+import type { ProjectLifecycle } from "@/lib/project-lifecycle";
+
 export interface ProjectMember {
   id: number;
   name: string;
@@ -27,6 +29,8 @@ export interface BackendProject {
   progress: number;
   /** The files this project has in Files & Assets, as far as the viewer may see them. */
   fileCount?: number;
+  /** Which tab the project belongs to; a custom status can complete it while "status" says otherwise. */
+  lifecycle?: ProjectLifecycle;
   createdBy: number;
   manager: ProjectMember;
   creator: ProjectMember;
@@ -39,6 +43,8 @@ export interface ProjectSummary {
   delayedProjects: number;
   pendingApprovals: number;
   upcomingDeadlines: number;
+  /** How many projects each tab holds, across every project the viewer may open. */
+  tabs?: Record<ProjectLifecycle, number>;
 }
 
 export interface PaginationInfo {
@@ -49,6 +55,7 @@ export interface PaginationInfo {
 }
 
 export interface ProjectDetail {
+  lifecycle?: ProjectLifecycle;
   id: string;
   name: string;
   description: string | null;

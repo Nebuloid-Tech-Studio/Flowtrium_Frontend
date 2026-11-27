@@ -1,7 +1,8 @@
 "use client";
 
 import { useRefreshOnReturn } from "@/hooks/use-refresh-on-return";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { listQueryFor, pageWithin, type ProjectLifecycle } from "@/lib/project-lifecycle";
 import {
   deleteProject as deleteProjectApi,
   getProjects,
@@ -17,16 +18,6 @@ const STATUS_MAP: Record<string, Project["status"]> = {
   COMPLETED: "completed",
   DRAFT: "draft",
   ARCHIVED: "archived",
-};
-
-const STATUS_FILTER_MAP: Record<string, string | undefined> = {
-  All: undefined,
-  Active: "ACTIVE",
-  "On Hold": "ON_HOLD",
-  Delayed: "DELAYED",
-  Completed: "COMPLETED",
-  // Archived projects are asked for separately; they are hidden from every other filter.
-  Archived: undefined,
 };
 
 function getInitials(name: string): string {
@@ -78,7 +69,8 @@ function mapToFrontend(bp: BackendProject): Project {
       initials: getInitials(bp.manager?.name || "UN"),
     },
     team: [],
-    status: resolveStatus(bp),
+    status:
+      bp.lifecycle === "completed" || bp.lifecycle === "archived" ? bp.lifecycle : resolveStatus(bp),
     progress: Math.max(0, Math.min(100, bp.progress ?? 0)),
     deadline: bp.deadline || bp.endDate || "TBD",
     priority: bp.priority.toLowerCase() as Project["priority"],
@@ -102,16 +94,19 @@ export function useProjects(initialLimit = 8) {
   const [page, setPage] = useState(1);
   const [limit] = useState(initialLimit);
   const [search, setSearch] = useState("");
+  const [tab, setTab] = useState<ProjectLifecycle>("ongoing");
   const [statusFilter, setStatusFilter] = useState("All");
+  // Only the latest request may fill the list, so a slow answer for another tab cannot replace it.
+  const latestRequest = useRef(0);
   const [priorityFilter, setPriorityFilter] = useState("");
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
 
   const debouncedSearch = useDebounce(search, 500);
-  const statusParam = STATUS_FILTER_MAP[statusFilter];
 
   const fetchData = useCallback(async () => {
+    const request = ++latestRequest.current;
     setLoading(true);
     setError(null);
     try {
@@ -119,23 +114,25 @@ export function useProjects(initialLimit = 8) {
         page,
         limit,
         search: debouncedSearch || undefined,
-        status: statusParam,
-        archived: statusFilter === "Archived" ? true : undefined,
+        ...listQueryFor(tab, statusFilter),
         priority: priorityFilter || undefined,
       });
+      if (request !== latestRequest.current) return;
       if (res.data) {
+        setPage((current) => pageWithin(current, res.data!.pagination.totalPages));
         setProjects(res.data.projects.map(mapToFrontend));
         setTotal(res.data.pagination.total);
         setTotalPages(res.data.pagination.totalPages);
       }
     } catch (err: unknown) {
+      if (request !== latestRequest.current) return;
       console.error("Failed to fetch projects:", err);
       const apiErr = err as { message?: string };
       setError(apiErr?.message || "Unable to load projects.");
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
-  }, [page, limit, debouncedSearch, statusParam, statusFilter, priorityFilter]);
+  }, [page, limit, debouncedSearch, tab, statusFilter, priorityFilter]);
 
   useEffect(() => {
     fetchData();
@@ -178,6 +175,12 @@ export function useProjects(initialLimit = 8) {
     search,
     setSearch: (s: string) => {
       setSearch(s);
+      setPage(1);
+    },
+    tab,
+    setTab: (next: ProjectLifecycle) => {
+      setTab(next);
+      setStatusFilter("All");
       setPage(1);
     },
     statusFilter,

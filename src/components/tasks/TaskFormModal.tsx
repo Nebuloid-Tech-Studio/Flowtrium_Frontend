@@ -30,6 +30,8 @@ interface TaskFormModalProps {
   selectedProjectId?: string;
   projects: TaskFilterOption[];
   statuses: TaskFilterOption[];
+  /** Shown instead of the form when it cannot be filled in, for example when no project takes new tasks. */
+  notice?: string | null;
   /** People to offer as assignee instead of the usual list (subtasks use the task's own list). */
   assignees?: TaskFilterOption[];
 }
@@ -66,6 +68,7 @@ export default function TaskFormModal({
   selectedProjectId,
   projects,
   statuses,
+  notice,
   assignees,
 }: TaskFormModalProps) {
   const [title, setTitle] = useState("");
@@ -128,7 +131,52 @@ export default function TaskFormModal({
     }
   }, [open, mode, initialValues, assigneeId, assigneeOptions]);
 
+  // A project that has stopped taking tasks leaves the list; the person must choose another.
+  useEffect(() => {
+    if (!open || mode !== "create" || selectedProjectId || notice) return;
+    if (projectId && !projects.some((p) => p.id === projectId)) {
+      setProjectId("");
+      setAssigneeId("");
+    }
+  }, [open, mode, selectedProjectId, notice, projectId, projects]);
+
   if (!open) return null;
+
+  if (notice) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <button
+          type="button"
+          className="absolute inset-0 h-full w-full bg-black/50 backdrop-blur-sm"
+          onClick={onClose}
+          aria-label="Close"
+          tabIndex={-1}
+        />
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="task-notice-title"
+          className="relative w-full max-w-[460px] rounded-2xl bg-white p-6 shadow-2xl"
+        >
+          <h2 id="task-notice-title" className="text-[18px] font-semibold text-[#111827]">
+            Create New Task
+          </h2>
+          <p role="status" className="mt-3 text-[13px] leading-relaxed text-[#374151]">
+            {notice}
+          </p>
+          <div className="mt-5 flex justify-end">
+            <button
+              type="button"
+              onClick={onClose}
+              className="h-[38px] rounded-lg border border-[#E5E7EB] bg-white px-5 text-[13px] font-medium text-[#374151] hover:bg-gray-50"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const projectLocked = mode === "edit" || Boolean(selectedProjectId);
 

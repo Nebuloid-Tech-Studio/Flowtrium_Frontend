@@ -22,7 +22,13 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import { canMarkComplete, canReopen } from "@/lib/project-lifecycle";
+import {
+  canMarkComplete,
+  canReopen,
+  ONGOING_FILTERS,
+  PROJECT_TABS,
+  type ProjectLifecycle,
+} from "@/lib/project-lifecycle";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
@@ -55,15 +61,6 @@ const priorityBadge: Record<string, "high" | "medium" | "low"> = {
   medium: "medium",
   low: "low",
 };
-
-const filterPills = [
-  "All",
-  "Active",
-  "On Hold",
-  "Delayed",
-  "Completed",
-  "Archived",
-];
 
 const placeholderThumbnailColors = [
   "#3B82F6",
@@ -123,6 +120,11 @@ interface ProjectsDataTableProps {
   page: number;
   totalPages: number;
   search: string;
+  tab: ProjectLifecycle;
+  onTabChange: (tab: ProjectLifecycle) => void;
+  /** Projects in each tab across all the viewer may open; undefined until counted. */
+  tabCounts?: Record<ProjectLifecycle, number>;
+  /** The filter within the Ongoing tab. */
   selectedStatus: string;
   onSearchChange: (search: string) => void;
   onStatusChange: (status: string) => void;
@@ -147,6 +149,9 @@ export default function ProjectsDataTable({
   page,
   totalPages,
   search,
+  tab,
+  onTabChange,
+  tabCounts,
   selectedStatus,
   onSearchChange,
   onStatusChange,
@@ -318,7 +323,7 @@ export default function ProjectsDataTable({
                   onClick={() => onReopen(project.id)}
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  Reopen
+                  Reopen Project
                 </button>
               )}
               {canEdit(project) && (
@@ -435,9 +440,13 @@ export default function ProjectsDataTable({
                 No projects found.
               </p>
               <p className="text-xs text-[#9CA3AF]">
-                {search
+                {search || priority || selectedStatus !== "All"
                   ? "Try adjusting your search or filter criteria."
-                  : "Create your first project to get started."}
+                  : tab === "completed"
+                    ? "Projects appear here once they are marked complete."
+                    : tab === "archived"
+                      ? "Projects appear here once they are archived."
+                      : "Create a project to get started."}
               </p>
             </div>
           </td>
@@ -468,29 +477,48 @@ export default function ProjectsDataTable({
 
   return (
     <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
-      {/* Card Header - Filter Pills */}
+      {/* Card Header - Lifecycle tabs, and the status filters within Ongoing */}
       <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] px-5 py-3">
-        <h3 className="text-base font-semibold text-[#111827]">
-          {selectedStatus === "Archived" ? "Archived Projects" : "Projects"}
-        </h3>
-        <div className="flex flex-wrap items-center gap-2">
-          {filterPills.map((pill) => (
+        <div role="tablist" aria-label="Projects by progress" className="flex items-center gap-1">
+          {PROJECT_TABS.map(({ key, label }) => (
             <button
-              key={pill}
+              key={key}
               type="button"
-              onClick={() => {
-                onStatusChange(pill);
-              }}
-              className={`inline-flex h-7 items-center rounded-md px-3 text-[11px] font-medium transition-colors ${
-                selectedStatus === pill
-                  ? "bg-[#1F254A] text-white"
-                  : "border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-gray-50"
+              role="tab"
+              aria-selected={tab === key}
+              onClick={() => onTabChange(key)}
+              className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-semibold transition-colors ${
+                tab === key ? "bg-[#EEF0FF] text-[#080D69]" : "text-[#6B7280] hover:bg-gray-50"
               }`}
             >
-              {pill}
+              {label}
+              <span className="rounded-full bg-white px-1.5 text-[11px] font-medium text-[#6B7280] ring-1 ring-[#E5E7EB]">
+                {tabCounts?.[key] ?? "—"}
+              </span>
             </button>
           ))}
         </div>
+        {tab === "ongoing" && (
+          <div className="flex flex-wrap items-center gap-2">
+            {ONGOING_FILTERS.map(({ label }) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={selectedStatus === label}
+                onClick={() => {
+                  onStatusChange(label);
+                }}
+                className={`inline-flex h-7 items-center rounded-md px-3 text-[11px] font-medium transition-colors ${
+                  selectedStatus === label
+                    ? "bg-[#1F254A] text-white"
+                    : "border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-gray-50"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Search + Filter Row */}

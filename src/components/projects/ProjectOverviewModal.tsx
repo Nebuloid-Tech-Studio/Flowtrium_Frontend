@@ -1,5 +1,6 @@
 "use client";
 
+import { shownProjectStatus } from "@/lib/project-lifecycle";
 import {
   AlertCircle,
   Calendar,
@@ -253,9 +254,9 @@ export default function ProjectOverviewModal({
                   label="Status"
                   value={
                     <Badge
-                      variant={statusVariant[project.status] || "info"}
+                      variant={statusVariant[shownProjectStatus(project.status, project.lifecycle)] || "info"}
                     >
-                      {project.status.replace(/_/g, " ")}
+                      {shownProjectStatus(project.status, project.lifecycle).replace(/_/g, " ")}
                     </Badge>
                   }
                 />

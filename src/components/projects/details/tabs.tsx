@@ -1,5 +1,6 @@
 "use client";
 
+import { shownProjectStatus } from "@/lib/project-lifecycle";
 import { Check, Paperclip, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useRef, useState } from "react";
@@ -142,10 +143,11 @@ export function OverviewTab({
   tasks: TaskListItem[];
 }) {
   const done = tasks.filter((t) => t.status?.isCompleted).length;
+  const status = shownProjectStatus(project.status, project.lifecycle);
   const due = (project.deadline ?? project.endDate)?.slice(0, 10) ?? null;
   const pastDue =
     !!due &&
-    !["COMPLETED", "ARCHIVED"].includes(project.status) &&
+    !["COMPLETED", "ARCHIVED"].includes(status) &&
     due < new Date().toLocaleDateString("en-CA");
   const managerName =
     (project.manager as { name?: string } | null)?.name ?? "—";
@@ -163,7 +165,7 @@ export function OverviewTab({
               label="Status"
               value={
                 <>
-                  {STATUS_LABEL[project.status] ?? project.status}
+                  {STATUS_LABEL[status] ?? status}
                   {pastDue && (
                     <span className="ml-2 rounded-full bg-[#FEF2F2] px-2 py-0.5 text-[11px] font-medium text-[#DC2626]">
                       Past deadline

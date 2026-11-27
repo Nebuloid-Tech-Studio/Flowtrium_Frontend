@@ -1,4 +1,5 @@
 import type { ApiResponse } from "@/lib/api";
+import type { NoEligibleProjectReason, ProjectLifecycle } from "@/lib/project-lifecycle";
 import { BASE_URL, getAuthHeaders } from "@/lib/utils";
 import type {
   ProjectDetail,
@@ -14,6 +15,7 @@ export async function getProjects(params?: {
   status?: string;
   priority?: string;
   archived?: boolean;
+  lifecycle?: ProjectLifecycle;
 }): Promise<ApiResponse<ProjectsListResponse>> {
   const searchParams = new URLSearchParams();
   if (params?.page) searchParams.set("page", String(params.page));
@@ -22,10 +24,21 @@ export async function getProjects(params?: {
   if (params?.status) searchParams.set("status", params.status);
   if (params?.priority) searchParams.set("priority", params.priority);
   if (params?.archived) searchParams.set("archived", "true");
+  if (params?.lifecycle) searchParams.set("lifecycle", params.lifecycle);
   const qs = searchParams.toString();
   const url = `${BASE_URL}/projects${qs ? `?${qs}` : ""}`;
   const res = await fetch(url, { headers: getAuthHeaders() });
   const json: ApiResponse<ProjectsListResponse> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+/** The open projects the viewer may create tasks in, all of them, and why there are none when the list is empty. */
+export async function getTaskCreationProjects(): Promise<
+  ApiResponse<{ projects: Array<{ id: string; name: string }>; emptyReason: NoEligibleProjectReason | null }>
+> {
+  const res = await fetch(`${BASE_URL}/projects/task-creation-options`, { headers: getAuthHeaders() });
+  const json = await res.json();
   if (!res.ok) throw json;
   return json;
 }

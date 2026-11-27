@@ -12,6 +12,7 @@ import TaskSummaryCards from "@/components/tasks/TaskSummaryCards";
 import { useCreateTask } from "@/hooks/use-create-task";
 import { useDeleteTask } from "@/hooks/use-delete-task";
 import { useTaskById } from "@/hooks/use-task-by-id";
+import { useTaskCreationProjects } from "@/hooks/use-task-creation-projects";
 import { useTaskFilterOptions } from "@/hooks/use-task-filter-options";
 import { useTaskStatuses } from "@/hooks/use-task-statuses";
 import { useTasks } from "@/hooks/use-tasks";
@@ -102,6 +103,8 @@ export default function TasksPage() {
   const isDeletingSubtask = deleteTask?.taskType === "SUBTASK";
 
   const { data: editTask } = useTaskById(editTaskId);
+  // The filters list every project; a new task is offered only those that will accept it.
+  const creation = useTaskCreationProjects(modalOpen && !isEdit);
 
   const initialValues = useMemo(() => {
     if (!isEdit || !editTask) return undefined;
@@ -178,17 +181,23 @@ export default function TasksPage() {
       showToast("Task updated successfully");
       return;
     }
-    await create({
-      projectId: data.projectId,
-      payload: {
-        title: data.title,
-        description: data.description || undefined,
-        priority: data.priority,
-        deadline: data.deadline || null,
-        assigneeId: data.assigneeId ? Number(data.assigneeId) : null,
-        estimatedHours: data.estimatedHours ? Number(data.estimatedHours) : null,
-      },
-    });
+    try {
+      await create({
+        projectId: data.projectId,
+        payload: {
+          title: data.title,
+          description: data.description || undefined,
+          priority: data.priority,
+          deadline: data.deadline || null,
+          assigneeId: data.assigneeId ? Number(data.assigneeId) : null,
+          estimatedHours: data.estimatedHours ? Number(data.estimatedHours) : null,
+        },
+      });
+    } catch (err) {
+      // The project may have been completed or archived while the form was open: the form shows the reason.
+      void creation.refresh();
+      throw err;
+    }
     refetch();
     showToast("Task created successfully");
   }
@@ -254,7 +263,8 @@ export default function TasksPage() {
           onClose={() => setModal(null)}
           onSubmit={handleSubmit}
           initialValues={initialValues}
-          projects={modalProjects}
+          projects={isEdit ? modalProjects : creation.projects}
+          notice={isEdit ? null : creation.notice}
           statuses={modalStatuses}
         />
       )}

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import PageHeader from "@/components/navigation/PageHeader";
 import CreateProjectModal from "@/components/projects/create/CreateProjectModal";
 import ProjectLifecycleDialog from "@/components/projects/ProjectLifecycleDialog";
-import { canMarkComplete, canReopen, type LifecycleAction } from "@/lib/project-lifecycle";
+import { canMarkComplete, canReopen, shownProjectStatus, type LifecycleAction } from "@/lib/project-lifecycle";
 import { canEditProject } from "@/lib/project-access";
 import { useProjectById } from "@/hooks/use-project-by-id";
 import {
@@ -103,10 +103,11 @@ export default function ProjectDetailsPage({
   // Changing the project itself (status, completion, details, archive) is for the Owner and the manager who runs it.
   const mayEdit = canEditProject(viewer, project.managerId);
 
+  const status = shownProjectStatus(project.status, project.lifecycle);
   const due = (project.deadline ?? project.endDate)?.slice(0, 10) ?? null;
   const pastDue =
     !!due &&
-    !["COMPLETED", "ARCHIVED"].includes(project.status) &&
+    !["COMPLETED", "ARCHIVED"].includes(status) &&
     due < new Date().toLocaleDateString("en-CA");
 
   return (
@@ -122,9 +123,9 @@ export default function ProjectDetailsPage({
 
       <div className="flex flex-wrap items-center gap-2">
         <select
-          value={project.status}
+          value={status}
           // A completed project is changed only through Reopen, which asks first.
-          disabled={setStatus.isPending || !mayEdit || canReopen(project.status)}
+          disabled={setStatus.isPending || !mayEdit || canReopen(status)}
           aria-label="Project status"
           onChange={(e) => {
             setActionError(null);
@@ -138,13 +139,13 @@ export default function ProjectDetailsPage({
           }}
           className="h-9 rounded-lg border border-[#D9DBEA] bg-white px-3 text-[13px] outline-none focus:border-[#5665F8] disabled:opacity-50"
         >
-          {STATUS_OPTIONS.filter((o) => o.value !== "COMPLETED" || project.status === "COMPLETED").map((o) => (
+          {STATUS_OPTIONS.filter((o) => o.value !== "COMPLETED" || status === "COMPLETED").map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
             </option>
           ))}
         </select>
-        {mayEdit && canMarkComplete(project.status) && (
+        {mayEdit && canMarkComplete(status) && (
           <button
             type="button"
             disabled={setStatus.isPending}
@@ -154,7 +155,7 @@ export default function ProjectDetailsPage({
             Mark complete
           </button>
         )}
-        {mayEdit && canReopen(project.status) && (
+        {mayEdit && canReopen(status) && (
           <button
             type="button"
             disabled={setStatus.isPending}
@@ -183,7 +184,7 @@ export default function ProjectDetailsPage({
           </button>
         )}
 
-        {!mayEdit ? null : project.status === "ARCHIVED" ? (
+        {!mayEdit ? null : status === "ARCHIVED" ? (
           <button
             type="button"
             disabled={setStatus.isPending}

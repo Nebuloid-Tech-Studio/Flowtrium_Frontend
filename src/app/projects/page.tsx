@@ -30,6 +30,8 @@ export default function ProjectsPage() {
     totalPages,
     search,
     setSearch,
+    tab,
+    setTab,
     statusFilter,
     setStatusFilter,
     priorityFilter,
@@ -151,6 +153,9 @@ export default function ProjectsPage() {
         page={page}
         totalPages={totalPages}
         search={search}
+        tab={tab}
+        onTabChange={setTab}
+        tabCounts={summary?.tabs}
         selectedStatus={statusFilter}
         onSearchChange={setSearch}
         onStatusChange={setStatusFilter}
