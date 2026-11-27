@@ -42,12 +42,12 @@ const kpiConfig = [
 ];
 
 export default function ProjectsKPICards({
-  activeProjects = 0,
-  delayedProjects = 0,
-  pendingApprovals = 0,
-  upcomingDeadlines = 0,
+  activeProjects,
+  delayedProjects,
+  pendingApprovals,
+  upcomingDeadlines,
 }: ProjectsKPICardsProps) {
-  const values: Record<string, number> = {
+  const values: Record<string, number | undefined> = {
     activeProjects,
     delayedProjects,
     pendingApprovals,
@@ -72,7 +72,7 @@ export default function ProjectsKPICards({
               </div>
               <div className="flex items-baseline gap-1.5">
                 <span className="text-lg font-bold text-[#080D69]">
-                  {values[kpi.key]}
+                  {values[kpi.key] ?? "—"}
                 </span>
                 <span className="text-[9px] text-[#5F6799]">{kpi.label}</span>
               </div>

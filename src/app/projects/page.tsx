@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import CreateProjectModal from "@/components/projects/create/CreateProjectModal";
 import ProjectLifecycleDialog from "@/components/projects/ProjectLifecycleDialog";
 import ProjectOverviewModal from "@/components/projects/ProjectOverviewModal";
@@ -15,6 +15,7 @@ import {
   useProjectCreated,
 } from "@/hooks/use-project-created";
 import { useProjects } from "@/hooks/use-projects";
+import { useProjectSummary } from "@/hooks/use-project-summary";
 import { canCreateProject, canDeleteProject, canEditProject, type ProjectViewer } from "@/lib/project-access";
 import type { LifecycleAction } from "@/lib/project-lifecycle";
 import { decodeAccessToken } from "@/lib/utils";
@@ -33,9 +34,6 @@ export default function ProjectsPage() {
     setStatusFilter,
     priorityFilter,
     setPriorityFilter,
-    activeProjects,
-    delayedProjects,
-    upcomingDeadlines,
     onEdit,
     editingProjectId,
     clearEditingProject,
@@ -50,7 +48,14 @@ export default function ProjectsPage() {
     resetError,
   } = useDeleteProject();
 
-  useProjectCreated(refetch);
+  const { summary, refetchSummary } = useProjectSummary();
+  // The list is held outside the query cache: after any change, it and the cards are reloaded together.
+  const reload = useCallback(() => {
+    refetch();
+    refetchSummary();
+  }, [refetch, refetchSummary]);
+
+  useProjectCreated(reload);
 
   // Read after mount: the token is in localStorage, which the server render can't see.
   const [viewer, setViewer] = useState<ProjectViewer | null>(null);
@@ -123,20 +128,21 @@ export default function ProjectsPage() {
     const success = await deleteProject(deleteProjectTarget.id);
     if (success) {
       setDeleteProjectTarget(null);
-      refetch();
+      reload();
     }
   };
 
   return (
     <div className="space-y-[16px]">
       <ProjectsHeader onNewProject={mayCreate ? handleNewProject : undefined} />
-      {delayedProjects > 0 && (
-        <ProjectsAlertBanner delayedCount={delayedProjects} />
+      {!!summary && summary.delayedProjects > 0 && (
+        <ProjectsAlertBanner delayedCount={summary.delayedProjects} />
       )}
       <ProjectsKPICards
-        activeProjects={activeProjects}
-        delayedProjects={delayedProjects}
-        upcomingDeadlines={upcomingDeadlines}
+        activeProjects={summary?.activeProjects}
+        delayedProjects={summary?.delayedProjects}
+        pendingApprovals={summary?.pendingApprovals}
+        upcomingDeadlines={summary?.upcomingDeadlines}
       />
       <ProjectsDataTable
         projects={projects}
@@ -167,7 +173,7 @@ export default function ProjectsPage() {
           projectName={lifecycle.project.name}
           onClose={() => setLifecycle(null)}
           // The list is loaded outside the query cache, so it is reloaded here.
-          onDone={refetch}
+          onDone={reload}
         />
       )}
 

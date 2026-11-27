@@ -17,6 +17,7 @@ async function post(path: string, body?: unknown) {
 export function useTaskDecision(projectId: string) {
   const queryClient = useQueryClient();
   const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["projects"] });
     queryClient.invalidateQueries({ queryKey: ["project-tasks", projectId] });
     queryClient.invalidateQueries({
       queryKey: ["project-activity", projectId],

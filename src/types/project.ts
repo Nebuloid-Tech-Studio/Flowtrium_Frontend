@@ -34,6 +34,13 @@ export interface BackendProject {
   updatedAt: string;
 }
 
+export interface ProjectSummary {
+  activeProjects: number;
+  delayedProjects: number;
+  pendingApprovals: number;
+  upcomingDeadlines: number;
+}
+
 export interface PaginationInfo {
   page: number;
   limit: number;

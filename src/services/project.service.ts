@@ -2,6 +2,7 @@ import type { ApiResponse } from "@/lib/api";
 import { BASE_URL, getAuthHeaders } from "@/lib/utils";
 import type {
   ProjectDetail,
+  ProjectSummary,
   ProjectsListResponse,
 } from "@/types/project";
 import type { ProjectCreatePayload } from "@/types/project-create";
@@ -25,6 +26,14 @@ export async function getProjects(params?: {
   const url = `${BASE_URL}/projects${qs ? `?${qs}` : ""}`;
   const res = await fetch(url, { headers: getAuthHeaders() });
   const json: ApiResponse<ProjectsListResponse> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+/** The Projects page cards, counted across every project the viewer may open. */
+export async function getProjectSummary(): Promise<ApiResponse<ProjectSummary>> {
+  const res = await fetch(`${BASE_URL}/projects/summary`, { headers: getAuthHeaders() });
+  const json: ApiResponse<ProjectSummary> = await res.json();
   if (!res.ok) throw json;
   return json;
 }

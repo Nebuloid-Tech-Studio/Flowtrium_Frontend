@@ -106,7 +106,6 @@ export function useProjects(initialLimit = 8) {
   const [priorityFilter, setPriorityFilter] = useState("");
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
-  const [backendProjects, setBackendProjects] = useState<BackendProject[]>([]);
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
 
   const debouncedSearch = useDebounce(search, 500);
@@ -125,7 +124,6 @@ export function useProjects(initialLimit = 8) {
         priority: priorityFilter || undefined,
       });
       if (res.data) {
-        setBackendProjects(res.data.projects);
         setProjects(res.data.projects.map(mapToFrontend));
         setTotal(res.data.pagination.total);
         setTotalPages(res.data.pagination.totalPages);
@@ -145,28 +143,6 @@ export function useProjects(initialLimit = 8) {
 
   // Show changes made meanwhile when the person comes back to the page.
   useRefreshOnReturn(fetchData);
-
-  const activeProjects = backendProjects.filter(
-    (p) => p.status === "ACTIVE",
-  ).length;
-
-  const delayedProjects = backendProjects.filter((p) => {
-    // A completed project is not late, however old its deadline.
-    if (p.status === "COMPLETED") return false;
-    if (p.status === "DELAYED") return true;
-    const effectiveDeadline = getEffectiveDeadline(p.deadline, p.endDate);
-    return !!effectiveDeadline && isDateOverdue(effectiveDeadline);
-  }).length;
-
-  const upcomingDeadlines = backendProjects.filter((p) => {
-    if (p.status === "COMPLETED") return false;
-    const effectiveDeadline = getEffectiveDeadline(p.deadline, p.endDate);
-    if (!effectiveDeadline) return false;
-    const days = Math.ceil(
-      (new Date(effectiveDeadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24),
-    );
-    return days >= 0 && days <= 7;
-  }).length;
 
   const handleDelete = async (id: string) => {
     if (!window.confirm("Are you sure you want to delete this project?")) {
@@ -214,9 +190,6 @@ export function useProjects(initialLimit = 8) {
       setPriorityFilter(p);
       setPage(1);
     },
-    activeProjects,
-    delayedProjects,
-    upcomingDeadlines,
     onDelete: handleDelete,
     onEdit: handleEdit,
     editingProjectId,
