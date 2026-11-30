@@ -10,6 +10,7 @@ import {
   AlertCircle,
   Calendar,
   ChevronDown,
+  ChevronRight,
   ClipboardCheck,
   ClipboardList,
   MoreHorizontal,
@@ -28,7 +29,14 @@ import type { TaskListItem, TaskType } from "@/types/task";
 import TaskFilterTabs from "./TaskFilterTabs";
 import TaskProgressBar from "./TaskProgressBar";
 import { openableRowProps } from "@/lib/row-navigation";
-import { rowSeparatorClasses, tableRowClasses } from "@/lib/row-styles";
+import { rowSeparatorClasses, subtaskRowClasses, tableRowClasses } from "@/lib/row-styles";
+import {
+  matchingTaskCount,
+  subtaskCountLabel,
+  TASK_TYPE_OPTIONS,
+  toggleExpanded,
+  visibleRows,
+} from "@/lib/task-hierarchy";
 import { isShownOverdue, statusFiltersFor, TASK_TABS, type TaskListCounts, type TaskTab } from "@/lib/task-list";
 
 const priorityOptions: TaskFilterOption[] = [
@@ -36,12 +44,6 @@ const priorityOptions: TaskFilterOption[] = [
   { id: "HIGH", name: "High" },
   { id: "MEDIUM", name: "Medium" },
   { id: "LOW", name: "Low" },
-];
-
-const typeOptions: { id: TaskType | "ALL"; name: string }[] = [
-  { id: "TASK", name: "Tasks" },
-  { id: "SUBTASK", name: "Subtasks" },
-  { id: "ALL", name: "All" },
 ];
 
 interface TaskDataTableProps {
@@ -175,6 +177,12 @@ export default function TaskDataTable({
   onAddTask,
 }: TaskDataTableProps) {
   const [sorting] = useState([]);
+  // Every parent starts collapsed; each opens and closes on its own.
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set<string>());
+  const hierarchy = typeFilter === "ALL";
+  const treeRows = useMemo(() => visibleRows(tasks, expanded), [tasks, expanded]);
+  const rowInfo = useMemo(() => new Map(treeRows.map((row) => [row.task.id, row])), [treeRows]);
+  const shownTasks = useMemo(() => treeRows.map((row) => row.task), [treeRows]);
 
   const columns: ColumnDef<TaskListItem>[] = useMemo(
     () => [
@@ -183,7 +191,7 @@ export default function TaskDataTable({
         header: "Task",
         cell: ({ row }) => {
           const task = row.original;
-          return (
+          const name = (
             <div className="min-w-0">
               <p className="text-sm font-medium text-[#111827] truncate">
                 {task.title}
@@ -193,6 +201,64 @@ export default function TaskDataTable({
                   {task.description}
                 </p>
               )}
+            </div>
+          );
+          if (!hierarchy) return name;
+          const info = rowInfo.get(task.id);
+          if (info?.depth === 1) {
+            // Indented under the parent's name, joined to it by the tree lines. The lines are placed against the cell.
+            return (
+              <div className="min-w-0 pl-[52px]">
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute left-[22px] top-0 w-px bg-[#A9B6D3] ${
+                    info.isLastChild ? "h-1/2" : "-bottom-px"
+                  }`}
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-[22px] top-1/2 h-px w-[34px] bg-[#A9B6D3]"
+                />
+                <span className="sr-only">Subtask: </span>
+                {name}
+              </div>
+            );
+          }
+          const badge = task.children ? subtaskCountLabel(task.children.length, task.subtaskCount) : null;
+          return (
+            <div className="flex min-w-0 items-center gap-1">
+              {info && info.childCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setExpanded((current) => toggleExpanded(current, task.id))}
+                  aria-expanded={info.expanded}
+                  aria-label={`${info.expanded ? "Hide" : "Show"} subtasks of ${task.title}`}
+                  className="flex h-6 w-5 shrink-0 items-center justify-center rounded text-[#374151] hover:bg-[#DCE3F3] focus-visible:outline-2 focus-visible:outline-[#5665F8]"
+                >
+                  {info.expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                </button>
+              ) : (
+                <span aria-hidden="true" className="w-5 shrink-0" />
+              )}
+              {info?.expanded && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-px left-[22px] top-[calc(50%+12px)] w-px bg-[#A9B6D3]"
+                />
+              )}
+              {name}
+              {badge && (
+                <span className="shrink-0 whitespace-nowrap rounded-md bg-[#EEF0FA] px-1.5 py-0.5 text-[10px] font-medium text-[#5F6799]">
+                  {badge}
+                </span>
+              )}
+              {/* A subtask whose parent is not open to this person stands alone. */}
+              {task.taskType === "SUBTASK" && (
+                <span className="shrink-0 rounded-md bg-[#EEF0FA] px-1.5 py-0.5 text-[10px] font-medium text-[#5F6799]">
+                  Subtask
+                </span>
+              )}
+              {task.isContext && <span className="sr-only">Shown because a subtask matches</span>}
             </div>
           );
         },
@@ -357,11 +423,12 @@ export default function TaskDataTable({
         size: 140,
       },
     ],
-    [onDelete, onEdit, onView],
+    [onDelete, onEdit, onView, hierarchy, rowInfo],
   );
 
   const table = useReactTable({
-    data: tasks,
+    data: shownTasks,
+    getRowId: (task) => task.id,
     columns,
     state: {
       sorting,
@@ -464,9 +531,17 @@ export default function TaskDataTable({
 
     return table.getRowModel().rows.map((row) => (
       // The whole row opens the task or subtask; the controls inside it keep their own behaviour.
-      <tr key={row.id} className={`h-16 ${tableRowClasses}`} {...openableRowProps(() => onView(row.original))}>
+      <tr
+        key={row.id}
+        className={`h-16 ${rowInfo.get(row.id)?.depth === 1 ? subtaskRowClasses : tableRowClasses}`}
+        {...openableRowProps(() => onView(row.original))}
+      >
         {row.getVisibleCells().map((cell) => (
-          <td key={cell.id} className={`${rowSeparatorClasses} px-3 py-0`}>
+          // The title cell anchors the tree lines.
+          <td
+            key={cell.id}
+            className={`${rowSeparatorClasses} px-3 py-0${cell.column.id === "title" ? " relative" : ""}`}
+          >
             {flexRender(cell.column.columnDef.cell, cell.getContext())}
           </td>
         ))}
@@ -510,7 +585,7 @@ export default function TaskDataTable({
         <div className="flex items-center gap-2">
           <div className="text-xs text-[#6B7280]">
             {!loading &&
-              `${tasks.length} ${typeFilter === "SUBTASK" ? "subtasks" : "tasks"}`}
+              `${matchingTaskCount(tasks)} ${typeFilter === "SUBTASK" ? "subtasks" : "tasks"}`}
           </div>
           <div className="relative">
             <select
@@ -518,7 +593,7 @@ export default function TaskDataTable({
               onChange={(e) => onTypeChange(e.target.value as TaskType | "ALL")}
               className="h-8 appearance-none rounded-md border border-[#E5E7EB] bg-white pl-3 pr-8 text-xs font-medium text-[#374151] outline-none hover:bg-gray-50 transition-colors"
             >
-              {typeOptions.map((option) => (
+              {TASK_TYPE_OPTIONS.map((option) => (
                 <option key={option.id} value={option.id}>
                   {option.name}
                 </option>

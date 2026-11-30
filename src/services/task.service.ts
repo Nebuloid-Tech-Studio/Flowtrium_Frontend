@@ -30,6 +30,7 @@ export interface TaskListParams {
   overdue?: boolean;
   completion?: "ongoing" | "completed";
   workflow?: "revision";
+  view?: "hierarchy";
   type?: TaskType | "ALL";
 }
 
@@ -52,6 +53,7 @@ export async function getTasks(
   if (params?.type) searchParams.set("type", params.type);
   if (params?.completion) searchParams.set("completion", params.completion);
   if (params?.workflow) searchParams.set("workflow", params.workflow);
+  if (params?.view) searchParams.set("view", params.view);
   const qs = searchParams.toString();
   const url = `${BASE_URL}/tasks${qs ? `?${qs}` : ""}`;
   const res = await fetch(url, { headers: getAuthHeaders() });

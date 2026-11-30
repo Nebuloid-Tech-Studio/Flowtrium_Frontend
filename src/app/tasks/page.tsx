@@ -17,6 +17,7 @@ import { useTaskFilterOptions } from "@/hooks/use-task-filter-options";
 import { useTaskStatuses } from "@/hooks/use-task-statuses";
 import { useTasks } from "@/hooks/use-tasks";
 import { useUpdateTask } from "@/hooks/use-update-task";
+import { allListedTasks } from "@/lib/task-hierarchy";
 import { decodeAccessToken } from "@/lib/utils";
 import type { TaskListItem } from "@/types/task";
 
@@ -100,7 +101,9 @@ export default function TasksPage() {
   const editTaskId = modal?.mode === "edit" ? modal.taskId : null;
   const isEdit = mode === "edit";
 
-  const deleteTask = tasks.find((t) => t.id === deleteTaskId);
+  // Subtasks sit under their parents in the list, so lookups go through all of them.
+  const listedTasks = useMemo(() => allListedTasks(tasks), [tasks]);
+  const deleteTask = listedTasks.find((t) => t.id === deleteTaskId);
   const deleteTaskName = deleteTask?.title ?? "";
   const isDeletingSubtask = deleteTask?.taskType === "SUBTASK";
 
@@ -128,7 +131,7 @@ export default function TasksPage() {
 
   const modalProjects = useMemo(() => {
     if (!isEdit || !editTask) return projects;
-    const current = tasks.find((t) => t.id === editTask.id);
+    const current = listedTasks.find((t) => t.id === editTask.id);
     const currentProject = current?.project;
     if (currentProject && !projects.some((p) => p.id === currentProject.id)) {
       return [
@@ -137,7 +140,7 @@ export default function TasksPage() {
       ];
     }
     return projects;
-  }, [isEdit, editTask, tasks, projects]);
+  }, [isEdit, editTask, listedTasks, projects]);
 
   const orgStatuses = useTaskStatuses();
   const modalStatuses = useMemo(() => {

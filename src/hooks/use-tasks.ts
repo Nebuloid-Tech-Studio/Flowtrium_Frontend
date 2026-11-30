@@ -3,6 +3,7 @@
 import { useRefreshOnReturn } from "@/hooks/use-refresh-on-return";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pageWithin } from "@/lib/project-lifecycle";
+import { DEFAULT_TASK_TYPE, taskTypeQuery } from "@/lib/task-hierarchy";
 import { REVISION_KEY, taskListQuery, type TaskListCounts, type TaskTab } from "@/lib/task-list";
 import { getTasks } from "@/services/task.service";
 import type {
@@ -33,7 +34,7 @@ export function useTasks(initialLimit = 20) {
   const [limit] = useState(initialLimit);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
-  const [typeFilter, setTypeFilter] = useState<TaskType | "ALL">("TASK");
+  const [typeFilter, setTypeFilter] = useState<TaskType | "ALL">(DEFAULT_TASK_TYPE);
   const [priorityFilter, setPriorityFilter] = useState("");
   const [projectFilter, setProjectFilter] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("");
@@ -52,7 +53,7 @@ export function useTasks(initialLimit = 20) {
         page,
         limit,
         search: debouncedSearch || undefined,
-        type: typeFilter,
+        ...taskTypeQuery(typeFilter),
         ...taskListQuery(tab, statusFilter),
         priority: priorityFilter || undefined,
         projectId: projectFilter || undefined,

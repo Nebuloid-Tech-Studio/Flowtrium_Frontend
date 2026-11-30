@@ -42,6 +42,10 @@ export interface TaskPermissions {
 }
 
 export interface TaskListItem {
+  /** In the hierarchical list, a root's subtasks that match the filters. */
+  children?: TaskListItem[];
+  /** The parent is listed only because a subtask of it matches. */
+  isContext?: boolean;
   /** A completed task that was finished after its deadline. */
   completedLate?: boolean;
   /** The review returned it and the revision is not resubmitted yet. */
