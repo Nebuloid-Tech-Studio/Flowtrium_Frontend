@@ -3,7 +3,7 @@
 import { useRefreshOnReturn } from "@/hooks/use-refresh-on-return";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pageWithin } from "@/lib/project-lifecycle";
-import { DEFAULT_TASK_TYPE, taskTypeQuery } from "@/lib/task-hierarchy";
+import { DEFAULT_TASK_TYPE, subtaskFilterKey, taskTypeQuery } from "@/lib/task-hierarchy";
 import { REVISION_KEY, taskListQuery, type TaskListCounts, type TaskTab } from "@/lib/task-list";
 import { getTasks } from "@/services/task.service";
 import type {
@@ -26,6 +26,8 @@ export function useTasks(initialLimit = 20) {
   const [tasks, setTasks] = useState<TaskListItem[]>([]);
   const [counts, setCounts] = useState<TaskListCounts | null>(null);
   const [tab, setTab] = useState<TaskTab>("ongoing");
+  // The filters behind the rows on screen, so that matches are opened when their results arrive, not before.
+  const [filterKey, setFilterKey] = useState<string | null>(null);
   // Only the latest request may fill the list, so a slow answer for another tab cannot replace it.
   const latestRequest = useRef(0);
   const [loading, setLoading] = useState(true);
@@ -65,6 +67,15 @@ export function useTasks(initialLimit = 20) {
         const pages = res.data.pagination.totalPages;
         setPage((current) => pageWithin(current, pages));
         setCounts(res.data.counts ?? null);
+        setFilterKey(
+          subtaskFilterKey({
+            search: debouncedSearch,
+            priority: priorityFilter,
+            departmentId: departmentFilter,
+            assigneeId: assigneeFilter,
+            status: statusFilter,
+          }),
+        );
         setTasks(res.data.tasks);
         setTotal(res.data.pagination.total);
         setTotalPages(res.data.pagination.totalPages);
@@ -126,6 +137,7 @@ export function useTasks(initialLimit = 20) {
     tasks,
     allStatuses,
     counts,
+    filterKey,
     tab,
     setTab: (next: TaskTab) => {
       setTab(next);

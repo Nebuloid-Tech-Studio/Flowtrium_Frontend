@@ -25,6 +25,8 @@ interface Nested<T> {
   children?: T[];
   /** The parent is listed only because a subtask of it matches. */
   isContext?: boolean;
+  /** A completed subtask shown under its ongoing parent. It is counted in Completed, not here. */
+  outsideTab?: boolean;
 }
 
 export interface TreeRow<T> {
@@ -54,6 +56,60 @@ export function visibleRows<T extends Nested<T>>(roots: T[], expanded: ReadonlyS
   });
 }
 
+/**
+ * What narrows which subtasks are listed: search, priority, department, assignee and a status filter. Null when none is
+ * set. The project filter and the task type are not among them: neither leaves out some subtasks of a listed parent.
+ */
+export function subtaskFilterKey(filters: {
+  search?: string;
+  priority?: string;
+  departmentId?: string;
+  assigneeId?: string;
+  status?: string;
+}): string | null {
+  const values = [
+    filters.search?.trim() ?? "",
+    filters.priority ?? "",
+    filters.departmentId ?? "",
+    filters.assigneeId ?? "",
+    filters.status && filters.status !== "All" ? filters.status : "",
+  ];
+  return values.some(Boolean) ? JSON.stringify(values) : null;
+}
+
+/** Which parents the person opened, and which they closed again among those a filter opened for them. */
+export interface Expansion {
+  opened: ReadonlySet<string>;
+  filterKey: string | null;
+  closedWhileFiltered: ReadonlySet<string>;
+}
+
+export const COLLAPSED: Expansion = { opened: new Set(), filterKey: null, closedWhileFiltered: new Set() };
+
+/**
+ * The parents to show open. Without filters, those the person opened: all start closed. With filters, every parent with
+ * a match under it is open, so the match is in view, until the person closes it. New filters open them again, and
+ * clearing the filters returns to what was open before.
+ */
+export function openParents<T extends Nested<T>>(
+  roots: T[],
+  expansion: Expansion,
+  filterKey: string | null,
+): ReadonlySet<string> {
+  if (filterKey === null) return expansion.opened;
+  const closed = expansion.filterKey === filterKey ? expansion.closedWhileFiltered : new Set<string>();
+  return new Set(
+    roots.filter((root) => (root.children?.length ?? 0) > 0 && !closed.has(root.id)).map((root) => root.id),
+  );
+}
+
+/** The person opening or closing one parent, under the current filters. */
+export function toggleParent(expansion: Expansion, id: string, filterKey: string | null): Expansion {
+  if (filterKey === null) return { ...expansion, opened: toggleExpanded(expansion.opened, id) };
+  const closed = expansion.filterKey === filterKey ? expansion.closedWhileFiltered : new Set<string>();
+  return { ...expansion, filterKey, closedWhileFiltered: toggleExpanded(closed, id) };
+}
+
 /** Opens or closes one parent, leaving the others as they are. */
 export function toggleExpanded(expanded: ReadonlySet<string>, id: string): Set<string> {
   const next = new Set(expanded);
@@ -66,17 +122,20 @@ export function allListedTasks<T extends Nested<T>>(roots: T[]): T[] {
   return roots.flatMap((root) => [root, ...(root.children ?? [])]);
 }
 
-/** The tasks on this page that match the filters. A parent shown only for context is not one of them. */
+/**
+ * The tasks on this page that belong to the tab and match the filters. A parent shown for context is not one of them,
+ * nor is a completed subtask shown under its ongoing parent.
+ */
 export function matchingTaskCount<T extends Nested<T>>(roots: T[]): number {
-  return allListedTasks(roots).filter((task) => !task.isContext).length;
+  return allListedTasks(roots).filter((task) => !task.isContext && !task.outsideTab).length;
 }
 
 /**
- * The badge beside a parent. `shown` match the current tab and filters; `total` are all of its subtasks this person may
- * open. Null when there are none.
+ * The badge beside a parent: how many subtasks of it this person may open (`total`). Only while filters narrow the list
+ * does it also say how many of them match (`shown`). Null when there are none.
  */
-export function subtaskCountLabel(shown: number, total: number): string | null {
+export function subtaskCountLabel(shown: number, total: number, filtered = false): string | null {
   if (total <= 0) return null;
   const noun = total === 1 ? "subtask" : "subtasks";
-  return shown >= total ? `${total} ${noun}` : `${shown} of ${total} ${noun}`;
+  return !filtered || shown >= total ? `${total} ${noun}` : `${shown} of ${total} ${noun}`;
 }

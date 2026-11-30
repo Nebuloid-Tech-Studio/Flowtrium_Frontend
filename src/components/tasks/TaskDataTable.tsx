@@ -31,10 +31,13 @@ import TaskProgressBar from "./TaskProgressBar";
 import { openableRowProps } from "@/lib/row-navigation";
 import { rowSeparatorClasses, subtaskRowClasses, tableRowClasses } from "@/lib/row-styles";
 import {
+  COLLAPSED,
+  type Expansion,
   matchingTaskCount,
+  openParents,
   subtaskCountLabel,
   TASK_TYPE_OPTIONS,
-  toggleExpanded,
+  toggleParent,
   visibleRows,
 } from "@/lib/task-hierarchy";
 import { isShownOverdue, statusFiltersFor, TASK_TABS, type TaskListCounts, type TaskTab } from "@/lib/task-list";
@@ -57,6 +60,8 @@ interface TaskDataTableProps {
   onTabChange: (tab: TaskTab) => void;
   /** Counted across every matching task; null until the first answer. */
   counts: TaskListCounts | null;
+  /** Set while search or filters narrow the rows shown: parents with matches are then opened. */
+  filterKey: string | null;
   /** The status filter within the tab. */
   selectedStatus: string;
   projects: TaskFilterOption[];
@@ -153,6 +158,7 @@ export default function TaskDataTable({
   tab,
   onTabChange,
   counts,
+  filterKey,
   selectedStatus,
   projects,
   departments,
@@ -177,8 +183,9 @@ export default function TaskDataTable({
   onAddTask,
 }: TaskDataTableProps) {
   const [sorting] = useState([]);
-  // Every parent starts collapsed; each opens and closes on its own.
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set<string>());
+  // Every parent starts collapsed, except that filters open those with matches. Each opens and closes on its own.
+  const [expansion, setExpansion] = useState<Expansion>(COLLAPSED);
+  const expanded = useMemo(() => openParents(tasks, expansion, filterKey), [tasks, expansion, filterKey]);
   const hierarchy = typeFilter === "ALL";
   const treeRows = useMemo(() => visibleRows(tasks, expanded), [tasks, expanded]);
   const rowInfo = useMemo(() => new Map(treeRows.map((row) => [row.task.id, row])), [treeRows]);
@@ -224,13 +231,15 @@ export default function TaskDataTable({
               </div>
             );
           }
-          const badge = task.children ? subtaskCountLabel(task.children.length, task.subtaskCount) : null;
+          const badge = task.children
+            ? subtaskCountLabel(task.children.length, task.subtaskCount, filterKey !== null)
+            : null;
           return (
             <div className="flex min-w-0 items-center gap-1">
               {info && info.childCount > 0 ? (
                 <button
                   type="button"
-                  onClick={() => setExpanded((current) => toggleExpanded(current, task.id))}
+                  onClick={() => setExpansion((current) => toggleParent(current, task.id, filterKey))}
                   aria-expanded={info.expanded}
                   aria-label={`${info.expanded ? "Hide" : "Show"} subtasks of ${task.title}`}
                   className="flex h-6 w-5 shrink-0 items-center justify-center rounded text-[#374151] hover:bg-[#DCE3F3] focus-visible:outline-2 focus-visible:outline-[#5665F8]"
@@ -423,7 +432,7 @@ export default function TaskDataTable({
         size: 140,
       },
     ],
-    [onDelete, onEdit, onView, hierarchy, rowInfo],
+    [onDelete, onEdit, onView, hierarchy, rowInfo, filterKey],
   );
 
   const table = useReactTable({

@@ -32,6 +32,7 @@ export default function TasksPage() {
     tasks,
     allStatuses,
     counts,
+    filterKey,
     tab,
     setTab,
     summary,
@@ -230,6 +231,7 @@ export default function TasksPage() {
         tab={tab}
         onTabChange={setTab}
         counts={counts}
+        filterKey={filterKey}
         projects={projects}
         departments={departments}
         assignees={assignees}
