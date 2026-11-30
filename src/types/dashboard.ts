@@ -16,7 +16,10 @@ export interface DashboardUser {
 export interface DashboardSummary {
   activeProjects: number;
   delayedProjects: number;
+  /** Task and subtask reviews. */
   pendingApprovals: number;
+  /** Designs the viewer can decide now: the Approvals page's "Awaiting my review". */
+  designsAwaitingMyReview?: number;
   upcomingDeadlines: number;
 }
 
@@ -100,6 +103,7 @@ export interface UpcomingDeadlineItem {
 
 export interface DashboardPendingApprovalItem {
   id: string;
+  kind?: "TASK" | "DESIGN";
   deliverableId: string | null;
   taskId: string;
   name: string;

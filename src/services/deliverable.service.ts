@@ -1,5 +1,5 @@
 import type { ApiResponse } from "@/lib/api";
-import { BASE_URL, getAuthHeaders } from "@/lib/utils";
+import { authFetch } from "@/lib/utils";
 import type {
   CreateDeliverableAnnotationPayload,
   DeliverableAnnotation,
@@ -12,9 +12,7 @@ import type {
 export async function getDeliverablesByTask(
   taskId: string,
 ): Promise<ApiResponse<DeliverableListItem[]>> {
-  const res = await fetch(`${BASE_URL}/tasks/${taskId}/deliverables`, {
-    headers: getAuthHeaders(),
-  });
+  const res = await authFetch(`/tasks/${taskId}/deliverables`);
   const json: ApiResponse<DeliverableListItem[]> = await res.json();
   if (!res.ok) throw json;
   return json;
@@ -24,9 +22,8 @@ export async function createDeliverable(
   taskId: string,
   data: { name: string; requiresApproval?: boolean },
 ): Promise<ApiResponse<DeliverableListItem>> {
-  const res = await fetch(`${BASE_URL}/tasks/${taskId}/deliverables`, {
+  const res = await authFetch(`/tasks/${taskId}/deliverables`, {
     method: "POST",
-    headers: getAuthHeaders(),
     body: JSON.stringify(data),
   });
   const json: ApiResponse<DeliverableListItem> = await res.json();
@@ -43,13 +40,10 @@ export async function createDeliverableVersion(
   const formData = new FormData();
   formData.append("file", file);
   formData.append("deliveryType", deliveryType);
-  const headers = getAuthHeaders();
-  delete headers["Content-Type"];
-  const res = await fetch(
-    `${BASE_URL}/tasks/${taskId}/deliverables/${deliverableId}/versions`,
+  const res = await authFetch(
+    `/tasks/${taskId}/deliverables/${deliverableId}/versions`,
     {
       method: "POST",
-      headers,
       body: formData,
     },
   );
@@ -62,10 +56,7 @@ export async function getDeliverable(
   taskId: string,
   deliverableId: string,
 ): Promise<ApiResponse<DeliverableListItem>> {
-  const res = await fetch(
-    `${BASE_URL}/tasks/${taskId}/deliverables/${deliverableId}`,
-    { headers: getAuthHeaders() },
-  );
+  const res = await authFetch(`/tasks/${taskId}/deliverables/${deliverableId}`);
   const json: ApiResponse<DeliverableListItem> = await res.json();
   if (!res.ok) throw json;
   return json;
@@ -75,10 +66,7 @@ export async function getDeliverableVersions(
   taskId: string,
   deliverableId: string,
 ): Promise<ApiResponse<DeliverableVersion[]>> {
-  const res = await fetch(
-    `${BASE_URL}/tasks/${taskId}/deliverables/${deliverableId}/versions`,
-    { headers: getAuthHeaders() },
-  );
+  const res = await authFetch(`/tasks/${taskId}/deliverables/${deliverableId}/versions`);
   const json: ApiResponse<DeliverableVersion[]> = await res.json();
   if (!res.ok) throw json;
   return json;
@@ -89,10 +77,7 @@ export async function approveDeliverableVersion(
   deliverableId: string,
   versionId: string,
 ): Promise<ApiResponse<DeliverableVersion>> {
-  const res = await fetch(
-    `${BASE_URL}/tasks/${taskId}/deliverables/${deliverableId}/versions/${versionId}/approve`,
-    { method: "POST", headers: getAuthHeaders() },
-  );
+  const res = await authFetch(`/tasks/${taskId}/deliverables/${deliverableId}/versions/${versionId}/approve`, { method: "POST" });
   const json: ApiResponse<DeliverableVersion> = await res.json();
   if (!res.ok) throw json;
   return json;
@@ -104,11 +89,10 @@ export async function rejectDeliverableVersion(
   versionId: string,
   comment: string,
 ): Promise<ApiResponse<DeliverableVersion>> {
-  const res = await fetch(
-    `${BASE_URL}/tasks/${taskId}/deliverables/${deliverableId}/versions/${versionId}/reject`,
+  const res = await authFetch(
+    `/tasks/${taskId}/deliverables/${deliverableId}/versions/${versionId}/reject`,
     {
       method: "POST",
-      headers: getAuthHeaders(),
       body: JSON.stringify({ comment }),
     },
   );
@@ -123,11 +107,10 @@ export async function requestChangesDeliverableVersion(
   versionId: string,
   comment: string,
 ): Promise<ApiResponse<DeliverableVersion>> {
-  const res = await fetch(
-    `${BASE_URL}/tasks/${taskId}/deliverables/${deliverableId}/versions/${versionId}/request-changes`,
+  const res = await authFetch(
+    `/tasks/${taskId}/deliverables/${deliverableId}/versions/${versionId}/request-changes`,
     {
       method: "POST",
-      headers: getAuthHeaders(),
       body: JSON.stringify({ comment }),
     },
   );
@@ -141,10 +124,7 @@ export async function getDeliverableAnnotations(
   deliverableId: string,
   versionId: string,
 ): Promise<ApiResponse<DeliverableAnnotation[]>> {
-  const res = await fetch(
-    `${BASE_URL}/tasks/${taskId}/deliverables/${deliverableId}/versions/${versionId}/annotations`,
-    { headers: getAuthHeaders() },
-  );
+  const res = await authFetch(`/tasks/${taskId}/deliverables/${deliverableId}/versions/${versionId}/annotations`);
   const json: ApiResponse<DeliverableAnnotation[]> = await res.json();
   if (!res.ok) throw json;
   return json;
@@ -156,11 +136,10 @@ export async function createDeliverableAnnotation(
   versionId: string,
   payload: CreateDeliverableAnnotationPayload,
 ): Promise<ApiResponse<DeliverableAnnotation>> {
-  const res = await fetch(
-    `${BASE_URL}/tasks/${taskId}/deliverables/${deliverableId}/versions/${versionId}/annotations`,
+  const res = await authFetch(
+    `/tasks/${taskId}/deliverables/${deliverableId}/versions/${versionId}/annotations`,
     {
       method: "POST",
-      headers: getAuthHeaders(),
       body: JSON.stringify(payload),
     },
   );
@@ -175,11 +154,10 @@ export async function deleteDeliverableAnnotation(
   versionId: string,
   annotationId: string,
 ): Promise<ApiResponse<null>> {
-  const res = await fetch(
-    `${BASE_URL}/tasks/${taskId}/deliverables/${deliverableId}/versions/${versionId}/annotations/${annotationId}`,
+  const res = await authFetch(
+    `/tasks/${taskId}/deliverables/${deliverableId}/versions/${versionId}/annotations/${annotationId}`,
     {
       method: "DELETE",
-      headers: getAuthHeaders(),
     },
   );
   const json: ApiResponse<null> = await res.json();

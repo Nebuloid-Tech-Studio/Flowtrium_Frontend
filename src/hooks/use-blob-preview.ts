@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BASE_URL, getAccessToken } from "@/lib/utils";
+import { BASE_URL, apiEndpointOf, authFetch, getAccessToken } from "@/lib/utils";
 
 const BACKEND_ORIGIN = (() => {
   try {
@@ -10,6 +10,9 @@ const BACKEND_ORIGIN = (() => {
     return (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api").replace(/\/api\/?$/, "");
   }
 })();
+
+/** A preview that has not arrived by now is treated as failed, so that its fallback shows. */
+const PREVIEW_TIMEOUT_MS = 90_000;
 
 function isApiUrl(url: string): boolean {
   return url.startsWith("/api/") || url.startsWith(`${BASE_URL}/`);
@@ -63,6 +66,11 @@ export function useBlobPreview(url: string | null | undefined): {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, PREVIEW_TIMEOUT_MS);
 
     setLoading(true);
     setError(false);
@@ -75,10 +83,15 @@ export function useBlobPreview(url: string | null | undefined): {
       console.log("[BlobPreview] auth header present:", !!token);
     }
 
-    fetch(absoluteUrl, {
-      headers: { Authorization: `Bearer ${getAccessToken()}` },
-      signal: controller.signal,
-    })
+    const endpoint = apiEndpointOf(url);
+    const request = endpoint
+      ? authFetch(endpoint, { signal: controller.signal })
+      : fetch(absoluteUrl, {
+          headers: { Authorization: `Bearer ${getAccessToken()}` },
+          signal: controller.signal,
+        });
+
+    request
       .then((res) => {
         if (process.env.NODE_ENV === "development") {
           console.log("[BlobPreview] response status:", res.status);
@@ -112,7 +125,7 @@ export function useBlobPreview(url: string | null | undefined): {
         }
       })
       .catch((err) => {
-        if (err?.name === "AbortError") return;
+        if (err?.name === "AbortError" && !timedOut) return;
         if (process.env.NODE_ENV === "development") {
           console.error("[BlobPreview] fetch error:", err?.message || err);
         }
@@ -120,9 +133,11 @@ export function useBlobPreview(url: string | null | undefined): {
           setError(true);
           setLoading(false);
         }
-      });
+      })
+      .finally(() => clearTimeout(timer));
 
     return () => {
+      clearTimeout(timer);
       controller.abort();
     };
   }, [url]);

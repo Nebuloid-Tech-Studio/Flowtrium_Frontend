@@ -82,14 +82,18 @@ export interface DeliverableListItem {
 
 export type TaskPriority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
 
+export type ApprovalView = "ALL" | "MY_REVIEWS" | "MY_SUBMISSIONS";
+export type ApprovalCard = "AWAITING_MY_REVIEW" | "DUE_TODAY" | "OVERDUE" | "RECENTLY_APPROVED";
+export type ApprovalSort = "NEWEST" | "OLDEST" | "URGENCY";
+
 export interface ApprovalTask {
   id: string;
   title: string;
-  description: string | null;
   priority: TaskPriority;
   deadline: string | null;
   projectId: string;
   project: { id: string; name: string } | null;
+  projectState: "ongoing" | "completed" | "archived";
   assignee: { id: number; name: string; email: string; avatar: string | null } | null;
   status: { id: string; name: string; color: string; isCompleted?: boolean };
   taskType: "TASK" | "SUBTASK";
@@ -107,6 +111,16 @@ export interface ApprovalListItem {
   latestVersionNumber: number | null;
   latestVersion: DeliverableVersion | null;
   task: ApprovalTask;
+  /** Whether the person viewing may decide it now (decided by the server). */
+  canDecide: boolean;
+  /** A stored "pending" design can be decided only while this is true. */
+  inActiveReview: boolean;
+  submittedBy: number | null;
+  submitter: DeliverableUser | null;
+  submittedAt: string | null;
+  decidedBy: number | null;
+  decider: DeliverableUser | null;
+  decidedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -119,17 +133,17 @@ export interface ApprovalsPagination {
 }
 
 export interface ApprovalsSummary {
-  pendingReview: number;
+  awaitingMyReview: number;
   dueToday: number;
   overdue: number;
-  approved: number;
-  rejected: number;
-  total: number;
+  recentlyApproved: number;
 }
 
 export interface ApprovalsListResponse {
   items: ApprovalListItem[];
   pagination: ApprovalsPagination;
   summary: ApprovalsSummary;
+  /** The projects that have a record the viewer can see here. */
+  projects: Array<{ id: string; name: string }>;
   statusCounts: Record<string, number>;
 }

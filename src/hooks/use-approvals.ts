@@ -1,101 +1,96 @@
 "use client";
 
-import { useRefreshOnReturn } from "@/hooks/use-refresh-on-return";
-import { useCallback, useEffect, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import {
+  type ApprovalFilters,
+  DEFAULT_FILTERS,
+  approvalsQueryOptions,
+  changeFilters,
+  clampPage,
+  dateRangeProblem,
+  selectCard,
+} from "@/lib/approvals-view";
 import { getApprovals } from "@/services/approvals.service";
-import type {
-  ApprovalListItem,
-  ApprovalsSummary,
-  DeliverableApprovalState,
-} from "@/types/deliverable";
+import type { ApprovalCard, ApprovalsListResponse } from "@/types/deliverable";
 
-function useDebounce<T>(value: T, delay: number): T {
-  const [debouncedValue, setDebouncedValue] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedValue(value), delay);
-    return () => clearTimeout(timer);
-  }, [value, delay]);
-  return debouncedValue;
+const SEARCH_DELAY_MS = 400;
+
+async function fetchList(
+  params: Parameters<typeof getApprovals>[0],
+  signal: AbortSignal,
+): Promise<ApprovalsListResponse> {
+  const res = await getApprovals(params, signal);
+  if (!res.data) throw new Error("Unable to load approvals.");
+  return res.data;
 }
 
-const EMPTY_SUMMARY: ApprovalsSummary = {
-  pendingReview: 0,
-  dueToday: 0,
-  overdue: 0,
-  approved: 0,
-  rejected: 0,
-  total: 0,
-};
+export function useApprovals(limit: number) {
+  const [filters, setFilters] = useState<ApprovalFilters>(DEFAULT_FILTERS);
+  const [searchInput, setSearchInput] = useState("");
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-export function useApprovals(limit = 20) {
-  const [items, setItems] = useState<ApprovalListItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(0);
-  const [total, setTotal] = useState(0);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<
-    "ALL" | DeliverableApprovalState
-  >("ALL");
-  const [summary, setSummary] = useState<ApprovalsSummary>(EMPTY_SUMMARY);
-  const [statusCounts, setStatusCounts] = useState<Record<string, number>>({});
+  const stopSearchTimer = () => {
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+    searchTimer.current = null;
+  };
+  useEffect(
+    () => () => {
+      if (searchTimer.current) clearTimeout(searchTimer.current);
+    },
+    [],
+  );
 
-  const debouncedSearch = useDebounce(search, 500);
+  const rangeProblem = dateRangeProblem(filters);
+  const query = useQuery({
+    ...approvalsQueryOptions(filters, limit, fetchList),
+    enabled: !rangeProblem,
+    placeholderData: keepPreviousData,
+    // Coming back from a decision, or to the tab, shows current records and counts.
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
+  });
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await getApprovals({
-        page,
-        limit,
-        status: statusFilter,
-        search: debouncedSearch,
-        deliveryType: "DESIGN",
-      });
-      setItems(res.data?.items || []);
-      setTotalPages(res.data?.pagination?.totalPages || 0);
-      setTotal(res.data?.pagination?.total || 0);
-      setSummary(res.data?.summary || EMPTY_SUMMARY);
-      setStatusCounts(res.data?.statusCounts || {});
-    } catch (err: unknown) {
-      console.error("Failed to fetch approvals:", err);
-      const apiErr = err as { message?: string };
-      setError(apiErr?.message || "Unable to load approvals.");
-    } finally {
-      setLoading(false);
-    }
-  }, [page, limit, statusFilter, debouncedSearch]);
-
+  const totalPages = query.data?.pagination.totalPages;
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  // Show changes made meanwhile when the person comes back to the page.
-  useRefreshOnReturn(fetchData);
+    if (query.isPlaceholderData || totalPages === undefined) return;
+    setFilters((current) => {
+      const page = clampPage(current.page, totalPages);
+      return page === current.page ? current : { ...current, page };
+    });
+  }, [totalPages, query.isPlaceholderData]);
 
   return {
-    items,
-    allItems: items,
-    loading,
-    error,
-    page,
-    setPage,
-    totalPages,
-    total,
-    search,
-    setSearch: (v: string) => {
-      setSearch(v);
-      setPage(1);
+    filters,
+    searchInput,
+    rangeProblem,
+    data: query.data,
+    /** The rows on screen would belong to other filters, so show that they are loading. */
+    loading: query.isPending || query.isPlaceholderData,
+    error: query.isError
+      ? (query.error as { message?: string })?.message || "Unable to load approvals."
+      : null,
+    retry: () => void query.refetch(),
+    change: (change: Parameters<typeof changeFilters>[1]) =>
+      setFilters((current) => changeFilters(current, change)),
+    search: (value: string) => {
+      setSearchInput(value);
+      stopSearchTimer();
+      searchTimer.current = setTimeout(
+        () => setFilters((current) => changeFilters(current, { search: value.trim() })),
+        SEARCH_DELAY_MS,
+      );
     },
-    statusFilter,
-    setStatusFilter: (v: "ALL" | DeliverableApprovalState) => {
-      setStatusFilter(v);
-      setPage(1);
+    chooseCard: (card: ApprovalCard) => {
+      stopSearchTimer();
+      setSearchInput("");
+      setFilters((current) => selectCard(current, card));
     },
-    summary,
-    statusCounts,
-    refetch: fetchData,
+    clear: () => {
+      stopSearchTimer();
+      setSearchInput("");
+      setFilters(DEFAULT_FILTERS);
+    },
+    goToPage: (page: number) => setFilters((current) => ({ ...current, page })),
   };
 }

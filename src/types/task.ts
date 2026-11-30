@@ -52,6 +52,8 @@ export interface TaskListItem {
   completedLate?: boolean;
   /** The review returned it and the revision is not resubmitted yet. */
   needsRevision?: boolean;
+  /** In a project's task list: it is under review and the viewer may approve it or send it back. */
+  canDecideReview?: boolean;
   id: string;
   title: string;
   description: string | null;

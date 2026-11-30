@@ -90,6 +90,12 @@ async function refreshAccessToken(): Promise<boolean> {
   }
 }
 
+/** For a file address on our API, the endpoint `authFetch` takes; null for any other address. */
+export function apiEndpointOf(url: string): string | null {
+  if (url.startsWith("/api/")) return url.slice("/api".length);
+  return url.startsWith(`${BASE_URL}/`) ? url.slice(BASE_URL.length) : null;
+}
+
 export async function authFetch(endpoint: string, options: RequestInit = {}): Promise<Response> {
   const send = () => {
     const headers: Record<string, string> = {

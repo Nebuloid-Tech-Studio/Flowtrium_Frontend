@@ -105,7 +105,10 @@ export default function RightSidebar({
                   <p className="truncate text-[11px] font-medium text-[#080D69]">
                     {approval.projectName || approval.taskTitle || approval.name}
                   </p>
-                  <p className="text-[10px] text-[#5F6799]">{approval.name}</p>
+                  <p className="text-[10px] text-[#5F6799]">
+                    {approval.kind === "DESIGN" ? "Design: " : approval.kind === "TASK" ? "Task review: " : ""}
+                    {approval.name}
+                  </p>
                   <p className="truncate text-[10px] text-[#5F6799]">
                     {approval.requester
                       ? `${approval.requester} \u00b7 ${approval.submittedAt ? formatDistanceToNow(approval.submittedAt) : "submitted"}`

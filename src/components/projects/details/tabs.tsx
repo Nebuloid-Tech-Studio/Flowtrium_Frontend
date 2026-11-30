@@ -795,12 +795,10 @@ export function TeamTab({
 export function ApprovalsTab({
   projectId,
   tasks,
-  canDecide,
   viewerId,
 }: {
   projectId: string;
   tasks: TaskListItem[];
-  canDecide: boolean;
   viewerId: number | null;
 }) {
   const { approve, requestRevision } = useTaskDecision(projectId);
@@ -866,7 +864,8 @@ export function ApprovalsTab({
           <ul className="divide-y divide-[#F3F4F6] text-[13px]">
             {waiting.map((t) => {
               const ownWork = viewerId !== null && t.assignee?.id === viewerId;
-              const canAct = canDecide && !ownWork;
+              // The server applies the approve and reject rules for this viewer.
+              const canAct = t.canDecideReview === true;
               return (
                 <li key={t.id} className="py-3">
                   <div className="flex flex-wrap items-center gap-3">
@@ -906,7 +905,7 @@ export function ApprovalsTab({
                       </div>
                     ) : (
                       <span className="text-[12px] text-[#9CA3AF]">
-                        {ownWork ? "Your own task" : "Waiting for the manager"}
+                        {ownWork ? "Your own task" : "Waiting for an approver"}
                       </span>
                     )}
                   </div>

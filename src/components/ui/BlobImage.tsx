@@ -26,7 +26,9 @@ export default function BlobImage({
   fallback,
 }: BlobImageProps) {
   const { blobUrl, loading, error } = useBlobPreview(src);
-  const [broken, setBroken] = useState(false);
+  // Remembered per picture, so that one that can't be drawn doesn't hide the next one.
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
+  const broken = !!blobUrl && brokenUrl === blobUrl;
 
   if ((error || broken) && fallback) return <>{fallback}</>;
 
@@ -63,7 +65,7 @@ export default function BlobImage({
       alt={alt}
       className={className}
       onClick={onClick}
-      onError={() => setBroken(true)}
+      onError={() => setBrokenUrl(blobUrl)}
     />
   );
 }

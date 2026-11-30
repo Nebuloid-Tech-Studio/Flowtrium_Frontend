@@ -10,6 +10,8 @@ import type { DashboardSummary } from "@/types/dashboard";
 export type StatCardItem = {
   label: string;
   value: string | number;
+  /** A second, separate number under the value. */
+  detail?: string;
   color: string;
   icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
 };
@@ -38,12 +40,17 @@ export function StatCardGrid({ stats }: { stats: StatCardItem[] }) {
               <span className="text-lg font-bold text-[#080D69]">
                 {String(stat.value)}
               </span>
+              {stat.detail && <p className="truncate text-[10px] text-[#5F6799]">{stat.detail}</p>}
             </div>
           </Card>
         );
       })}
     </div>
   );
+}
+
+function designsDetail(count: number | undefined): string | undefined {
+  return count === undefined ? undefined : `Designs awaiting you: ${count}`;
 }
 
 export default function StatsCards({
@@ -56,7 +63,13 @@ export default function StatsCards({
       stats={[
         { label: "Active Projects", value: summary.activeProjects, color: "#3B82F6", icon: FolderKanban },
         { label: "Delayed Projects", value: summary.delayedProjects, color: "#EF4444", icon: AlertTriangle },
-        { label: "Pending Approvals", value: summary.pendingApprovals, color: "#8B5CF6", icon: Clock },
+        {
+          label: "Task Reviews",
+          value: summary.pendingApprovals,
+          detail: designsDetail(summary.designsAwaitingMyReview),
+          color: "#8B5CF6",
+          icon: Clock,
+        },
         { label: "Upcoming Deadlines", value: summary.upcomingDeadlines, color: "#F59E0B", icon: CalendarClock },
       ]}
     />

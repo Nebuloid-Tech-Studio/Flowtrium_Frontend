@@ -144,6 +144,7 @@ export default function ProjectsPage() {
         activeProjects={summary?.activeProjects}
         delayedProjects={summary?.delayedProjects}
         pendingApprovals={summary?.pendingApprovals}
+        designsAwaitingMyReview={summary?.designsAwaitingMyReview}
         upcomingDeadlines={summary?.upcomingDeadlines}
       />
       <ProjectsDataTable

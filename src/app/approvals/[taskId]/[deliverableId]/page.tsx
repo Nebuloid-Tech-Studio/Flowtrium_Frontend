@@ -19,6 +19,7 @@ import {
   XCircle,
   ZoomIn,
 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -54,6 +55,8 @@ import type { TaskActivityLog, TaskReviewDetail } from "@/types/task";
 import { canTakeDesignAction } from "@/lib/design-decision";
 import { reviewPageTools } from "@/lib/draft-review";
 import { expiredFileNotice } from "@/lib/design-sections";
+import { authenticatedDownload, errorText } from "@/components/files-assets/file-utils";
+import { decisionWords } from "@/lib/approvals-view";
 
 function getInitials(name: string): string {
   return name
@@ -260,6 +263,8 @@ export default function ApprovalReviewPage() {
   const taskId = params.taskId;
   const deliverableId = params.deliverableId;
 
+  const queryClient = useQueryClient();
+
   const [deliverable, setDeliverable] = useState<DeliverableListItem | null>(
     null,
   );
@@ -383,11 +388,23 @@ export default function ApprovalReviewPage() {
   }
 
   function handleDownload() {
-    if (!selectedVersion?.url) return;
-    const a = document.createElement("a");
-    a.href = selectedVersion.url;
-    a.download = selectedVersion.originalName;
-    a.click();
+    if (!selectedVersion || selectedVersion.fileExpiredAt) return;
+    if (selectedVersion.deliveryType === "LINK") {
+      if (selectedVersion.url) window.open(selectedVersion.url, "_blank", "noopener,noreferrer");
+      return;
+    }
+    setActionError(null);
+    // The signed-in download route, as the task page uses: it works for private and Google Drive files alike.
+    authenticatedDownload(
+      `/api/tasks/${taskId}/deliverables/${deliverableId}/versions/${selectedVersion.id}/download`,
+      selectedVersion.originalName,
+    ).catch((err: unknown) => setActionError(errorText(err, "The file could not be downloaded.")));
+  }
+
+  /** After a decision: this page, and the Approvals list and its counts. */
+  async function refreshAfterDecision() {
+    void queryClient.invalidateQueries({ queryKey: ["approvals"] });
+    await fetchData();
   }
 
   function handleFullscreen() {
@@ -410,7 +427,7 @@ export default function ApprovalReviewPage() {
         deliverableId,
         selectedVersion.id,
       );
-      await fetchData();
+      await refreshAfterDecision();
     } catch (err: unknown) {
       const e = err as { message?: string };
       setActionError(e?.message || "Failed to approve. Please try again.");
@@ -431,7 +448,7 @@ export default function ApprovalReviewPage() {
         comment,
       );
       setRejectModalOpen(false);
-      await fetchData();
+      await refreshAfterDecision();
     } catch (err: unknown) {
       const e = err as { message?: string };
       setActionError(e?.message || "Failed to reject. Please try again.");
@@ -452,7 +469,7 @@ export default function ApprovalReviewPage() {
         comment,
       );
       setChangesModalOpen(false);
-      await fetchData();
+      await refreshAfterDecision();
     } catch (err: unknown) {
       const e = err as { message?: string };
       setActionError(
@@ -893,7 +910,7 @@ export default function ApprovalReviewPage() {
                           : "border-white/10 hover:border-white/30"
                       }`}
                     >
-                      {v.url ? (
+                      {v.url && v.mimeType?.startsWith("image/") ? (
                         <div className="h-14 w-14">
                           {/* biome-ignore lint/performance/noImgElement: version thumbnail from backend */}
                           <BlobImage
@@ -1040,22 +1057,40 @@ export default function ApprovalReviewPage() {
                     </div>
                   )}
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-xs text-[#9CA3AF]">Submitted by</span>
+                    <span className="text-xs text-[#9CA3AF]">
+                      {selectedVersion.approvalStatus === "DRAFT" ? "Uploaded by" : "Submitted by"}
+                    </span>
                     <span className="text-xs font-medium text-[#374151]">
-                      {selectedVersion.uploader?.name || "—"}
+                      {(selectedVersion.approvalStatus === "DRAFT"
+                        ? selectedVersion.uploader
+                        : selectedVersion.submitter)?.name || "—"}
                     </span>
                   </div>
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-xs text-[#9CA3AF]">Submitted at</span>
+                    <span className="text-xs text-[#9CA3AF]">
+                      {selectedVersion.approvalStatus === "DRAFT" ? "Uploaded at" : "Submitted at"}
+                    </span>
                     <span className="text-xs font-medium text-[#374151]">
-                      {formatDateTime(selectedVersion.createdAt)}
+                      {formatDateTime(
+                        selectedVersion.approvalStatus === "DRAFT"
+                          ? selectedVersion.createdAt
+                          : selectedVersion.submittedAt,
+                      )}
                     </span>
                   </div>
+                  {selectedVersion.approvalStatus !== "DRAFT" &&
+                    selectedVersion.uploader &&
+                    selectedVersion.uploadedBy !== selectedVersion.submittedBy && (
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-xs text-[#9CA3AF]">Uploaded by</span>
+                        <span className="text-xs font-medium text-[#374151]">{selectedVersion.uploader.name}</span>
+                      </div>
+                    )}
                   {selectedVersion.decidedBy && (
                     <>
                       <div className="flex items-start justify-between gap-2">
                         <span className="text-xs text-[#9CA3AF]">
-                          Approved by
+                          {decisionWords(selectedVersion.approvalStatus)?.by ?? "Decided by"}
                         </span>
                         <span className="flex items-center gap-1 text-xs font-medium text-[#374151]">
                           {getDecisionIcon(selectedVersion.approvalStatus)}
@@ -1064,7 +1099,7 @@ export default function ApprovalReviewPage() {
                       </div>
                       <div className="flex items-start justify-between gap-2">
                         <span className="text-xs text-[#9CA3AF]">
-                          Approved at
+                          {decisionWords(selectedVersion.approvalStatus)?.at ?? "Decided at"}
                         </span>
                         <span className="text-xs font-medium text-[#374151]">
                           {formatDateTime(selectedVersion.decidedAt)}

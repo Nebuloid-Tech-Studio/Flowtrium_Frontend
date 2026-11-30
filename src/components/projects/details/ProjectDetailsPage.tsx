@@ -295,7 +295,6 @@ export default function ProjectDetailsPage({
         <ApprovalsTab
           projectId={projectId}
           tasks={taskList}
-          canDecide={canManageTeam}
           viewerId={viewer?.userId ?? null}
         />
       )}

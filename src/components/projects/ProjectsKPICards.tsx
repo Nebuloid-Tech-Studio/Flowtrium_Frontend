@@ -11,6 +11,7 @@ interface ProjectsKPICardsProps {
   activeProjects?: number;
   delayedProjects?: number;
   pendingApprovals?: number;
+  designsAwaitingMyReview?: number;
   upcomingDeadlines?: number;
 }
 
@@ -28,7 +29,7 @@ const kpiConfig = [
     icon: AlertTriangle,
   },
   {
-    label: "Pending Approvals",
+    label: "Task Reviews",
     key: "pendingApprovals" as const,
     color: "#8B5CF6",
     icon: Clock,
@@ -45,6 +46,7 @@ export default function ProjectsKPICards({
   activeProjects,
   delayedProjects,
   pendingApprovals,
+  designsAwaitingMyReview,
   upcomingDeadlines,
 }: ProjectsKPICardsProps) {
   const values: Record<string, number | undefined> = {
@@ -76,6 +78,9 @@ export default function ProjectsKPICards({
                 </span>
                 <span className="text-[9px] text-[#5F6799]">{kpi.label}</span>
               </div>
+              {kpi.key === "pendingApprovals" && designsAwaitingMyReview !== undefined && (
+                <span className="text-[9px] text-[#5F6799]">Designs awaiting you: {designsAwaitingMyReview}</span>
+              )}
             </div>
           </div>
         );

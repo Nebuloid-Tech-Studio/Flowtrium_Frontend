@@ -1,5 +1,5 @@
 import { File, FileText, Image, Sheet } from "lucide-react";
-import { BASE_URL, getAccessToken } from "@/lib/utils";
+import { BASE_URL, apiEndpointOf, authFetch, getAccessToken } from "@/lib/utils";
 import type { FileCategory } from "@/types/files-assets";
 
 /** Helpers shared by the Files & Assets page and its project-file and search panels. */
@@ -73,9 +73,13 @@ export function absoluteFileUrl(url: string): string {
 }
 
 export async function authenticatedDownload(url: string, filename: string) {
-  const res = await fetch(absoluteFileUrl(url), {
-    headers: { Authorization: `Bearer ${getAccessToken()}` },
-  });
+  // Our own download routes renew an expired sign-in like every other request.
+  const endpoint = apiEndpointOf(url);
+  const res = endpoint
+    ? await authFetch(endpoint)
+    : await fetch(absoluteFileUrl(url), {
+        headers: { Authorization: `Bearer ${getAccessToken()}` },
+      });
   if (!res.ok) throw new Error(`Download failed: ${res.status}`);
   const blob = await res.blob();
   const blobUrl = URL.createObjectURL(blob);

@@ -1,5 +1,5 @@
 import type { ApiResponse } from "@/lib/api";
-import { BASE_URL, getAuthHeaders } from "@/lib/utils";
+import { BASE_URL, authFetch, getAuthHeaders } from "@/lib/utils";
 import type {
   AttachmentType,
   CreateSubtaskPayload,
@@ -79,9 +79,7 @@ export async function createTask(
 export async function getTaskById(
   taskId: string,
 ): Promise<ApiResponse<TaskReviewDetail>> {
-  const res = await fetch(`${BASE_URL}/tasks/${taskId}`, {
-    headers: getAuthHeaders(),
-  });
+  const res = await authFetch(`/tasks/${taskId}`);
   const json: ApiResponse<TaskReviewDetail> = await res.json();
   if (!res.ok) throw json;
   return json;
@@ -229,9 +227,7 @@ export async function createTaskLink(
 export async function getTaskActivity(
   taskId: string,
 ): Promise<ApiResponse<TaskActivityLog[]>> {
-  const res = await fetch(`${BASE_URL}/tasks/${taskId}/activity`, {
-    headers: getAuthHeaders(),
-  });
+  const res = await authFetch(`/tasks/${taskId}/activity`);
   const json: ApiResponse<TaskActivityLog[]> = await res.json();
   if (!res.ok) throw json;
   return json;

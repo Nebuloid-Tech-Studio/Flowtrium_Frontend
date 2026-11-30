@@ -41,7 +41,10 @@ export interface BackendProject {
 export interface ProjectSummary {
   activeProjects: number;
   delayedProjects: number;
+  /** Task and subtask reviews. */
   pendingApprovals: number;
+  /** Designs the viewer can decide now. */
+  designsAwaitingMyReview?: number;
   upcomingDeadlines: number;
   /** How many projects each tab holds, across every project the viewer may open. */
   tabs?: Record<ProjectLifecycle, number>;
