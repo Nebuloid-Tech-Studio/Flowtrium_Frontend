@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  anyProjectWaiting,
+  parentWaitingLabel,
+  projectApprovalsHref,
+  projectReviewCount,
+  projectWaitingLabel,
+  reviewHref,
+  sidebarApprovalCount,
+  tabFromSearch,
+  timingLabel,
+} from "./approval-indicators";
+
+describe("the sidebar number", () => {
+  it("is hidden at zero and while nothing is known", () => {
+    assert.equal(sidebarApprovalCount(0), undefined);
+    assert.equal(sidebarApprovalCount(undefined), undefined);
+    assert.equal(sidebarApprovalCount(null), undefined);
+  });
+
+  it("shows the combined count once there is work", () => {
+    assert.equal(sidebarApprovalCount(1), 1);
+    assert.equal(sidebarApprovalCount(7), 7);
+  });
+});
+
+describe("project indicators", () => {
+  const byProject = { p1: 3, p2: 0 };
+
+  it("reads a project's count from the shared answer, and treats anything else as zero", () => {
+    assert.equal(projectReviewCount(byProject, "p1"), 3);
+    assert.equal(projectReviewCount(byProject, "p2"), 0);
+    assert.equal(projectReviewCount(byProject, "unknown"), 0);
+    assert.equal(projectReviewCount(undefined, "p1"), 0);
+  });
+
+  it("puts a red dot on Projects only while some project has work waiting", () => {
+    assert.equal(anyProjectWaiting(byProject), true);
+    assert.equal(anyProjectWaiting({ p2: 0 }), false);
+    assert.equal(anyProjectWaiting(null), false);
+  });
+
+  it("links a project to its own approval queue", () => {
+    assert.equal(projectApprovalsHref("p1"), "/projects/p1?tab=approvals");
+    assert.equal(projectWaitingLabel(1), "1 to review");
+    assert.equal(projectWaitingLabel(4), "4 to review");
+  });
+
+  it("opens the Approvals tab from the address, and only a real tab", () => {
+    const tabs = ["overview", "tasks", "approvals"];
+    assert.equal(tabFromSearch("?tab=approvals", tabs), "approvals");
+    assert.equal(tabFromSearch("?tab=nonsense", tabs), null);
+    assert.equal(tabFromSearch("", tabs), null);
+  });
+});
+
+describe("task and subtask indicators", () => {
+  it("sends a subtask's Review to its own page under the parent", () => {
+    assert.equal(reviewHref({ taskId: "s1", parentTaskId: "t1" }), "/tasks/t1/subtasks/s1");
+  });
+
+  it("sends a top-level task's Review to the task's page", () => {
+    assert.equal(reviewHref({ id: "t1", parentTaskId: null }), "/tasks/t1");
+    assert.equal(reviewHref({ taskId: "t1" }), "/tasks/t1");
+  });
+
+  it("names the deadline's state, and nothing for a later or missing deadline", () => {
+    assert.equal(timingLabel("OVERDUE"), " · Overdue");
+    assert.equal(timingLabel("DUE_TODAY"), " · Due today");
+    assert.equal(timingLabel("LATER"), "");
+    assert.equal(timingLabel("NONE"), "");
+    assert.equal(timingLabel(null), "");
+  });
+
+  it("counts a parent's waiting subtasks, and draws no label at zero", () => {
+    assert.equal(parentWaitingLabel(0), null);
+    assert.equal(parentWaitingLabel(undefined), null);
+    assert.equal(parentWaitingLabel(1), "1 subtask awaiting review");
+    assert.equal(parentWaitingLabel(3), "3 subtasks awaiting review");
+  });
+});

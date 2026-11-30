@@ -1,0 +1,59 @@
+/**
+ * The rules behind every approval indicator: the sidebar count, the red marks on projects, tasks and subtasks, where a
+ * Review action leads, and the wording of deadlines. The server decides what is outstanding; these functions only turn
+ * its answer into what is shown. Pure, so they are tested without a browser.
+ */
+
+export type ReviewTiming = "OVERDUE" | "DUE_TODAY" | "LATER" | "NONE";
+
+/** The sidebar number. Nothing is shown at zero, so the badge is hidden rather than reading "0". */
+export function sidebarApprovalCount(total: number | null | undefined): number | undefined {
+  return typeof total === "number" && total > 0 ? total : undefined;
+}
+
+/** Actionable obligations in one project, from the shared answer. Zero for anything unknown. */
+export function projectReviewCount(byProject: Record<string, number> | null | undefined, projectId: string): number {
+  const count = byProject?.[projectId];
+  return typeof count === "number" && count > 0 ? count : 0;
+}
+
+/** Whether the Projects navigation should carry a red dot: some project has work waiting for this viewer. */
+export function anyProjectWaiting(byProject: Record<string, number> | null | undefined): boolean {
+  return Object.values(byProject ?? {}).some((count) => count > 0);
+}
+
+/** A project's approval queue: its Approvals tab, opened directly. */
+export function projectApprovalsHref(projectId: string): string {
+  return `/projects/${projectId}?tab=approvals`;
+}
+
+/** The project tab named by a location's query string, if it names one of the project's tabs. */
+export function tabFromSearch(search: string, tabs: readonly string[]): string | null {
+  const tab = new URLSearchParams(search).get("tab");
+  return tab && tabs.includes(tab) ? tab : null;
+}
+
+/** Where the Review action of a task or subtask leads: a subtask's page sits under its parent. */
+export function reviewHref(row: { taskId?: string; id?: string; taskType?: string; parentTaskId?: string | null }): string {
+  const id = row.taskId ?? row.id ?? "";
+  if (row.parentTaskId) return `/tasks/${row.parentTaskId}/subtasks/${id}`;
+  return `/tasks/${id}`;
+}
+
+/** The deadline's part of the approval label. The deadline is the task's, never an approval deadline. */
+export function timingLabel(timing: ReviewTiming | null | undefined): string {
+  if (timing === "OVERDUE") return " · Overdue";
+  if (timing === "DUE_TODAY") return " · Due today";
+  return "";
+}
+
+/** A parent's count of subtasks waiting for this viewer. Null at zero, so no label is drawn. */
+export function parentWaitingLabel(count: number | null | undefined): string | null {
+  if (!count || count <= 0) return null;
+  return count === 1 ? "1 subtask awaiting review" : `${count} subtasks awaiting review`;
+}
+
+/** The words for a project's count, for its link. */
+export function projectWaitingLabel(count: number): string {
+  return count === 1 ? "1 to review" : `${count} to review`;
+}

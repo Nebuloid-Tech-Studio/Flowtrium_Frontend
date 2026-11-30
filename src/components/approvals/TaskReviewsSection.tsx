@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import ProjectsPagination from "@/components/projects/ProjectsPagination";
 import { formatDay, showingRange } from "@/lib/approvals-view";
+import { reviewHref } from "@/lib/approval-indicators";
 import { openableRowProps } from "@/lib/row-navigation";
 import { rowSeparatorClasses, tableRowClasses } from "@/lib/row-styles";
 import { useTaskReviews } from "@/hooks/use-task-reviews";
@@ -18,10 +19,6 @@ const TIMING: Record<TaskReviewRow["timing"], { label: string; className: string
   NONE: null,
 };
 
-/** Where the review is decided: the task's page, or the subtask's page under its parent. */
-export function reviewHref(row: Pick<TaskReviewRow, "taskId" | "parentTaskId">): string {
-  return row.parentTaskId ? `/tasks/${row.parentTaskId}/subtasks/${row.taskId}` : `/tasks/${row.taskId}`;
-}
 
 /**
  * Task reviews the viewer may decide. These are task and subtask approvals, which are not designs, so they appear here

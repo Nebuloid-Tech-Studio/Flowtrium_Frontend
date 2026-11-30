@@ -1,5 +1,6 @@
 "use client";
 
+import { tabFromSearch } from "@/lib/approval-indicators";
 import { useEffect, useState } from "react";
 import PageHeader from "@/components/navigation/PageHeader";
 import CreateProjectModal from "@/components/projects/create/CreateProjectModal";
@@ -78,6 +79,12 @@ export default function ProjectDetailsPage({
   // Read after mount: the token is in localStorage, which the server render can't see.
   useEffect(() => {
     setViewer(decodeAccessToken());
+  }, []);
+
+  // A project's approval queue can be opened directly (from the Projects page), so the address may name the tab.
+  useEffect(() => {
+    const named = tabFromSearch(window.location.search, TABS.map((t) => t.key));
+    if (named) setTab(named as TabKey);
   }, []);
 
   // Owners manage any project's team; a manager manages the team of the projects they run.

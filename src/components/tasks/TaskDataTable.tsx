@@ -1,5 +1,6 @@
 "use client";
 
+import { parentWaitingLabel, timingLabel } from "@/lib/approval-indicators";
 import {
   type ColumnDef,
   flexRender,
@@ -86,12 +87,6 @@ interface TaskDataTableProps {
   onNeedsMyReviewChange: (value: boolean) => void;
 }
 
-/** The approval label's timing: the task deadline, never an approval deadline. */
-function timingLabel(timing: TaskListItem["reviewTiming"]): string {
-  if (timing === "OVERDUE") return " · Overdue";
-  if (timing === "DUE_TODAY") return " · Due today";
-  return "";
-}
 
 function FilterSelect({
   value,
@@ -281,9 +276,7 @@ export default function TaskDataTable({
               )}
               {!!task.subtasksAwaitingReview && task.subtasksAwaitingReview > 0 && (
                 <span className="shrink-0 whitespace-nowrap rounded-md bg-[#FEE2E2] px-1.5 py-0.5 text-[10px] font-medium text-[#B91C1C]">
-                  {task.subtasksAwaitingReview === 1
-                    ? "1 subtask awaiting review"
-                    : `${task.subtasksAwaitingReview} subtasks awaiting review`}
+                  {parentWaitingLabel(task.subtasksAwaitingReview)}
                 </span>
               )}
               {task.isContext && <span className="sr-only">Shown because a subtask matches</span>}

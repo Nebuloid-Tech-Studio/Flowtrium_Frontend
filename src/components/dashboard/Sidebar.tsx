@@ -41,6 +41,8 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { cn, decodeAccessToken } from "@/lib/utils";
 import { useUnreadMessages } from "@/hooks/use-unread-messages";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
+import { APPROVAL_OBLIGATIONS_KEY } from "@/hooks/use-approval-obligations";
+import { useQueryClient } from "@tanstack/react-query";
 import { useApprovalObligations } from "@/hooks/use-approval-obligations";
 import RequestWorkZenAccessModal from "@/components/licensing/RequestWorkZenAccessModal";
 import { useTrackingAccess } from "@/hooks/use-tracking-access";
@@ -237,6 +239,7 @@ export default function Sidebar({
   const unreadChats = useUnreadMessages().total;
   // One count for the viewer's approvals (task reviews and designs, without repeats), and red marks where that work sits.
   const obligations = useApprovalObligations(!hidden.includes("Approvals")).data;
+  const queryClient = useQueryClient();
   const projectsWaiting = Object.values(obligations?.byProject ?? {}).some((n) => n > 0);
   const mainNav = mainNavItems
     .filter((item) => !hidden.includes(item.label))
@@ -256,6 +259,11 @@ export default function Sidebar({
     }));
 
   const unreadNotifications = useUnreadNotifications();
+  // A new notification (a submission, a resubmission) can change what is waiting: ask again at once, rather than waiting
+  // for the fallback. The count only moves when a notification arrives, so this is not a steady stream of requests.
+  useEffect(() => {
+    void queryClient.invalidateQueries({ queryKey: APPROVAL_OBLIGATIONS_KEY });
+  }, [unreadNotifications, queryClient]);
   const workspaceNav = workspaceNavItems
     .filter((item) => !hidden.includes(item.label))
     .map((item) => ({

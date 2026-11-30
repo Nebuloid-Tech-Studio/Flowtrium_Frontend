@@ -37,6 +37,12 @@ import { rowSeparatorClasses, tableRowClasses } from "@/lib/row-styles";
 import Avatar from "@/components/ui/Avatar";
 import Badge from "@/components/ui/Badge";
 import type { Project } from "@/types/projects";
+import { useApprovalObligations } from "@/hooks/use-approval-obligations";
+import {
+  projectApprovalsHref,
+  projectReviewCount,
+  projectWaitingLabel,
+} from "@/lib/approval-indicators";
 import ProjectsPagination from "./ProjectsPagination";
 
 const statusBadge: Record<string, "success" | "warning" | "danger" | "info"> = {
@@ -179,6 +185,8 @@ export default function ProjectsDataTable({
 }: ProjectsDataTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const router = useRouter();
+  // One shared answer for every row: the same obligations the sidebar counts, read per project. No request per project.
+  const obligations = useApprovalObligations().data;
   const openProject = (id: string) => router.push(`/projects/${id}`);
 
   const columns: ColumnDef<Project>[] = useMemo(
@@ -208,6 +216,20 @@ export default function ProjectsDataTable({
                   {project.name}
                 </Link>
                 <p className="text-xs text-[#6B7280]">{project.type}</p>
+                {(() => {
+                  const waiting = projectReviewCount(obligations?.byProject, project.id);
+                  if (waiting <= 0) return null;
+                  return (
+                    <Link
+                      href={projectApprovalsHref(project.id)}
+                      aria-label={`${waiting} waiting for your review in ${project.name}`}
+                      className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[#FEE2E2] px-2 py-0.5 text-[10px] font-semibold text-[#B91C1C] hover:bg-[#FECACA]"
+                    >
+                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#DC2626]" />
+                      {projectWaitingLabel(waiting)}
+                    </Link>
+                  );
+                })()}
               </div>
             </div>
           );
@@ -365,7 +387,7 @@ export default function ProjectsDataTable({
         size: 120,
       },
     ],
-    [onComplete, onReopen, onDelete, onEdit, onView, canEdit, canDelete],
+    [onComplete, onReopen, onDelete, onEdit, onView, canEdit, canDelete, obligations],
   );
 
   const table = useReactTable({
