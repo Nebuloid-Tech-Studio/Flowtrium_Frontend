@@ -52,8 +52,6 @@ export default function TasksPage() {
     setDepartmentFilter,
     assigneeFilter,
     setAssigneeFilter,
-    typeFilter,
-    setTypeFilter,
     setPage,
     refetch,
   } = useTasks();
@@ -239,7 +237,6 @@ export default function TasksPage() {
         departmentFilter={departmentFilter}
         priorityFilter={priorityFilter}
         assigneeFilter={assigneeFilter}
-        typeFilter={typeFilter}
         canCreate={canCreate}
         onSearchChange={setSearch}
         onStatusChange={setStatusFilter}
@@ -247,7 +244,6 @@ export default function TasksPage() {
         onDepartmentChange={setDepartmentFilter}
         onPriorityChange={setPriorityFilter}
         onAssigneeChange={setAssigneeFilter}
-        onTypeChange={setTypeFilter}
         onPageChange={setPage}
         onDelete={(id) => {
           setDeleteTaskId(id);

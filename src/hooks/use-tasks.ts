@@ -3,14 +3,13 @@
 import { useRefreshOnReturn } from "@/hooks/use-refresh-on-return";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pageWithin } from "@/lib/project-lifecycle";
-import { DEFAULT_TASK_TYPE, subtaskFilterKey, taskTypeQuery } from "@/lib/task-hierarchy";
+import { HIERARCHY_QUERY, subtaskFilterKey } from "@/lib/task-hierarchy";
 import { REVISION_KEY, taskListQuery, type TaskListCounts, type TaskTab } from "@/lib/task-list";
 import { getTasks } from "@/services/task.service";
 import type {
   TaskListItem,
   TaskStatusInfo,
   TaskSummary,
-  TaskType,
 } from "@/types/task";
 
 function useDebounce<T>(value: T, delay: number): T {
@@ -36,7 +35,6 @@ export function useTasks(initialLimit = 20) {
   const [limit] = useState(initialLimit);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
-  const [typeFilter, setTypeFilter] = useState<TaskType | "ALL">(DEFAULT_TASK_TYPE);
   const [priorityFilter, setPriorityFilter] = useState("");
   const [projectFilter, setProjectFilter] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("");
@@ -55,7 +53,7 @@ export function useTasks(initialLimit = 20) {
         page,
         limit,
         search: debouncedSearch || undefined,
-        ...taskTypeQuery(typeFilter),
+        ...HIERARCHY_QUERY,
         ...taskListQuery(tab, statusFilter),
         priority: priorityFilter || undefined,
         projectId: projectFilter || undefined,
@@ -94,7 +92,6 @@ export function useTasks(initialLimit = 20) {
     debouncedSearch,
     tab,
     statusFilter,
-    typeFilter,
     priorityFilter,
     projectFilter,
     departmentFilter,
@@ -157,11 +154,6 @@ export function useTasks(initialLimit = 20) {
     setSearch: resetPage(setSearch),
     statusFilter,
     setStatusFilter: resetPage(setStatusFilter),
-    typeFilter,
-    setTypeFilter: (value: TaskType | "ALL") => {
-      setTypeFilter(value);
-      setPage(1);
-    },
     priorityFilter,
     setPriorityFilter: resetPage(setPriorityFilter),
     projectFilter,

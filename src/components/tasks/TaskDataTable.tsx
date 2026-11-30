@@ -25,7 +25,7 @@ import ProjectsPagination from "@/components/projects/ProjectsPagination";
 import Avatar from "@/components/ui/Avatar";
 import type { TaskFilterOption } from "@/hooks/use-task-filter-options";
 import { displayStatus, lifecycleProgress } from "@/lib/task-lifecycle";
-import type { TaskListItem, TaskType } from "@/types/task";
+import type { TaskListItem } from "@/types/task";
 import TaskFilterTabs from "./TaskFilterTabs";
 import TaskProgressBar from "./TaskProgressBar";
 import { openableRowProps } from "@/lib/row-navigation";
@@ -36,7 +36,6 @@ import {
   matchingTaskCount,
   openParents,
   subtaskCountLabel,
-  TASK_TYPE_OPTIONS,
   toggleParent,
   visibleRows,
 } from "@/lib/task-hierarchy";
@@ -71,7 +70,6 @@ interface TaskDataTableProps {
   departmentFilter: string;
   priorityFilter: string;
   assigneeFilter: string;
-  typeFilter: TaskType | "ALL";
   canCreate: boolean;
   onSearchChange: (search: string) => void;
   onStatusChange: (status: string) => void;
@@ -79,7 +77,6 @@ interface TaskDataTableProps {
   onDepartmentChange: (value: string) => void;
   onPriorityChange: (value: string) => void;
   onAssigneeChange: (value: string) => void;
-  onTypeChange: (value: TaskType | "ALL") => void;
   onPageChange: (page: number) => void;
   onDelete: (id: string) => void;
   onEdit: (id: string) => void;
@@ -167,7 +164,6 @@ export default function TaskDataTable({
   departmentFilter,
   priorityFilter,
   assigneeFilter,
-  typeFilter,
   canCreate,
   onSearchChange,
   onStatusChange,
@@ -175,7 +171,6 @@ export default function TaskDataTable({
   onDepartmentChange,
   onPriorityChange,
   onAssigneeChange,
-  onTypeChange,
   onPageChange,
   onDelete,
   onEdit,
@@ -186,7 +181,6 @@ export default function TaskDataTable({
   // Every parent starts collapsed, except that filters open those with matches. Each opens and closes on its own.
   const [expansion, setExpansion] = useState<Expansion>(COLLAPSED);
   const expanded = useMemo(() => openParents(tasks, expansion, filterKey), [tasks, expansion, filterKey]);
-  const hierarchy = typeFilter === "ALL";
   const treeRows = useMemo(() => visibleRows(tasks, expanded), [tasks, expanded]);
   const rowInfo = useMemo(() => new Map(treeRows.map((row) => [row.task.id, row])), [treeRows]);
   const shownTasks = useMemo(() => treeRows.map((row) => row.task), [treeRows]);
@@ -210,7 +204,6 @@ export default function TaskDataTable({
               )}
             </div>
           );
-          if (!hierarchy) return name;
           const info = rowInfo.get(task.id);
           if (info?.depth === 1) {
             // Indented under the parent's name, joined to it by the tree lines. The lines are placed against the cell.
@@ -432,7 +425,7 @@ export default function TaskDataTable({
         size: 140,
       },
     ],
-    [onDelete, onEdit, onView, hierarchy, rowInfo, filterKey],
+    [onDelete, onEdit, onView, rowInfo, filterKey],
   );
 
   const table = useReactTable({
@@ -594,21 +587,7 @@ export default function TaskDataTable({
         <div className="flex items-center gap-2">
           <div className="text-xs text-[#6B7280]">
             {!loading &&
-              `${matchingTaskCount(tasks)} ${typeFilter === "SUBTASK" ? "subtasks" : "tasks"}`}
-          </div>
-          <div className="relative">
-            <select
-              value={typeFilter}
-              onChange={(e) => onTypeChange(e.target.value as TaskType | "ALL")}
-              className="h-8 appearance-none rounded-md border border-[#E5E7EB] bg-white pl-3 pr-8 text-xs font-medium text-[#374151] outline-none hover:bg-gray-50 transition-colors"
-            >
-              {TASK_TYPE_OPTIONS.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
+              `${matchingTaskCount(tasks)} tasks`}
           </div>
           <FilterSelect
             value={projectFilter}

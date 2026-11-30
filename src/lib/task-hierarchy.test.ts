@@ -5,14 +5,12 @@ import { openableRowProps } from "./row-navigation";
 import {
   allListedTasks,
   COLLAPSED,
-  DEFAULT_TASK_TYPE,
+  HIERARCHY_QUERY,
   matchingTaskCount,
   openParents,
   subtaskFilterKey,
   toggleParent,
   subtaskCountLabel,
-  TASK_TYPE_OPTIONS,
-  taskTypeQuery,
   toggleExpanded,
   visibleRows,
 } from "./task-hierarchy";
@@ -33,16 +31,28 @@ const tree: Row[] = [
 ];
 const ids = (rows: Array<{ task: Row }>) => rows.map((row) => row.task.id);
 
-describe("the task type filter", () => {
-  it("defaults to All, and keeps Tasks and Subtasks", () => {
-    assert.equal(DEFAULT_TASK_TYPE, "ALL");
-    assert.deepEqual(TASK_TYPE_OPTIONS.map((o) => o.name), ["All", "Tasks", "Subtasks"]);
+describe("what the Tasks page asks for", () => {
+  it("is always the hierarchy of parents and subtasks", () => {
+    assert.deepEqual(HIERARCHY_QUERY, { type: "ALL", view: "hierarchy" });
+  });
+});
+
+describe("a subtask whose parent is not open to the person", () => {
+  // The server sends it as a row of its own, with nothing about the parent but the id its page address needs.
+  const alone: Row = { id: "solo", parentTaskId: "hidden", children: [] };
+
+  it("is listed and counted on its own, with nothing to expand", () => {
+    const rows = visibleRows([alone], new Set(["solo", "hidden"]));
+    assert.deepEqual(rows.map((r) => [r.task.id, r.depth, r.childCount, r.expanded]), [["solo", 0, 0, false]]);
+    assert.equal(matchingTaskCount([alone]), 1);
+    assert.deepEqual([...openParents([alone], COLLAPSED, subtaskFilterKey({ search: "solo" }))], []);
   });
 
-  it("asks for the hierarchy only for All", () => {
-    assert.deepEqual(taskTypeQuery("ALL"), { type: "ALL", view: "hierarchy" });
-    assert.deepEqual(taskTypeQuery("TASK"), { type: "TASK" });
-    assert.deepEqual(taskTypeQuery("SUBTASK"), { type: "SUBTASK" });
+  it("still opens its own subtask page", () => {
+    assert.equal(
+      notificationTaskPath({ taskId: alone.id, parentTaskId: alone.parentTaskId }),
+      "/tasks/hidden/subtasks/solo",
+    );
   });
 });
 

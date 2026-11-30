@@ -2,22 +2,8 @@
  * The Tasks page's parent and subtask rows. The server groups the tasks and pages them by family; this decides which
  * rows are showing and what they say. Pure, so the rules are testable.
  */
-import type { TaskType } from "@/types/task";
-
-export type TaskTypeFilter = TaskType | "ALL";
-
-export const DEFAULT_TASK_TYPE: TaskTypeFilter = "ALL";
-
-export const TASK_TYPE_OPTIONS: Array<{ id: TaskTypeFilter; name: string }> = [
-  { id: "ALL", name: "All" },
-  { id: "TASK", name: "Tasks" },
-  { id: "SUBTASK", name: "Subtasks" },
-];
-
-/** All is the hierarchy. Tasks is parents only, and Subtasks a flat list. */
-export function taskTypeQuery(type: TaskTypeFilter): { type: TaskTypeFilter; view?: "hierarchy" } {
-  return type === "ALL" ? { type, view: "hierarchy" } : { type };
-}
+/** The Tasks page always lists parents with their subtasks under them. Other task types remain in the API. */
+export const HIERARCHY_QUERY = { type: "ALL", view: "hierarchy" } as const;
 
 interface Nested<T> {
   id: string;
