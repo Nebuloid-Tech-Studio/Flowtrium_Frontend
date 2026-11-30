@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useState } from "react";
+import NotificationText from "@/components/layout/NotificationText";
 import PageHeader from "@/components/navigation/PageHeader";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import {
@@ -220,16 +221,7 @@ export default function NotificationsPage() {
                         <Icon className="h-4 w-4" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span
-                          className={`block text-[13px] text-[#111827] ${item.read ? "" : "font-semibold"}`}
-                        >
-                          {item.title}
-                        </span>
-                        {item.message && (
-                          <span className="mt-0.5 block text-[12px] text-[#6B7280]">
-                            {item.message}
-                          </span>
-                        )}
+                        <NotificationText item={item} />
                         <span className="mt-1 block text-[11px] text-[#9CA3AF]">
                           {item.actorName ? `${item.actorName} · ` : ""}
                           {timeAgo(item.createdAt)}

@@ -3,6 +3,7 @@
 import { Bell, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import NotificationText from "@/components/layout/NotificationText";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import { playNotificationSound } from "@/lib/notification-sound";
 import {
@@ -95,8 +96,7 @@ export default function NotificationToast() {
           <Bell className="h-4 w-4 text-[#4F46E5]" />
         </div>
         <button type="button" onClick={open} className="min-w-0 flex-1 text-left">
-          <p className="line-clamp-2 text-[13px] font-semibold text-[#030526]">{item.title}</p>
-          {item.message && <p className="truncate text-[12px] text-[#6B7280]">{item.message}</p>}
+          <NotificationText item={item} preview />
         </button>
         <button
           type="button"

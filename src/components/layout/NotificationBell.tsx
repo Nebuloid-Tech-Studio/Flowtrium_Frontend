@@ -4,6 +4,7 @@ import { Bell, CheckCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import NotificationText from "@/components/layout/NotificationText";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import {
   type AppNotification,
@@ -151,16 +152,7 @@ export default function NotificationBell() {
                     className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.read ? "bg-transparent" : "bg-[#5665F8]"}`}
                   />
                   <span className="min-w-0 flex-1">
-                    <span
-                      className={`block text-[13px] text-[#111827] ${item.read ? "" : "font-semibold"}`}
-                    >
-                      {item.title}
-                    </span>
-                    {item.message && (
-                      <span className="mt-0.5 block truncate text-[12px] text-[#6B7280]">
-                        {item.message}
-                      </span>
-                    )}
+                    <NotificationText item={item} />
                     <span className="mt-0.5 block text-[11px] text-[#9CA3AF]">
                       {item.actorName ? `${item.actorName} · ` : ""}
                       {timeAgo(item.createdAt)}
