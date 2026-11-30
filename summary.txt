@@ -1,0 +1,2 @@
+job=typecheck status=success sha=e69e146f3232a8053ce4b53d6da75e4c03f366d6 run=46415806832.1
+=== typecheck.log
