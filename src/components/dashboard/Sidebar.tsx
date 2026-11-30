@@ -41,6 +41,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { cn, decodeAccessToken } from "@/lib/utils";
 import { useUnreadMessages } from "@/hooks/use-unread-messages";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
+import { useApprovalObligations } from "@/hooks/use-approval-obligations";
 import RequestWorkZenAccessModal from "@/components/licensing/RequestWorkZenAccessModal";
 import { useTrackingAccess } from "@/hooks/use-tracking-access";
 import { useWorkzenLicense } from "@/hooks/use-workzen-license";
@@ -56,6 +57,10 @@ export type NavItemData = {
   href?: string;
   children?: SubNavItem[];
   badge?: number;
+  /** A red count: work the viewer must decide. */
+  badgeTone?: "amber" | "red";
+  /** A red dot without a number: something inside needs the viewer's attention. */
+  dot?: boolean;
   active?: boolean;
 };
 
@@ -230,11 +235,23 @@ export default function Sidebar({
   // platform Super Admin ("SUPERADMIN"). This hides menu entries only: the routes and their permissions are unchanged.
   if (tokenRole === "OWNER") hidden.push("My Attendance", "My Leaves", "Corrections");
   const unreadChats = useUnreadMessages().total;
+  // One count for the viewer's approvals (task reviews and designs, without repeats), and red marks where that work sits.
+  const obligations = useApprovalObligations(!hidden.includes("Approvals")).data;
+  const projectsWaiting = Object.values(obligations?.byProject ?? {}).some((n) => n > 0);
   const mainNav = mainNavItems
     .filter((item) => !hidden.includes(item.label))
     .map((item) => ({
       ...item,
-      badge: item.label === "Message" ? unreadChats : undefined,
+      badge:
+        item.label === "Message"
+          ? unreadChats
+          : item.label === "Approvals"
+            ? obligations?.total
+            : undefined,
+      badgeTone: item.label === "Approvals" ? ("red" as const) : undefined,
+      dot:
+        (item.label === "Tasks" && (obligations?.taskReviews.total ?? 0) > 0) ||
+        (item.label === "Projects" && projectsWaiting),
       active: item.label === activePage,
     }));
 
@@ -384,6 +401,8 @@ export default function Sidebar({
                   icon={item.icon}
                   href={item.href}
                   badge={item.badge}
+                  badgeTone={item.badgeTone}
+                  dot={item.dot}
                   active={!!item.active}
                   collapsed={collapsed}
                 />
@@ -502,6 +521,8 @@ function NavItem({
   collapsed,
   href,
   badge,
+  badgeTone = "amber",
+  dot = false,
 }: {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -509,16 +530,33 @@ function NavItem({
   collapsed: boolean;
   href?: string;
   badge?: number;
+  badgeTone?: "amber" | "red";
+  dot?: boolean;
 }) {
+  const red = badgeTone === "red";
   const badgeNode =
     badge && badge > 0 ? (
       collapsed ? (
-        <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#F59E0B]" />
+        <span
+          className={`absolute right-1.5 top-1.5 h-2 w-2 rounded-full ${red ? "bg-[#DC2626]" : "bg-[#F59E0B]"}`}
+        />
       ) : (
-        <span className="ml-auto rounded-full bg-[#F59E0B] px-1.5 text-[10px] font-semibold leading-[18px] text-[#030526]">
+        <span
+          aria-label={red ? `${badge} awaiting your review` : undefined}
+          className={`ml-auto rounded-full px-1.5 text-[10px] font-semibold leading-[18px] ${
+            red ? "bg-[#DC2626] text-white" : "bg-[#F59E0B] text-[#030526]"
+          }`}
+        >
           {badge}
         </span>
       )
+    ) : dot ? (
+      <span
+        role="img"
+        aria-label="Waiting for your review"
+        title="Waiting for your review"
+        className={`${collapsed ? "absolute right-1.5 top-1.5" : "ml-auto"} h-2 w-2 rounded-full bg-[#DC2626]`}
+      />
     ) : null;
   const classes = cn(
     "relative flex w-[calc(100%-16px)] items-center rounded-lg transition-colors h-10 mx-auto",

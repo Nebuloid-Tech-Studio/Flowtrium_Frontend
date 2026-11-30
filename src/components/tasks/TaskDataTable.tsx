@@ -82,6 +82,15 @@ interface TaskDataTableProps {
   onEdit: (id: string) => void;
   onView: (task: TaskListItem) => void;
   onAddTask: () => void;
+  needsMyReview: boolean;
+  onNeedsMyReviewChange: (value: boolean) => void;
+}
+
+/** The approval label's timing: the task deadline, never an approval deadline. */
+function timingLabel(timing: TaskListItem["reviewTiming"]): string {
+  if (timing === "OVERDUE") return " · Overdue";
+  if (timing === "DUE_TODAY") return " · Due today";
+  return "";
 }
 
 function FilterSelect({
@@ -176,6 +185,8 @@ export default function TaskDataTable({
   onEdit,
   onView,
   onAddTask,
+  needsMyReview,
+  onNeedsMyReviewChange,
 }: TaskDataTableProps) {
   const [sorting] = useState([]);
   // Every parent starts collapsed, except that filters open those with matches. Each opens and closes on its own.
@@ -195,6 +206,14 @@ export default function TaskDataTable({
           const name = (
             <div className="min-w-0">
               <p className="text-sm font-medium text-[#111827] truncate">
+                {task.canDecideReview && (
+                  <span
+                    role="img"
+                    aria-label="Approval required: you can review this task"
+                    title="Approval required: you can review this task"
+                    className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#DC2626] align-middle"
+                  />
+                )}
                 {task.title}
               </p>
               {task.description && (
@@ -258,6 +277,13 @@ export default function TaskDataTable({
               {task.taskType === "SUBTASK" && (
                 <span className="shrink-0 rounded-md bg-[#EEF0FA] px-1.5 py-0.5 text-[10px] font-medium text-[#5F6799]">
                   Subtask
+                </span>
+              )}
+              {!!task.subtasksAwaitingReview && task.subtasksAwaitingReview > 0 && (
+                <span className="shrink-0 whitespace-nowrap rounded-md bg-[#FEE2E2] px-1.5 py-0.5 text-[10px] font-medium text-[#B91C1C]">
+                  {task.subtasksAwaitingReview === 1
+                    ? "1 subtask awaiting review"
+                    : `${task.subtasksAwaitingReview} subtasks awaiting review`}
                 </span>
               )}
               {task.isContext && <span className="sr-only">Shown because a subtask matches</span>}
@@ -373,7 +399,25 @@ export default function TaskDataTable({
         accessorKey: "status",
         header: "Status",
         cell: ({ row }) => {
-          return <StatusBadge status={displayStatus(row.original) ?? row.original.status} />;
+          const task = row.original;
+          if (task.canDecideReview) {
+            return (
+              <div className="flex flex-col items-start gap-1">
+                <span className="inline-flex items-center text-[11px] font-medium text-[#DC2626]">
+                  Approval required{timingLabel(task.reviewTiming)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onView(task)}
+                  aria-label={`Review ${task.title}`}
+                  className="inline-flex h-7 items-center rounded-md bg-[#030526] px-3 text-[11px] font-medium text-white hover:bg-[#0a0f3a] focus-visible:outline-2 focus-visible:outline-[#5665F8]"
+                >
+                  Review
+                </button>
+              </div>
+            );
+          }
+          return <StatusBadge status={displayStatus(task) ?? task.status} />;
         },
         size: 110,
       },
@@ -613,6 +657,19 @@ export default function TaskDataTable({
             options={assignees}
             placeholder="Assignee"
           />
+          <button
+            type="button"
+            aria-pressed={needsMyReview}
+            onClick={() => onNeedsMyReviewChange(!needsMyReview)}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${
+              needsMyReview
+                ? "border-[#DC2626] bg-[#FEF2F2] text-[#B91C1C]"
+                : "border-[#E5E7EB] bg-white text-[#374151] hover:bg-gray-50"
+            }`}
+          >
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#DC2626]" />
+            Needs my review
+          </button>
         </div>
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />

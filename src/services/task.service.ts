@@ -32,6 +32,8 @@ export interface TaskListParams {
   workflow?: "revision";
   view?: "hierarchy";
   type?: TaskType | "ALL";
+  /** Only the tasks this viewer must review or send back now. */
+  needsMyReview?: boolean;
 }
 
 export async function getTasks(
@@ -54,6 +56,7 @@ export async function getTasks(
   if (params?.completion) searchParams.set("completion", params.completion);
   if (params?.workflow) searchParams.set("workflow", params.workflow);
   if (params?.view) searchParams.set("view", params.view);
+  if (params?.needsMyReview) searchParams.set("needsMyReview", "true");
   const qs = searchParams.toString();
   const url = `${BASE_URL}/tasks${qs ? `?${qs}` : ""}`;
   const res = await fetch(url, { headers: getAuthHeaders() });

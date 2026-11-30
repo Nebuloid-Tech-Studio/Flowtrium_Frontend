@@ -52,6 +52,8 @@ export default function TasksPage() {
     setDepartmentFilter,
     assigneeFilter,
     setAssigneeFilter,
+    needsMyReview,
+    setNeedsMyReview,
     setPage,
     refetch,
   } = useTasks();
@@ -237,6 +239,8 @@ export default function TasksPage() {
         departmentFilter={departmentFilter}
         priorityFilter={priorityFilter}
         assigneeFilter={assigneeFilter}
+        needsMyReview={needsMyReview}
+        onNeedsMyReviewChange={setNeedsMyReview}
         canCreate={canCreate}
         onSearchChange={setSearch}
         onStatusChange={setStatusFilter}

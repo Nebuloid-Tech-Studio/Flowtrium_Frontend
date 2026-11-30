@@ -14,6 +14,7 @@ import {
   useProjectTasks,
 } from "@/hooks/use-project-details";
 import { useCoManagers } from "@/hooks/use-project-co-managers";
+import { useApprovalObligations } from "@/hooks/use-approval-obligations";
 import { useProjectMilestones } from "@/hooks/use-project-milestones";
 import { useSetProjectStatus } from "@/hooks/use-set-project-status";
 import { CoManagersCard } from "./CoManagersCard";
@@ -63,6 +64,9 @@ export default function ProjectDetailsPage({
   const milestones = useProjectMilestones(projectId);
   const setStatus = useSetProjectStatus(projectId);
   const coManagers = useCoManagers(projectId);
+  // Task reviews and design approvals this viewer must decide in this project: the same count the sidebar uses.
+  const obligations = useApprovalObligations().data;
+  const waitingHere = obligations?.byProject[projectId] ?? 0;
   const [editOpen, setEditOpen] = useState(false);
   const [lifecycleAction, setLifecycleAction] = useState<LifecycleAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -242,6 +246,14 @@ export default function ProjectDetailsPage({
             }`}
           >
             {t.label}
+            {t.key === "approvals" && waitingHere > 0 && (
+              <span
+                aria-label={`${waitingHere} waiting for your review`}
+                className="ml-1.5 rounded-full bg-[#DC2626] px-1.5 text-[10px] font-semibold leading-[16px] text-white"
+              >
+                {waitingHere}
+              </span>
+            )}
           </button>
         ))}
       </div>

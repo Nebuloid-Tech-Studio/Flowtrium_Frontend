@@ -18,6 +18,8 @@ export function useTaskDecision(projectId: string) {
   const queryClient = useQueryClient();
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["projects"] });
+    queryClient.invalidateQueries({ queryKey: ["approval-obligations"] });
+    queryClient.invalidateQueries({ queryKey: ["task-reviews"] });
     queryClient.invalidateQueries({ queryKey: ["project-tasks", projectId] });
     queryClient.invalidateQueries({
       queryKey: ["project-activity", projectId],

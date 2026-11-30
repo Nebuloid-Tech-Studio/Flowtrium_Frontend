@@ -3,14 +3,18 @@
 import ApprovalsDataTable from "@/components/approvals/ApprovalsDataTable";
 import ApprovalsFilterTabs from "@/components/approvals/ApprovalsFilterTabs";
 import ApprovalsSummaryCards from "@/components/approvals/ApprovalsSummaryCards";
+import TaskReviewsSection from "@/components/approvals/TaskReviewsSection";
 import PageHeader from "@/components/navigation/PageHeader";
 import { useApprovals } from "@/hooks/use-approvals";
+import { useApprovalObligations } from "@/hooks/use-approval-obligations";
 import { isFiltered } from "@/lib/approvals-view";
 
 const PAGE_SIZE = 10;
 
 export default function ApprovalsPage() {
   const approvals = useApprovals(PAGE_SIZE);
+  // The same obligations the sidebar counts; each section shows its own share of that number.
+  const obligations = useApprovalObligations().data;
   const { data, filters } = approvals;
   const filtered = isFiltered(filters);
 
@@ -18,7 +22,7 @@ export default function ApprovalsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Approvals"
-        subtitle="Manage design reviews, submissions and decisions. Task reviews are on each project's Approvals tab."
+        subtitle="Task reviews and design approvals waiting for your decision, and where each submitted design stands."
       />
 
       <section>
@@ -26,7 +30,17 @@ export default function ApprovalsPage() {
         <ApprovalsSummaryCards summary={data?.summary} selected={filters.card} onSelect={approvals.chooseCard} />
       </section>
 
+      <section>
+        <h2 className="mb-3 text-sm font-semibold text-[#080D69]">
+          Task Reviews{obligations ? ` (${obligations.taskReviews.total})` : ""}
+        </h2>
+        <TaskReviewsSection />
+      </section>
+
       <section className="flex flex-col gap-4">
+        <h2 className="text-sm font-semibold text-[#080D69]">
+          Design Approvals{obligations ? ` (${obligations.designApprovals.total})` : ""}
+        </h2>
         <ApprovalsFilterTabs
           filters={filters}
           searchInput={approvals.searchInput}

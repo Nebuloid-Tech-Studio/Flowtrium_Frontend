@@ -39,6 +39,7 @@ export function useTasks(initialLimit = 20) {
   const [projectFilter, setProjectFilter] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("");
   const [assigneeFilter, setAssigneeFilter] = useState("");
+  const [needsMyReview, setNeedsMyReview] = useState(false);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
 
@@ -59,6 +60,7 @@ export function useTasks(initialLimit = 20) {
         projectId: projectFilter || undefined,
         departmentId: departmentFilter ? Number(departmentFilter) : undefined,
         assigneeId: assigneeFilter ? Number(assigneeFilter) : undefined,
+        needsMyReview: needsMyReview || undefined,
       });
       if (request !== latestRequest.current) return;
       if (res.data) {
@@ -96,6 +98,7 @@ export function useTasks(initialLimit = 20) {
     projectFilter,
     departmentFilter,
     assigneeFilter,
+    needsMyReview,
   ]);
 
   useEffect(() => {
@@ -162,6 +165,11 @@ export function useTasks(initialLimit = 20) {
     setDepartmentFilter: resetPage(setDepartmentFilter),
     assigneeFilter,
     setAssigneeFilter: resetPage(setAssigneeFilter),
+    needsMyReview,
+    setNeedsMyReview: (value: boolean) => {
+      setNeedsMyReview(value);
+      setPage(1);
+    },
     refetch: fetchData,
   };
 }

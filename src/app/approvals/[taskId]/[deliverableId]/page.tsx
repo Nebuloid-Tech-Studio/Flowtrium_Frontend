@@ -404,6 +404,8 @@ export default function ApprovalReviewPage() {
   /** After a decision: this page, and the Approvals list and its counts. */
   async function refreshAfterDecision() {
     void queryClient.invalidateQueries({ queryKey: ["approvals"] });
+    void queryClient.invalidateQueries({ queryKey: ["approval-obligations"] });
+    void queryClient.invalidateQueries({ queryKey: ["task-reviews"] });
     await fetchData();
   }
 

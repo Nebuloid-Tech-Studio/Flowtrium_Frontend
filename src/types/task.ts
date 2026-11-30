@@ -54,6 +54,10 @@ export interface TaskListItem {
   needsRevision?: boolean;
   /** In a project's task list: it is under review and the viewer may approve it or send it back. */
   canDecideReview?: boolean;
+  /** Subtasks under this task that the viewer must review now. */
+  subtasksAwaitingReview?: number;
+  /** The task's deadline against today, for a review the viewer must decide. */
+  reviewTiming?: "OVERDUE" | "DUE_TODAY" | "LATER" | "NONE" | null;
   id: string;
   title: string;
   description: string | null;
