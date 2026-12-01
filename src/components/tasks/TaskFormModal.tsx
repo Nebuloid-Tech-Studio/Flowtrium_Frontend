@@ -5,6 +5,7 @@ import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { useActiveUsers } from "@/hooks/use-active-users";
 import { useProjectById } from "@/hooks/use-project-by-id";
 import type { TaskFilterOption } from "@/hooks/use-task-filter-options";
+import { formatCalendarDay, subtaskDeadlineError } from "@/lib/subtask-deadline";
 
 export interface TaskFormData {
   title: string;
@@ -34,7 +35,11 @@ interface TaskFormModalProps {
   notice?: string | null;
   /** People to offer as assignee instead of the usual list (subtasks use the task's own list). */
   assignees?: TaskFilterOption[];
+  /** For a subtask: the parent task's deadline. The subtask may not be due after it. */
+  parentDeadline?: string | null;
 }
+
+const day = (value: string | null | undefined) => (value ? value.slice(0, 10) : "");
 
 const priorityOptions = [
   { id: "URGENT", name: "Urgent" },
@@ -70,6 +75,7 @@ export default function TaskFormModal({
   statuses,
   notice,
   assignees,
+  parentDeadline,
 }: TaskFormModalProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -215,6 +221,11 @@ export default function TaskFormModal({
     if (!projectId) next.projectId = "Project is required";
     if (mode === "edit" && !statusId) next.statusId = "Status is required";
     if (deadlineRequired && !deadline) next.deadline = "Deadline is required";
+    // Only a deadline that was changed is checked: an older subtask that already breaks the rule can still be renamed.
+    if (isSubtask && day(deadline) !== day(initialValues?.deadline)) {
+      const late = subtaskDeadlineError(deadline, parentDeadline);
+      if (late) next.deadline = late;
+    }
     const hours = Number(estimatedHours);
     if (estimatedHours.trim() && (Number.isNaN(hours) || hours < 0 || hours > 1000)) {
       next.estimatedHours = "Enter hours between 0 and 1000";
@@ -450,17 +461,27 @@ export default function TaskFormModal({
               >
                 Deadline{deadlineRequired && <span className="text-[#EF4444]"> *</span>}
               </label>
+              {/* A subtask's picker stops at the parent's deadline. Typed dates are kept as entered and checked. */}
               <input
                 id="task-deadline"
                 type="date"
                 value={deadline}
                 required={deadlineRequired}
+                max={isSubtask && parentDeadline ? day(parentDeadline) : undefined}
                 onChange={(e) => {
                   setDeadline(e.target.value);
-                  setErrors((prev) => ({ ...prev, deadline: "" }));
+                  setErrors((prev) => ({
+                    ...prev,
+                    deadline: isSubtask ? (subtaskDeadlineError(e.target.value, parentDeadline) ?? "") : "",
+                  }));
                 }}
                 className={`${inputClasses} ${errors.deadline ? "border-[#EF4444]" : ""}`}
               />
+              {isSubtask && parentDeadline && !errors.deadline && (
+                <p className="mt-1 text-[11px] text-[#5F6799]">
+                  Parent task deadline: {formatCalendarDay(parentDeadline)}
+                </p>
+              )}
               {errors.deadline && (
                 <p className="mt-1 text-[11px] text-[#EF4444]">{errors.deadline}</p>
               )}

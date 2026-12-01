@@ -81,11 +81,14 @@ export default function SubtasksCard({
   taskId,
   parentProjectId,
   parentProjectName,
+  parentDeadline,
   permissions,
 }: {
   taskId: string;
   parentProjectId: string;
   parentProjectName: string;
+  /** The parent task's deadline: a subtask may not be due after it. */
+  parentDeadline: string | null;
   permissions: TaskPermissions;
 }) {
   const router = useRouter();
@@ -346,6 +349,7 @@ export default function SubtasksCard({
           projects={[{ id: parentProjectId, name: parentProjectName }]}
           statuses={modalStatuses}
           assignees={assignees}
+          parentDeadline={parentDeadline}
         />
       </Card>
 

@@ -1,8 +1,9 @@
 "use client";
 
-import { Eye } from "lucide-react";
+import { Eye, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import CreateProjectModal from "@/components/projects/create/CreateProjectModal";
 import Badge from "@/components/ui/Badge";
 import Progress from "@/components/ui/Progress";
 import TableCard, { paginate } from "./TableCard";
@@ -10,6 +11,9 @@ import type {
   DashboardProject,
   DashboardProjectStatus,
 } from "@/types/dashboard";
+import { canCreateProject, type ProjectViewer } from "@/lib/project-access";
+import { notifyProjectCreated } from "@/hooks/use-project-created";
+import { decodeAccessToken } from "@/lib/utils";
 import { isDateOverdue, getEffectiveDeadline } from "@/lib/project-status";
 
 type BadgeVariant = "success" | "warning" | "danger" | "info";
@@ -77,6 +81,13 @@ export default function ProjectsTable({
   const router = useRouter();
   const [activeFilter, setActiveFilter] = useState("ALL");
   const [search, setSearch] = useState("");
+  // Read after mount: the token is in localStorage, which the server render cannot see. The server checks the create.
+  const [viewer, setViewer] = useState<ProjectViewer | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  useEffect(() => {
+    setViewer(decodeAccessToken());
+  }, []);
+  const mayCreate = canCreateProject(viewer);
   const [page, setPage] = useState(1);
   const perPage = 5;
 
@@ -95,6 +106,7 @@ export default function ProjectsTable({
   const { page: safePage, rows: paginated } = paginate(filtered, page, perPage);
 
   return (
+    <>
     <TableCard
       title="Active Projects"
       filters={filters}
@@ -109,6 +121,18 @@ export default function ProjectsTable({
         setPage(1);
       }}
       searchPlaceholder="Search projects..."
+      toolbar={
+        mayCreate ? (
+          <button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            className="inline-flex h-[32px] shrink-0 items-center gap-1.5 rounded-md bg-[#030526] px-3 text-[11px] font-medium text-white hover:bg-[#0a0f3a] focus-visible:outline-2 focus-visible:outline-[#5665F8]"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add Project
+          </button>
+        ) : undefined
+      }
       columns={["Project Name", "Manager", "Team", "Status", "Progress", "Deadline", "Priority", "Files", "Actions"]}
       emptyText="No projects found."
       total={filtered.length}
@@ -167,5 +191,14 @@ export default function ProjectsTable({
         </tr>
       ))}
     </TableCard>
+      {mayCreate && (
+        <CreateProjectModal
+          open={createOpen}
+          onClose={() => setCreateOpen(false)}
+          // The same event the Projects page sends: the dashboard reloads its project list and KPIs.
+          onCreated={notifyProjectCreated}
+        />
+      )}
+    </>
   );
 }

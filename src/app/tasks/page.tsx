@@ -15,6 +15,7 @@ import { useTaskById } from "@/hooks/use-task-by-id";
 import { useTaskCreationProjects } from "@/hooks/use-task-creation-projects";
 import { useTaskFilterOptions } from "@/hooks/use-task-filter-options";
 import { useTaskStatuses } from "@/hooks/use-task-statuses";
+import { toCreateTaskPayload } from "@/lib/task-create-payload";
 import { useTasks } from "@/hooks/use-tasks";
 import { useUpdateTask } from "@/hooks/use-update-task";
 import { allListedTasks } from "@/lib/task-hierarchy";
@@ -190,14 +191,7 @@ export default function TasksPage() {
     try {
       await create({
         projectId: data.projectId,
-        payload: {
-          title: data.title,
-          description: data.description || undefined,
-          priority: data.priority,
-          deadline: data.deadline || null,
-          assigneeId: data.assigneeId ? Number(data.assigneeId) : null,
-          estimatedHours: data.estimatedHours ? Number(data.estimatedHours) : null,
-        },
+        payload: toCreateTaskPayload(data),
       });
     } catch (err) {
       // The project may have been completed or archived while the form was open: the form shows the reason.

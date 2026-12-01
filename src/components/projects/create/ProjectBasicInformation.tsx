@@ -1,6 +1,5 @@
 "use client";
 
-import { Calendar } from "lucide-react";
 import { useMemo } from "react";
 import { type Control, useController } from "react-hook-form";
 import { useProjectCreate } from "@/hooks/use-project-create";
@@ -185,7 +184,6 @@ export default function ProjectBasicInformation({ control, errors }: Props) {
                 errors.startDate ? "border-[#EF4444]" : "border-[#b8bdf8]"
               }`}
             />
-            <Calendar className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
           </div>
           {errors.startDate && (
             <p className="mt-1 text-[11px] text-[#EF4444]">
@@ -206,7 +204,6 @@ export default function ProjectBasicInformation({ control, errors }: Props) {
                 errors.endDate ? "border-[#EF4444]" : "border-[#b8bdf8]"
               }`}
             />
-            <Calendar className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
           </div>
           {errors.endDate && (
             <p className="mt-1 text-[11px] text-[#EF4444]">{errors.endDate}</p>

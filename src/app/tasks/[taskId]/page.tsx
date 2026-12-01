@@ -67,6 +67,7 @@ export default function TaskReviewPage() {
             taskId={taskId}
             parentProjectId={task.projectId}
             parentProjectName={task.project?.name ?? ""}
+            parentDeadline={task.deadline ?? null}
             permissions={task.permissions}
           />
         </div>

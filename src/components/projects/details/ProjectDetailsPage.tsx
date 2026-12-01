@@ -19,6 +19,7 @@ import { useApprovalObligations } from "@/hooks/use-approval-obligations";
 import { useProjectMilestones } from "@/hooks/use-project-milestones";
 import { useSetProjectStatus } from "@/hooks/use-set-project-status";
 import { CoManagersCard } from "./CoManagersCard";
+import AddTaskFromProject from "./AddTaskFromProject";
 import { decodeAccessToken } from "@/lib/utils";
 import type { ProjectStatus } from "@/types/project";
 import {
@@ -267,7 +268,12 @@ export default function ProjectDetailsPage({
 
       {tab === "overview" && <OverviewTab project={project} tasks={taskList} />}
       {tab === "tasks" && (
-        <TasksTab tasks={taskList} loading={tasks.isLoading} />
+        <>
+          <div className="flex justify-end">
+            <AddTaskFromProject projectId={projectId} />
+          </div>
+          <TasksTab tasks={taskList} loading={tasks.isLoading} />
+        </>
       )}
       {tab === "files" && (
         <FilesTab
