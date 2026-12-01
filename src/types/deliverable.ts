@@ -75,6 +75,8 @@ export interface DeliverableListItem {
   name: string;
   /** Removed from the active submission (no longer a required approval). Its history is kept. */
   withdrawn?: boolean;
+  /** Who contributed, from the persisted submission records (never from the current assignee). */
+  attribution?: { originalContributor: string | null; latestSubmittedBy: string | null };
   description: string | null;
   requiresApproval: boolean;
   deliveryType: DeliveryType | null;

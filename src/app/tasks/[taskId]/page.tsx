@@ -62,6 +62,7 @@ export default function TaskReviewPage() {
               projectName: task.project?.name ?? "",
               parentDeadline: task.deadline ?? null,
               parentPriority: task.priority ?? null,
+              isSubtask: false,
               taskCompleted: task.status?.isCompleted === true,
             }}
           />

@@ -126,6 +126,10 @@ type ModalTarget =
 
 /** What a design's decision actions need from its task. The server flags still decide which actions show. */
 export interface DesignDecisionContext {
+  /** The card's task is a subtask: its design carries the subtask's assignee as context. */
+  isSubtask?: boolean;
+  /** The subtask's current assignee (context only; attribution comes from the submission records). */
+  assigneeName?: string | null;
   projectId: string;
   projectName: string;
   parentDeadline: string | null;
@@ -408,6 +412,18 @@ export default function DesignPreviewCard({
                         {d.withdrawn && (
                           <p className="text-[10px] font-medium text-[#B45309]">Removed from the submission</p>
                         )}
+                        {decisionContext?.isSubtask && decisionContext.assigneeName && (
+                          <p className="text-[10px] text-[#6B7280]">Subtask assigned to {decisionContext.assigneeName}</p>
+                        )}
+                        {d.attribution?.latestSubmittedBy && (
+                          <p className="text-[10px] text-[#6B7280]">
+                            Submitted by {d.attribution.latestSubmittedBy}
+                            {d.attribution.originalContributor &&
+                            d.attribution.originalContributor !== d.attribution.latestSubmittedBy
+                              ? ` · originally ${d.attribution.originalContributor}`
+                              : ""}
+                          </p>
+                        )}
                         <p className="text-[10px] text-[#9CA3AF]">
                           {version
                             ? `v${version.versionNumber} • ${formatDate(version.createdAt)}`
@@ -481,7 +497,7 @@ export default function DesignPreviewCard({
                           Remove draft
                         </button>
                       )}
-                      {version?.canRemove && (
+                      {version?.canRemove && !version?.canWithdraw && (
                         <button
                           type="button"
                           onClick={() => withdrawDesign(d, false)}
