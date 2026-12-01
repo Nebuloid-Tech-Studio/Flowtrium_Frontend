@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   anyProjectWaiting,
+  approvalBadge,
   approvalHref,
   parentWaitingLabel,
   projectApprovalsHref,
@@ -149,5 +150,27 @@ describe("row approval marks: permission never shows as obligation", () => {
       rowApprovalMark({ id: "t1", designApproval: { count: 2, deliverableId: "d1" } })?.label,
       "2 design approvals required",
     );
+  });
+});
+
+describe("sidebar approval count state", () => {
+  it("shows loading until the count is known, never a number", () => {
+    assert.deepEqual(approvalBadge({ isPending: true, isError: false, total: undefined }), { kind: "loading" });
+    assert.deepEqual(approvalBadge({ isPending: false, isError: false, total: undefined }), { kind: "loading" });
+  });
+
+  it("shows a successful zero as zero, not as an error", () => {
+    assert.deepEqual(approvalBadge({ isPending: false, isError: false, total: 0 }), { kind: "zero" });
+  });
+
+  it("shows a successful count", () => {
+    assert.deepEqual(approvalBadge({ isPending: false, isError: false, total: 3 }), { kind: "count", count: 3 });
+  });
+
+  it("shows an error for a failed request, and never a count or a zero for it", () => {
+    assert.deepEqual(approvalBadge({ isPending: false, isError: true, total: undefined }), { kind: "error" });
+    // A failed refresh after a good answer must not keep showing that answer as if it were current.
+    assert.deepEqual(approvalBadge({ isPending: false, isError: true, total: 4 }), { kind: "error" });
+    assert.deepEqual(approvalBadge({ isPending: true, isError: true, total: undefined }), { kind: "error" });
   });
 });

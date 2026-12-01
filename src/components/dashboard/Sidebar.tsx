@@ -12,6 +12,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  AlertTriangle,
   FileEdit,
   FileText,
   FolderKanban,
@@ -42,6 +43,7 @@ import { cn, decodeAccessToken } from "@/lib/utils";
 import { useUnreadMessages } from "@/hooks/use-unread-messages";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import { APPROVAL_OBLIGATIONS_KEY } from "@/hooks/use-approval-obligations";
+import { approvalBadge } from "@/lib/approval-indicators";
 import { DASHBOARD_KEY } from "@/hooks/use-dashboard";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApprovalObligations } from "@/hooks/use-approval-obligations";
@@ -62,6 +64,8 @@ export type NavItemData = {
   badge?: number;
   /** A red count: work the viewer must decide. */
   badgeTone?: "amber" | "red";
+  /** The count could not be loaded: shown as a warning, never as a number. */
+  badgeError?: boolean;
   /** A red dot without a number: something inside needs the viewer's attention. */
   dot?: boolean;
   active?: boolean;
@@ -239,7 +243,14 @@ export default function Sidebar({
   if (tokenRole === "OWNER") hidden.push("My Attendance", "My Leaves", "Corrections");
   const unreadChats = useUnreadMessages().total;
   // One count for the viewer's approvals (task reviews and designs, without repeats), and red marks where that work sits.
-  const obligations = useApprovalObligations(!hidden.includes("Approvals")).data;
+  const obligationsQuery = useApprovalObligations(!hidden.includes("Approvals"));
+  const obligations = obligationsQuery.data;
+  // Loading, a successful zero, a count and a failed request are different states; a failure is never shown as a number.
+  const approvalsBadge = approvalBadge({
+    isPending: obligationsQuery.isPending,
+    isError: obligationsQuery.isError,
+    total: obligations?.total,
+  });
   const queryClient = useQueryClient();
   const projectsWaiting = Object.values(obligations?.byProject ?? {}).some((n) => n > 0);
   const mainNav = mainNavItems
@@ -249,10 +260,11 @@ export default function Sidebar({
       badge:
         item.label === "Message"
           ? unreadChats
-          : item.label === "Approvals"
-            ? obligations?.total
+          : item.label === "Approvals" && approvalsBadge.kind === "count"
+            ? approvalsBadge.count
             : undefined,
       badgeTone: item.label === "Approvals" ? ("red" as const) : undefined,
+      badgeError: item.label === "Approvals" && approvalsBadge.kind === "error",
       dot:
         (item.label === "Tasks" && (obligations?.taskReviews.total ?? 0) > 0) ||
         (item.label === "Projects" && projectsWaiting),
@@ -417,6 +429,7 @@ export default function Sidebar({
                   href={item.href}
                   badge={item.badge}
                   badgeTone={item.badgeTone}
+                  badgeError={item.badgeError}
                   dot={item.dot}
                   active={!!item.active}
                   collapsed={collapsed}
@@ -537,6 +550,7 @@ function NavItem({
   href,
   badge,
   badgeTone = "amber",
+  badgeError = false,
   dot = false,
 }: {
   label: string;
@@ -546,11 +560,30 @@ function NavItem({
   href?: string;
   badge?: number;
   badgeTone?: "amber" | "red";
+  badgeError?: boolean;
   dot?: boolean;
 }) {
   const red = badgeTone === "red";
-  const badgeNode =
-    badge && badge > 0 ? (
+  const errorMessage = "Approval count unavailable. It will update when the connection returns.";
+  const badgeNode = badgeError ? (
+    collapsed ? (
+      <span
+        role="img"
+        aria-label={errorMessage}
+        title={errorMessage}
+        className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#F59E0B]"
+      />
+    ) : (
+      <span
+        role="img"
+        aria-label={errorMessage}
+        title={errorMessage}
+        className="ml-auto inline-flex items-center text-[#F59E0B]"
+      >
+        <AlertTriangle className="h-3.5 w-3.5" />
+      </span>
+    )
+  ) : badge && badge > 0 ? (
       collapsed ? (
         <span
           className={`absolute right-1.5 top-1.5 h-2 w-2 rounded-full ${red ? "bg-[#DC2626]" : "bg-[#F59E0B]"}`}

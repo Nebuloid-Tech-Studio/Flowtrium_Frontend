@@ -61,6 +61,28 @@ export function timingWord(timing: ReviewTiming | null | undefined): string | nu
   return null;
 }
 
+/**
+ * What the sidebar's Approvals count shows. A failed request is never a number: it is an error, not a zero. Loading shows
+ * nothing yet; a successful zero shows nothing (as it always has); a successful count shows the count. Pure, so each
+ * state is tested without a browser. The server still decides the count; this only says what state the answer is in.
+ */
+export type ApprovalBadge =
+  | { kind: "loading" }
+  | { kind: "zero" }
+  | { kind: "count"; count: number }
+  | { kind: "error" };
+
+export function approvalBadge(state: {
+  isPending: boolean;
+  isError: boolean;
+  total: number | null | undefined;
+}): ApprovalBadge {
+  if (state.isError) return { kind: "error" };
+  if (state.isPending || typeof state.total !== "number") return { kind: "loading" };
+  if (state.total > 0) return { kind: "count", count: state.total };
+  return { kind: "zero" };
+}
+
 /** The approval mark of one list row: what this viewer must decide on it, and where that opens. */
 export type RowApprovalMark = {
   kind: "TASK" | "DESIGN";
