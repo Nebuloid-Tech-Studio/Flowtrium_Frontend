@@ -57,6 +57,13 @@ export default function TaskReviewPage() {
             permissions={task.permissions}
             assigneeId={task.assigneeId}
             underReview={(task.status?.name ?? "").toLowerCase() === "under review"}
+            decisionContext={{
+              projectId: task.projectId,
+              projectName: task.project?.name ?? "",
+              parentDeadline: task.deadline ?? null,
+              parentPriority: task.priority ?? null,
+              taskCompleted: task.status?.isCompleted === true,
+            }}
           />
           <LiveLinksCard
             attachments={links}

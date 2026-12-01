@@ -659,6 +659,7 @@ export default function ApprovalReviewPage() {
                   projectName={taskDetail.project?.name ?? ""}
                   parentDeadline={taskDetail.deadline}
                   parentPriority={taskDetail.priority ?? null}
+                  taskCompleted={taskDetail.status?.isCompleted === true}
                   version={selectedVersion}
                   onChanged={() => {
                     void refreshAfterDecision();

@@ -180,7 +180,12 @@ export async function reopenDeliverableVersion(
   taskId: string,
   deliverableId: string,
   versionId: string,
-  input: { status: "PENDING_APPROVAL" | "CHANGES_REQUESTED" | "REJECTED"; reason: string },
+  input: {
+    status: "PENDING_APPROVAL" | "CHANGES_REQUESTED" | "REJECTED";
+    reason: string;
+    /** Owner only, and only after confirming, when the parent task is completed: the task is reopened with the design. */
+    reopenTask?: boolean;
+  },
 ): Promise<ApiResponse<DeliverableVersion>> {
   const res = await authFetch(`/tasks/${taskId}/deliverables/${deliverableId}/versions/${versionId}/reopen`, {
     method: "POST",
@@ -202,24 +207,28 @@ export async function listRevisionSubtasks(
   return json;
 }
 
-/** Creates a revision subtask for a rejected or changes-requested design version. */
+/**
+ * Creates a revision subtask for a rejected or changes-requested design version. The idempotency key is made once per
+ * form opening and resent unchanged on retry: a retry returns the same subtask (HTTP 200, created: false), never a second one.
+ */
 export async function createRevisionSubtask(
   taskId: string,
   deliverableId: string,
   input: {
     versionId: string;
+    idempotencyKey: string;
     title: string;
     description: string | null;
     assigneeId: number | null;
     priority: string | null;
     deadline: string | null;
   },
-): Promise<ApiResponse<{ subtaskId: string; title: string; versionId: string }>> {
+): Promise<ApiResponse<{ subtaskId: string; title: string; versionId: string; created: boolean }>> {
   const res = await authFetch(`/tasks/${taskId}/deliverables/${deliverableId}/revision-subtasks`, {
     method: "POST",
     body: JSON.stringify(input),
   });
-  const json: ApiResponse<{ subtaskId: string; title: string; versionId: string }> = await res.json();
+  const json: ApiResponse<{ subtaskId: string; title: string; versionId: string; created: boolean }> = await res.json();
   if (!res.ok) throw json;
   return json;
 }

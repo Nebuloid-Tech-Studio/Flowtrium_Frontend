@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import DesignRevisionActions from "@/components/approvals/DesignRevisionActions";
 import BlobImage from "@/components/ui/BlobImage";
 import Card from "@/components/ui/Card";
 import {
@@ -120,6 +122,15 @@ type ModalTarget =
   | { mode: "create" }
   | { mode: "version"; deliverable: DeliverableListItem };
 
+/** What a design's decision actions need from its task. The server flags still decide which actions show. */
+export interface DesignDecisionContext {
+  projectId: string;
+  projectName: string;
+  parentDeadline: string | null;
+  parentPriority: string | null;
+  taskCompleted: boolean;
+}
+
 export default function DesignPreviewCard({
   taskId,
   permissions,
@@ -127,6 +138,7 @@ export default function DesignPreviewCard({
   underReview,
   parentTaskId = null,
   canIntegrate = false,
+  decisionContext = null,
 }: {
   taskId: string;
   permissions: TaskReviewPermissions;
@@ -136,8 +148,11 @@ export default function DesignPreviewCard({
   /** Set on a subtask: its approved designs can be copied into this parent task. */
   parentTaskId?: string | null;
   canIntegrate?: boolean;
+  /** When given, each design shows Change Decision / Create Revision Subtask and its linked revision subtasks. */
+  decisionContext?: DesignDecisionContext | null;
 }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { data: deliverables, isLoading, error } = useDesignDeliverables(taskId);
   const createMutation = useCreateDesignDeliverable(taskId);
   const uploadMutation = useUploadDesignVersion(taskId);
@@ -455,6 +470,26 @@ export default function DesignPreviewCard({
                         </button>
                       )}
                     </div>
+                    {decisionContext && version && (
+                      <div className="mt-2">
+                        <DesignRevisionActions
+                          taskId={taskId}
+                          deliverableId={d.id}
+                          deliverableName={d.name}
+                          projectId={decisionContext.projectId}
+                          projectName={decisionContext.projectName}
+                          parentDeadline={decisionContext.parentDeadline}
+                          parentPriority={decisionContext.parentPriority}
+                          taskCompleted={decisionContext.taskCompleted}
+                          version={version}
+                          onChanged={() => {
+                            void queryClient.invalidateQueries({ queryKey: ["design-deliverables", taskId] });
+                            void queryClient.invalidateQueries({ queryKey: ["task", taskId] });
+                            void queryClient.invalidateQueries({ queryKey: ["approvals"] });
+                          }}
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
               );

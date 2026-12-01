@@ -33,10 +33,17 @@ export interface DesignRevisionActionsProps {
   projectName: string;
   parentDeadline: string | null;
   parentPriority: string | null;
+  /** The parent task is completed. A decision change then also reopens the task (the server allows that to the Owner only). */
+  taskCompleted?: boolean;
   /** The version being looked at. Its server flags decide which actions show. */
   version: DeliverableVersion | null;
   /** Called after a change, so the page reloads the design, its history and the approval counts. */
   onChanged: () => void;
+}
+
+/** A key for one creation request. Made when the form opens and resent unchanged on retry. */
+function newRequestKey(): string {
+  return globalThis.crypto.randomUUID();
 }
 
 /**
@@ -52,6 +59,7 @@ export default function DesignRevisionActions({
   projectName,
   parentDeadline,
   parentPriority,
+  taskCompleted = false,
   version,
   onChanged,
 }: DesignRevisionActionsProps) {
@@ -60,6 +68,7 @@ export default function DesignRevisionActions({
   const [menuOpen, setMenuOpen] = useState(false);
   const [reopenTarget, setReopenTarget] = useState<ReopenTarget | null>(null);
   const [revisionOpen, setRevisionOpen] = useState(false);
+  const [revisionKey, setRevisionKey] = useState(newRequestKey);
   const [assignees, setAssignees] = useState<TaskFilterOption[]>([]);
   const [notice, setNotice] = useState<{ text: string; subtaskId?: string } | null>(null);
 
@@ -125,6 +134,7 @@ export default function DesignRevisionActions({
             type="button"
             onClick={() => {
               setNotice(null);
+              setRevisionKey(newRequestKey());
               setRevisionOpen(true);
             }}
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#5665F8] bg-white px-4 text-[13px] font-medium text-[#3B45C9] transition-colors hover:bg-[#F5F6FF] focus-visible:outline-2 focus-visible:outline-[#5665F8]"
@@ -212,6 +222,7 @@ export default function DesignRevisionActions({
           if (!version) return;
           const res = await createRevisionSubtask(taskId, deliverableId, {
             versionId: version.id,
+            idempotencyKey: revisionKey,
             title: data.title,
             description: data.description || null,
             assigneeId: data.assigneeId ? Number(data.assigneeId) : null,
@@ -219,7 +230,12 @@ export default function DesignRevisionActions({
             deadline: data.deadline || null,
           });
           setRevisionOpen(false);
-          setNotice({ text: "Revision subtask created and assigned.", subtaskId: res.data?.subtaskId });
+          setNotice({
+            text: res.data?.created === false
+              ? "This revision subtask was already created."
+              : "Revision subtask created and assigned.",
+            subtaskId: res.data?.subtaskId,
+          });
           onChanged();
         }}
       />
@@ -229,6 +245,7 @@ export default function DesignRevisionActions({
         deliverableName={deliverableName}
         taskId={taskId}
         deliverableId={deliverableId}
+        taskCompleted={taskCompleted}
         version={version}
         onClose={() => setReopenTarget(null)}
         onDone={(target) => {
@@ -254,6 +271,7 @@ function ReopenDialog({
   deliverableName,
   taskId,
   deliverableId,
+  taskCompleted,
   version,
   onClose,
   onDone,
@@ -262,31 +280,40 @@ function ReopenDialog({
   deliverableName: string;
   taskId: string;
   deliverableId: string;
+  taskCompleted: boolean;
   version: DeliverableVersion;
   onClose: () => void;
   onDone: (target: ReopenTarget) => void;
 }) {
   const [reason, setReason] = useState("");
+  const [reopenTask, setReopenTask] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (target) {
       setReason("");
+      setReopenTask(false);
       setError(null);
     }
   }, [target]);
 
   if (!target) return null;
   const option = REOPEN_OPTIONS.find((o) => o.target === target);
-  const canConfirm = reopenReasonIsValid(reason) && !submitting;
+  // A completed task is reopened with the design only after the reviewer confirms it. The server decides who may.
+  const needsTaskConfirm = taskCompleted;
+  const canConfirm = reopenReasonIsValid(reason) && !submitting && (!needsTaskConfirm || reopenTask);
 
   async function confirm() {
     if (!target || !canConfirm) return;
     setSubmitting(true);
     setError(null);
     try {
-      await reopenDeliverableVersion(taskId, deliverableId, version.id, { status: target, reason: reason.trim() });
+      await reopenDeliverableVersion(taskId, deliverableId, version.id, {
+        status: target,
+        reason: reason.trim(),
+        ...(needsTaskConfirm ? { reopenTask: true } : {}),
+      });
       setSubmitting(false);
       onDone(target);
     } catch (err) {
@@ -323,6 +350,17 @@ function ReopenDialog({
             className="rounded-lg border border-[#D8DCE8] px-3 py-2 text-[13px] font-normal text-[#111827] outline-none focus:border-[#5665F8]"
           />
         </label>
+        {needsTaskConfirm && (
+          <label className="flex items-start gap-2 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] p-3 text-[12px] text-[#92400E]">
+            <input
+              type="checkbox"
+              checked={reopenTask}
+              onChange={(e) => setReopenTask(e.target.checked)}
+              className="mt-0.5"
+            />
+            <span>This task is completed. Reopening the design also reopens the task, so it goes back to Assigned.</span>
+          </label>
+        )}
         {error && <p className="text-[12px] font-medium text-[#DC2626]">{error}</p>}
         <div className="flex justify-end gap-2">
           <button

@@ -66,6 +66,13 @@ export default function SubtaskReviewPage() {
             underReview={(task.status?.name ?? "").toLowerCase() === "under review"}
             parentTaskId={taskId}
             canIntegrate={task.permissions.canIntegrate === true}
+            decisionContext={{
+              projectId: task.projectId,
+              projectName: task.project?.name ?? "",
+              parentDeadline: task.deadline ?? null,
+              parentPriority: task.priority ?? null,
+              taskCompleted: task.status?.isCompleted === true,
+            }}
           />
           <LiveLinksCard
             attachments={links}
