@@ -1,3 +1,5 @@
+import type { DesignGateSummary } from "@/types/task";
+
 /**
  * Whether the approval page offers Approve, Reject and Request changes for a design version.
  *
@@ -32,3 +34,37 @@ export function showsChangeDecision(version: { canChangeDecision?: boolean } | n
   return version?.canChangeDecision === true;
 }
 
+
+export interface DesignGateNotice {
+  title: string;
+  body: string;
+}
+
+function countOf(count: number, singular: string, plural: string): string {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
+/**
+ * What the task's review card says in place of Approve and Request Revision while required designs are not approved.
+ * Null when the designs do not block task-level review. The viewer's own review is named only when the server says the
+ * viewer may decide one of the designs; everyone else is told the designs are still waiting.
+ */
+export function designGateNotice(gate: DesignGateSummary | null | undefined): DesignGateNotice | null {
+  if (!gate || gate.satisfied || gate.blockingCount === 0) return null;
+  if (gate.awaitingMyReviewCount > 0) {
+    return {
+      title: "Designs have been submitted to you for review.",
+      body: `${countOf(gate.awaitingMyReviewCount, "design", "designs")} awaiting your review. Review the submitted designs before proceeding with task approval.`,
+    };
+  }
+  if (gate.revisionRequiredCount > 0) {
+    return {
+      title: "Designs need revision.",
+      body: `${countOf(gate.revisionRequiredCount, "design was", "designs were")} rejected or sent back for changes. Task review waits until the designs are approved.`,
+    };
+  }
+  return {
+    title: "Waiting for design review.",
+    body: "Task review waits until the required designs are approved.",
+  };
+}

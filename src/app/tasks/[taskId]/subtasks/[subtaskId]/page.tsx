@@ -90,6 +90,7 @@ export default function SubtaskReviewPage() {
             statusName={task.status?.name}
             isCompleted={task.status?.isCompleted === true}
             waitingFor={task.approval?.waitingFor ?? null}
+            designGate={task.designGate ?? null}
           />
           <TaskProgressCard
             taskId={subtaskId}

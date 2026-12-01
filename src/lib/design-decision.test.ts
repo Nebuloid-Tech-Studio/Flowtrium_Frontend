@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { DesignGateSummary } from "@/types/task";
 import {
   canTakeDesignAction,
+  designGateNotice,
   reopenReasonIsValid,
   showsChangeDecision,
   showsCreateRevision,
@@ -50,3 +52,47 @@ describe("approved and rejected design actions", () => {
     assert.equal(showsChangeDecision(undefined), false);
   });
 });
+
+describe("task-level review waits for required designs", () => {
+  const gate = (over: Partial<DesignGateSummary> = {}): DesignGateSummary => ({
+    requiredCount: 2,
+    approvedCount: 0,
+    blockingCount: 2,
+    awaitingMyReviewCount: 0,
+    revisionRequiredCount: 0,
+    satisfied: false,
+    ...over,
+  });
+
+  it("shows no notice when every required design is approved, or there are none", () => {
+    assert.equal(designGateNotice(gate({ satisfied: true, blockingCount: 0, approvedCount: 2 })), null);
+    assert.equal(designGateNotice(null), null);
+  });
+
+  it("tells the reviewer their designs are waiting, with the accurate count and singular/plural wording", () => {
+    const two = designGateNotice(gate({ awaitingMyReviewCount: 2 }));
+    assert.equal(two?.title, "Designs have been submitted to you for review.");
+    assert.match(two?.body ?? "", /^2 designs awaiting your review\./);
+    const one = designGateNotice(gate({ awaitingMyReviewCount: 1, blockingCount: 1, requiredCount: 1 }));
+    assert.match(one?.body ?? "", /^1 design awaiting your review\./);
+  });
+
+  it("names the reviewer's own designs first, even when others are rejected", () => {
+    const mixed = designGateNotice(gate({ awaitingMyReviewCount: 1, revisionRequiredCount: 1 }));
+    assert.equal(mixed?.title, "Designs have been submitted to you for review.");
+  });
+
+  it("reports rejected or changes-requested designs as needing revision, not as pending review", () => {
+    const rejected = designGateNotice(gate({ revisionRequiredCount: 1, blockingCount: 1, requiredCount: 1 }));
+    assert.equal(rejected?.title, "Designs need revision.");
+    assert.match(rejected?.body ?? "", /^1 design was rejected/);
+    assert.equal(rejected?.title.includes("submitted to you"), false);
+  });
+
+  it("gives everyone else a neutral waiting message with no review instruction", () => {
+    const other = designGateNotice(gate());
+    assert.equal(other?.title, "Waiting for design review.");
+    assert.equal(other?.body.includes("Review the submitted"), false);
+  });
+});
+

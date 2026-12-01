@@ -288,8 +288,21 @@ export interface TaskMemberInfo {
   user?: TaskUser | null;
 }
 
+/** The server's summary of a task's required designs. Task-level Approve and Request Revision wait for it. */
+export interface DesignGateSummary {
+  requiredCount: number;
+  approvedCount: number;
+  blockingCount: number;
+  /** Blocking designs whose latest version this viewer may decide now. */
+  awaitingMyReviewCount: number;
+  /** Blocking designs whose latest version was rejected or needs changes. */
+  revisionRequiredCount: number;
+  satisfied: boolean;
+}
+
 export interface TaskReviewDetail {
   needsRevision?: boolean;
+  designGate?: DesignGateSummary | null;
   id: string;
   title: string;
   description: string | null;

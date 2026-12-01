@@ -10,7 +10,8 @@ import {
 } from "@/hooks/use-task-review";
 import { useDesignDeliverables } from "@/hooks/use-deliverables";
 import { decodeAccessToken } from "@/lib/utils";
-import type { TaskReviewPermissions } from "@/types/task";
+import type { DesignGateSummary, TaskReviewPermissions } from "@/types/task";
+import { designGateNotice } from "@/lib/design-decision";
 
 function getErrorMessage(err: unknown): string {
   const e = err as { message?: string; errors?: string[] } | null;
@@ -26,6 +27,7 @@ export default function ReviewActionsCard({
   statusName,
   isCompleted,
   waitingFor,
+  designGate,
 }: {
   taskId: string;
   permissions: TaskReviewPermissions;
@@ -33,6 +35,8 @@ export default function ReviewActionsCard({
   statusName: string | null | undefined;
   isCompleted: boolean;
   waitingFor: string | null;
+  /** The server's summary of the task's required designs. While they are not approved, task-level review waits. */
+  designGate?: DesignGateSummary | null;
 }) {
   const submitMutation = useSubmitForReview(taskId);
   const approveMutation = useApproveTask(taskId);
@@ -60,15 +64,18 @@ export default function ReviewActionsCard({
     !isUnderReview;
   // Who may approve or reject is decided by the server, which never lets people sign off
   // their own work; the one exception is the Owner.
-  const showApprove = permissions.canApprove;
-  const showReject = permissions.canReject;
-  const showWaiting = isAssignee && isUnderReview && !showApprove;
+  // While required designs are not approved, the task-level actions are replaced by a notice. The server withholds
+  // the same actions, so this only explains the state.
+  const designNotice = isUnderReview && !isCompleted ? designGateNotice(designGate) : null;
+  const showApprove = permissions.canApprove && !designNotice;
+  const showReject = permissions.canReject && !designNotice;
+  const showWaiting = isAssignee && isUnderReview && !showApprove && !designNotice;
   // On a finished task the same action is the Owner sending it back for changes.
   const isReopen = showReject && isCompleted;
   const rejectLabel = isReopen ? "Reopen Task" : "Request Revision";
   const rejectPendingLabel = isReopen ? "Reopening..." : "Sending back...";
 
-  const hasContent = showSubmit || showWaiting || showApprove || showReject;
+  const hasContent = showSubmit || showWaiting || showApprove || showReject || !!designNotice;
   if (!hasContent) return null;
 
   function openReject() {
@@ -109,6 +116,15 @@ export default function ReviewActionsCard({
           Review Actions
         </h3>
         <div className="space-y-2">
+          {designNotice && (
+            <div
+              role="status"
+              className="rounded-lg border border-[#F59E0B]/30 bg-[#FEF3C7] px-3 py-2.5 text-[12px] text-[#92400E]"
+            >
+              <p className="font-semibold">{designNotice.title}</p>
+              <p className="mt-1">{designNotice.body}</p>
+            </div>
+          )}
           {showWaiting && (
             <div className="flex items-center gap-2 rounded-lg border border-[#F59E0B]/30 bg-[#FEF3C7] px-3 py-2.5 text-[12px] font-medium text-[#B45309]">
               <Clock className="h-4 w-4 shrink-0" />
