@@ -133,7 +133,8 @@ export function useCreateLink(taskId: string) {
 }
 
 /** Refreshes everything a change of review state touches, on the task page and the subtask page alike. */
-function refreshReview(qc: QueryClient, taskId: string) {
+/** Refreshes everything a review change moves: the task, its designs, obligations, counts and the dashboard. */
+export function refreshReview(qc: QueryClient, taskId: string) {
   qc.invalidateQueries({ queryKey: ["task", taskId] });
   qc.invalidateQueries({ queryKey: ["task-review", taskId] });
   // Keyed by parent and subtask, and the parent is not known here.

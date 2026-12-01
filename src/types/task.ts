@@ -298,6 +298,8 @@ export interface DesignGateSummary {
   /** Blocking designs whose latest version was rejected or needs changes. */
   revisionRequiredCount: number;
   satisfied: boolean;
+  /** Every required design was withdrawn by the assignee and none is active. Shown to reviewers; decides nothing. */
+  allRequiredWithdrawn?: boolean;
 }
 
 export interface TaskReviewDetail {

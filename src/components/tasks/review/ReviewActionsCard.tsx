@@ -67,6 +67,10 @@ export default function ReviewActionsCard({
   // While required designs are not approved, the task-level actions are replaced by a notice. The server withholds
   // the same actions, so this only explains the state.
   const designNotice = isUnderReview && !isCompleted ? designGateNotice(designGate) : null;
+  // Every previously submitted design was withdrawn by the assignee. Shown only to people who may decide the task; the
+  // reviewer keeps the authority to approve or request revision. Withdrawal approves and completes nothing.
+  const withdrawnNotice =
+    isUnderReview && !isCompleted && designGate?.allRequiredWithdrawn === true && (permissions.canApprove || permissions.canReject);
   const showApprove = permissions.canApprove && !designNotice;
   const showReject = permissions.canReject && !designNotice;
   const showWaiting = isAssignee && isUnderReview && !showApprove && !designNotice;
@@ -75,7 +79,7 @@ export default function ReviewActionsCard({
   const rejectLabel = isReopen ? "Reopen Task" : "Request Revision";
   const rejectPendingLabel = isReopen ? "Reopening..." : "Sending back...";
 
-  const hasContent = showSubmit || showWaiting || showApprove || showReject || !!designNotice;
+  const hasContent = showSubmit || showWaiting || showApprove || showReject || !!designNotice || withdrawnNotice;
   if (!hasContent) return null;
 
   function openReject() {
@@ -116,6 +120,11 @@ export default function ReviewActionsCard({
           Review Actions
         </h3>
         <div className="space-y-2">
+          {withdrawnNotice && (
+            <div role="status" className="rounded-lg border border-[#D8DCE8] bg-[#F9FAFB] px-3 py-2.5 text-[12px] text-[#374151]">
+              All previously submitted designs have been withdrawn by the assignee.
+            </div>
+          )}
           {designNotice && (
             <div
               role="status"

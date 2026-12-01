@@ -16,6 +16,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { withdrawDeliverable } from "@/services/deliverable.service";
+import { refreshReview } from "@/hooks/use-task-review";
 import DesignRevisionActions from "@/components/approvals/DesignRevisionActions";
 import BlobImage from "@/components/ui/BlobImage";
 import Card from "@/components/ui/Card";
@@ -161,11 +162,8 @@ export default function DesignPreviewCard({
   const removeDraftMutation = useRemoveDraft(taskId);
   const withdrawMutation = useMutation({
     mutationFn: (deliverableId: string) => withdrawDeliverable(taskId, deliverableId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["design-deliverables", taskId] });
-      void queryClient.invalidateQueries({ queryKey: ["task", taskId] });
-      void queryClient.invalidateQueries({ queryKey: ["approvals"] });
-    },
+    // The same refresh as a review decision: the design list, the task, obligations, sidebar and dashboard counts.
+    onSuccess: () => refreshReview(queryClient, taskId),
   });
   const currentUserId = decodeAccessToken()?.userId;
   const isAssignee = !!currentUserId && currentUserId === assigneeId;
