@@ -17,6 +17,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { withdrawDeliverable } from "@/services/deliverable.service";
 import { refreshReview } from "@/hooks/use-task-review";
+import { submitTaskForReview } from "@/services/task.service";
+import { returnDeliverableToContributor } from "@/services/deliverable.service";
 import DesignRevisionActions from "@/components/approvals/DesignRevisionActions";
 import BlobImage from "@/components/ui/BlobImage";
 import Card from "@/components/ui/Card";
@@ -164,6 +166,14 @@ export default function DesignPreviewCard({
   const uploadMutation = useUploadDesignVersion(taskId);
   const integrateMutation = useIntegrateDesign(taskId, parentTaskId);
   const removeDraftMutation = useRemoveDraft(taskId);
+  const returnMutation = useMutation({
+    mutationFn: (deliverableId: string) => returnDeliverableToContributor(taskId, deliverableId),
+    onSuccess: () => refreshReview(queryClient, taskId),
+  });
+  const submitCorrectionMutation = useMutation({
+    mutationFn: () => submitTaskForReview(taskId),
+    onSuccess: () => refreshReview(queryClient, taskId),
+  });
   const withdrawMutation = useMutation({
     mutationFn: (deliverableId: string) => withdrawDeliverable(taskId, deliverableId),
     // The same refresh as a review decision: the design list, the task, obligations, sidebar and dashboard counts.
@@ -191,6 +201,14 @@ export default function DesignPreviewCard({
     if (!window.confirm(question + keeps)) return;
     setActionError(null);
     withdrawMutation.mutate(d.id, { onError: (err) => setActionError(getErrorMessage(err)) });
+  }
+
+  // The parent task's assignee, for a rejected subtask design: return the subtask to the person who submitted it.
+  function returnToContributor(d: DeliverableListItem) {
+    const who = d.attribution?.originalContributor ?? "the original contributor";
+    if (!window.confirm(`Return this subtask to ${who} with the reviewer's feedback? Its earlier submissions and history are kept.`)) return;
+    setActionError(null);
+    returnMutation.mutate(d.id, { onError: (err) => setActionError(getErrorMessage(err)) });
   }
 
   function download(d: DeliverableListItem) {
@@ -518,7 +536,30 @@ export default function DesignPreviewCard({
                           Withdraw from Review
                         </button>
                       )}
-                      {canDraft && canUploadVersion(version?.approvalStatus || d.approvalStatus) && (
+                      {version?.canRevise && isDraftVersion && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActionError(null);
+                            submitCorrectionMutation.mutate(undefined, { onError: (err) => setActionError(getErrorMessage(err)) });
+                          }}
+                          disabled={submitCorrectionMutation.isPending}
+                          className="inline-flex h-7 items-center justify-center gap-1 rounded-md bg-[#030526] px-2 text-[11px] font-medium text-white hover:bg-[#0a0f3a] transition-colors disabled:opacity-50"
+                        >
+                          Submit Correction
+                        </button>
+                      )}
+                      {version?.canReturn && (
+                        <button
+                          type="button"
+                          onClick={() => returnToContributor(d)}
+                          disabled={returnMutation.isPending}
+                          className="inline-flex h-7 items-center justify-center gap-1 rounded-md border border-[#D8DCE8] bg-white px-2 text-[11px] font-medium text-[#5F6799] hover:bg-gray-50 transition-colors disabled:opacity-50"
+                        >
+                          Return to Contributor
+                        </button>
+                      )}
+                      {((canDraft && canUploadVersion(version?.approvalStatus || d.approvalStatus)) || version?.canRevise) && (
                         <button
                           type="button"
                           onClick={() => openModal({ mode: "version", deliverable: d })}

@@ -243,3 +243,14 @@ export async function withdrawDeliverable(
   if (!res.ok) throw json;
   return json;
 }
+
+/** The parent task's assignee returns a rejected subtask design to its original contributor, with the reviewer's feedback. */
+export async function returnDeliverableToContributor(
+  subtaskId: string,
+  deliverableId: string,
+): Promise<ApiResponse<{ subtaskId: string; deliverableId: string; contributorId: number }>> {
+  const res = await authFetch(`/tasks/${subtaskId}/deliverables/${deliverableId}/return-to-contributor`, { method: "POST" });
+  const json: ApiResponse<{ subtaskId: string; deliverableId: string; contributorId: number }> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}

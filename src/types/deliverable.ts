@@ -19,6 +19,10 @@ export interface DeliverableVersion {
   deliverableId: string;
   /** The assignee may remove this rejected or changes-requested design from the submission. Server-decided. */
   canRemove?: boolean;
+  /** The parent task's assignee may upload a corrected version of this rejected subtask design. Server-decided. */
+  canRevise?: boolean;
+  /** The parent task's assignee may return this subtask to its original contributor. Server-decided. */
+  canReturn?: boolean;
   /** The assignee may withdraw this design from review. Server-decided. */
   canWithdraw?: boolean;
   versionNumber: number;
