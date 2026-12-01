@@ -1,6 +1,6 @@
 "use client";
 
-import { parentWaitingLabel, timingLabel } from "@/lib/approval-indicators";
+import { parentWaitingLabel, rowApprovalMark } from "@/lib/approval-indicators";
 import {
   type ColumnDef,
   flexRender,
@@ -22,6 +22,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import ProjectsPagination from "@/components/projects/ProjectsPagination";
 import Avatar from "@/components/ui/Avatar";
 import type { TaskFilterOption } from "@/hooks/use-task-filter-options";
@@ -186,6 +187,7 @@ export default function TaskDataTable({
   const [sorting] = useState([]);
   // Every parent starts collapsed, except that filters open those with matches. Each opens and closes on its own.
   const [expansion, setExpansion] = useState<Expansion>(COLLAPSED);
+  const router = useRouter();
   const expanded = useMemo(() => openParents(tasks, expansion, filterKey), [tasks, expansion, filterKey]);
   const treeRows = useMemo(() => visibleRows(tasks, expanded), [tasks, expanded]);
   const rowInfo = useMemo(() => new Map(treeRows.map((row) => [row.task.id, row])), [treeRows]);
@@ -201,11 +203,11 @@ export default function TaskDataTable({
           const name = (
             <div className="min-w-0">
               <p className="text-sm font-medium text-[#111827] truncate">
-                {task.canDecideReview && (
+                {rowApprovalMark(task) && (
                   <span
                     role="img"
-                    aria-label="Approval required: you can review this task"
-                    title="Approval required: you can review this task"
+                    aria-label={`${rowApprovalMark(task)!.label}: waiting for you`}
+                    title={`${rowApprovalMark(task)!.label}: waiting for you`}
                     className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#DC2626] align-middle"
                   />
                 )}
@@ -393,24 +395,28 @@ export default function TaskDataTable({
         header: "Status",
         cell: ({ row }) => {
           const task = row.original;
-          if (task.canDecideReview) {
-            return (
-              <div className="flex flex-col items-start gap-1">
-                <span className="inline-flex items-center text-[11px] font-medium text-[#DC2626]">
-                  Approval required{timingLabel(task.reviewTiming)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onView(task)}
-                  aria-label={`Review ${task.title}`}
-                  className="inline-flex h-7 items-center rounded-md bg-[#030526] px-3 text-[11px] font-medium text-white hover:bg-[#0a0f3a] focus-visible:outline-2 focus-visible:outline-[#5665F8]"
-                >
-                  Review
-                </button>
-              </div>
-            );
-          }
-          return <StatusBadge status={displayStatus(task) ?? task.status} />;
+          // The real status always shows. The approval mark is supplementary: it appears only for work this viewer must decide.
+          const mark = rowApprovalMark(task);
+          return (
+            <div className="flex flex-col items-start gap-1">
+              <StatusBadge status={displayStatus(task) ?? task.status} />
+              {mark && (
+                <>
+                  <span className="inline-flex items-center text-[11px] font-medium text-[#DC2626]">
+                    {mark.label}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => (mark.kind === "TASK" ? onView(task) : router.push(mark.href))}
+                    aria-label={`Review ${task.title}`}
+                    className="inline-flex h-7 items-center rounded-md bg-[#030526] px-3 text-[11px] font-medium text-white hover:bg-[#0a0f3a] focus-visible:outline-2 focus-visible:outline-[#5665F8]"
+                  >
+                    Review
+                  </button>
+                </>
+              )}
+            </div>
+          );
         },
         size: 110,
       },

@@ -88,7 +88,7 @@ export default function SubtaskReviewPage() {
             taskId={subtaskId}
             status={task.status}
             assignee={task.assignee}
-            canChangeStatus={task.permissions?.canChangeStatus === true}
+            canStartWork={task.permissions?.canStartWork === true}
             reviewTimeline={task.reviewTimeline || []}
           />
           <AssignedUserCard assignee={task.assignee} />

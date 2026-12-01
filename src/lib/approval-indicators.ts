@@ -61,6 +61,44 @@ export function timingWord(timing: ReviewTiming | null | undefined): string | nu
   return null;
 }
 
+/** The approval mark of one list row: what this viewer must decide on it, and where that opens. */
+export type RowApprovalMark = {
+  kind: "TASK" | "DESIGN";
+  label: string;
+  href: string;
+} | null;
+
+/**
+ * The approval mark of a row. The server decides what is actionable (canDecideReview, designApproval); this only words it.
+ * A task review wins; a design waiting on this viewer shows its own mark and opens its design, never the task review. A
+ * row with neither shows no mark, and its real status is shown in every case.
+ */
+export function rowApprovalMark(row: {
+  id?: string;
+  taskId?: string;
+  parentTaskId?: string | null;
+  canDecideReview?: boolean;
+  reviewTiming?: ReviewTiming | null;
+  designApproval?: { count: number; deliverableId: string } | null;
+}): RowApprovalMark {
+  const id = row.id ?? row.taskId ?? "";
+  if (row.canDecideReview) {
+    return {
+      kind: "TASK",
+      label: `Approval required${timingLabel(row.reviewTiming)}`,
+      href: reviewHref({ taskId: id, parentTaskId: row.parentTaskId ?? null }),
+    };
+  }
+  if (row.designApproval && row.designApproval.count > 0) {
+    return {
+      kind: "DESIGN",
+      label: row.designApproval.count === 1 ? "Design approval required" : `${row.designApproval.count} design approvals required`,
+      href: approvalHref({ kind: "DESIGN", taskId: id, deliverableId: row.designApproval.deliverableId }),
+    };
+  }
+  return null;
+}
+
 /** The deadline's part of the approval label. The deadline is the task's, never an approval deadline. */
 export function timingLabel(timing: ReviewTiming | null | undefined): string {
   if (timing === "OVERDUE") return " · Overdue";

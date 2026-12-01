@@ -9,9 +9,6 @@ import { useUpdateTask } from "@/hooks/use-task-review";
 import { buildWorkflowProgress } from "@/lib/review-workflow";
 import type { ReviewTimelineStep, TaskStatusInfo } from "@/types/task";
 
-// From these statuses the person doing the task can start (or resume) work.
-const STARTABLE = new Set(["pending", "assigned", "revision required"]);
-
 /**
  * Where the task stands: the same workflow stage and percentage as the review timeline, from one calculation.
  * The percentage marks the workflow stage, not measured effort. The assignee starts work here.
@@ -20,31 +17,25 @@ export default function TaskProgressCard({
   taskId,
   status,
   assignee,
-  canChangeStatus,
+  canStartWork,
   reviewTimeline,
 }: {
   taskId: string;
   status: TaskStatusInfo | null | undefined;
   assignee: unknown | null;
-  canChangeStatus: boolean;
+  /** From the server: this viewer is the assignee and the work can start now. Never inferred here. */
+  canStartWork: boolean;
   reviewTimeline: ReviewTimelineStep[];
 }) {
   const statuses = useTaskStatuses();
   const update = useUpdateTask(taskId);
   const [error, setError] = useState<string | null>(null);
 
-  const statusName = status?.name ?? "";
-  const isCompleted = status?.isCompleted === true;
   const progress = buildWorkflowProgress({ status, assignee, steps: reviewTimeline });
   const percent = progress.percent;
   const needsRevision = progress.stages.some((stage) => stage.state === "revision");
   const inProgress = statuses.find((s) => s.name.trim().toLowerCase() === "in progress");
-  const canStart =
-    canChangeStatus &&
-    !!assignee &&
-    !isCompleted &&
-    !!inProgress &&
-    STARTABLE.has(statusName.trim().toLowerCase());
+  const canStart = canStartWork && !!inProgress;
 
   return (
     <Card className="p-5">

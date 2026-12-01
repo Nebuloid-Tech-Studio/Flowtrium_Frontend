@@ -36,9 +36,17 @@ export interface TaskPermissions {
   canUpload: boolean;
   canManageMembers: boolean;
   canChangeStatus: boolean;
+  /** May begin the work: only the assignee, on work waiting to start. The server enforces it; this only shows the button. */
+  canStartWork?: boolean;
   canUpdateProgress: boolean;
   /** May split the task into subtasks (whoever manages it, or the person it is assigned to). */
   canAddSubtasks?: boolean;
+}
+
+/** A design approval this viewer must decide on this task: the row opens that design. */
+export interface TaskDesignApproval {
+  count: number;
+  deliverableId: string;
 }
 
 export interface TaskListItem {
@@ -58,6 +66,8 @@ export interface TaskListItem {
   subtasksAwaitingReview?: number;
   /** The task's deadline against today, for a review the viewer must decide. */
   reviewTiming?: "OVERDUE" | "DUE_TODAY" | "LATER" | "NONE" | null;
+  /** A design approval this viewer must decide on this task (not a task review). */
+  designApproval?: TaskDesignApproval | null;
   id: string;
   title: string;
   description: string | null;

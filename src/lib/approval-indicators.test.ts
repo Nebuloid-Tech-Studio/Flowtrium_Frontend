@@ -8,6 +8,7 @@ import {
   projectReviewCount,
   projectWaitingLabel,
   reviewHref,
+  rowApprovalMark,
   sidebarApprovalCount,
   tabFromSearch,
   timingLabel,
@@ -108,5 +109,45 @@ describe("dashboard approval items", () => {
     assert.equal(timingWord("LATER"), null);
     assert.equal(timingWord("NONE"), null);
     assert.equal(timingWord(null), null);
+  });
+});
+
+describe("row approval marks: permission never shows as obligation", () => {
+  it("shows no mark for a row the server does not mark (Assigned, In Progress, or an unauthorized viewer)", () => {
+    assert.equal(rowApprovalMark({ id: "t1", canDecideReview: false }), null);
+    assert.equal(rowApprovalMark({ id: "t1" }), null);
+  });
+
+  it("marks a decidable task review with its timing and opens the task", () => {
+    assert.deepEqual(rowApprovalMark({ id: "t1", canDecideReview: true, reviewTiming: "OVERDUE" }), {
+      kind: "TASK",
+      label: "Approval required · Overdue",
+      href: "/tasks/t1",
+    });
+  });
+
+  it("opens a decidable subtask review under its parent", () => {
+    assert.equal(
+      rowApprovalMark({ id: "s1", parentTaskId: "p1", canDecideReview: true })?.href,
+      "/tasks/p1/subtasks/s1",
+    );
+  });
+
+  it("shows a design approval on its own design page, not as a task review", () => {
+    assert.deepEqual(
+      rowApprovalMark({ id: "t1", canDecideReview: false, designApproval: { count: 1, deliverableId: "d1" } }),
+      { kind: "DESIGN", label: "Design approval required", href: "/approvals/t1/d1" },
+    );
+  });
+
+  it("prefers the task review when both are decidable, and counts several design approvals", () => {
+    assert.equal(
+      rowApprovalMark({ id: "t1", canDecideReview: true, designApproval: { count: 2, deliverableId: "d1" } })?.kind,
+      "TASK",
+    );
+    assert.equal(
+      rowApprovalMark({ id: "t1", designApproval: { count: 2, deliverableId: "d1" } })?.label,
+      "2 design approvals required",
+    );
   });
 });
