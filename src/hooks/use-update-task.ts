@@ -13,8 +13,14 @@ export function useUpdateTask() {
   const mutation = useMutation({
     mutationFn: ({ taskId, payload }: UpdateTaskArgs) =>
       updateTask(taskId, payload),
-    onSuccess: () => {
+    onSuccess: (_data, { taskId }) => {
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
+      // A change of assignee changes who may act on the task and its designs (Create Revision Subtask, review
+      // actions), so the task's own detail, review and design views are refreshed too. Only this task's queries.
+      queryClient.invalidateQueries({ queryKey: ["task", taskId] });
+      queryClient.invalidateQueries({ queryKey: ["task-review", taskId] });
+      queryClient.invalidateQueries({ queryKey: ["design-deliverables", taskId] });
+      queryClient.invalidateQueries({ queryKey: ["subtask"] });
     },
   });
 
