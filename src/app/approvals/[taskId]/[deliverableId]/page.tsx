@@ -53,6 +53,7 @@ import type {
 } from "@/types/deliverable";
 import type { TaskActivityLog, TaskReviewDetail } from "@/types/task";
 import { canTakeDesignAction } from "@/lib/design-decision";
+import DesignRevisionActions from "@/components/approvals/DesignRevisionActions";
 import { reviewPageTools } from "@/lib/draft-review";
 import { expiredFileNotice } from "@/lib/design-sections";
 import { authenticatedDownload, errorText } from "@/components/files-assets/file-utils";
@@ -648,6 +649,21 @@ export default function ApprovalReviewPage() {
                         ? "Changes have been requested"
                         : "No action available"}
                 </span>
+              )}
+              {deliverable && taskDetail && (
+                <DesignRevisionActions
+                  taskId={taskId}
+                  deliverableId={deliverableId}
+                  deliverableName={deliverable.name}
+                  projectId={taskDetail.projectId}
+                  projectName={taskDetail.project?.name ?? ""}
+                  parentDeadline={taskDetail.deadline}
+                  parentPriority={taskDetail.priority ?? null}
+                  version={selectedVersion}
+                  onChanged={() => {
+                    void refreshAfterDecision();
+                  }}
+                />
               )}
             </div>
           </div>

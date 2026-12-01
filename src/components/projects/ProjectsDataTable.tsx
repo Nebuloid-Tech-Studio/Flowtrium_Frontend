@@ -33,6 +33,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { openableRowProps } from "@/lib/row-navigation";
+import AddTaskFromProject from "./details/AddTaskFromProject";
 import { rowSeparatorClasses, tableRowClasses } from "@/lib/row-styles";
 import Avatar from "@/components/ui/Avatar";
 import Badge from "@/components/ui/Badge";
@@ -381,10 +382,12 @@ export default function ProjectsDataTable({
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               )}
+              {/* Last, on the far right: a task created here is always in this project. Shown only where the server allows it. */}
+              <AddTaskFromProject projectId={project.id} compact />
             </div>
           );
         },
-        size: 120,
+        size: 260,
       },
     ],
     [onComplete, onReopen, onDelete, onEdit, onView, canEdit, canDelete, obligations],

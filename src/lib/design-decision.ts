@@ -13,3 +13,22 @@ export interface DecidableVersion {
 export function canTakeDesignAction(version: DecidableVersion | null | undefined): boolean {
   return version?.approvalStatus === "PENDING_APPROVAL" && version.canDecide === true;
 }
+
+/** Minimum length of the reason given for changing an approved design. Matches the server's rule. */
+export const REOPEN_REASON_MIN_LENGTH = 5;
+
+/** Whether the reason is long enough to send when changing an approved design's decision. */
+export function reopenReasonIsValid(reason: string): boolean {
+  return reason.trim().length >= REOPEN_REASON_MIN_LENGTH;
+}
+
+/** Whether the page shows "Create Revision Subtask" for this version: the server flags it for this viewer. */
+export function showsCreateRevision(version: { canCreateRevision?: boolean } | null | undefined): boolean {
+  return version?.canCreateRevision === true;
+}
+
+/** Whether the page shows "Change decision" for this version: the server flags it for this viewer. */
+export function showsChangeDecision(version: { canChangeDecision?: boolean } | null | undefined): boolean {
+  return version?.canChangeDecision === true;
+}
+

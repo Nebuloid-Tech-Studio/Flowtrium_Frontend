@@ -164,3 +164,63 @@ export async function deleteDeliverableAnnotation(
   if (!res.ok) throw json;
   return json;
 }
+
+export interface RevisionSubtaskSummary {
+  subtaskId: string;
+  parentTaskId: string;
+  versionId: string;
+  title: string;
+  status: string | null;
+  deadline: string | null;
+  assigneeId: number | null;
+}
+
+/** Changes an approved design's decision: back to Under Review, Needs changes, or Rejected. The reason is required. */
+export async function reopenDeliverableVersion(
+  taskId: string,
+  deliverableId: string,
+  versionId: string,
+  input: { status: "PENDING_APPROVAL" | "CHANGES_REQUESTED" | "REJECTED"; reason: string },
+): Promise<ApiResponse<DeliverableVersion>> {
+  const res = await authFetch(`/tasks/${taskId}/deliverables/${deliverableId}/versions/${versionId}/reopen`, {
+    method: "POST",
+    body: JSON.stringify({ ...input, expectedStatus: "APPROVED" }),
+  });
+  const json: ApiResponse<DeliverableVersion> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+/** The revision subtasks answering this design that the viewer may open. */
+export async function listRevisionSubtasks(
+  taskId: string,
+  deliverableId: string,
+): Promise<ApiResponse<RevisionSubtaskSummary[]>> {
+  const res = await authFetch(`/tasks/${taskId}/deliverables/${deliverableId}/revision-subtasks`);
+  const json: ApiResponse<RevisionSubtaskSummary[]> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+/** Creates a revision subtask for a rejected or changes-requested design version. */
+export async function createRevisionSubtask(
+  taskId: string,
+  deliverableId: string,
+  input: {
+    versionId: string;
+    title: string;
+    description: string | null;
+    assigneeId: number | null;
+    priority: string | null;
+    deadline: string | null;
+  },
+): Promise<ApiResponse<{ subtaskId: string; title: string; versionId: string }>> {
+  const res = await authFetch(`/tasks/${taskId}/deliverables/${deliverableId}/revision-subtasks`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  const json: ApiResponse<{ subtaskId: string; title: string; versionId: string }> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+

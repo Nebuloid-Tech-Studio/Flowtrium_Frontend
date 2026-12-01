@@ -30,6 +30,10 @@ export interface DeliverableVersion {
   fileExpiredAt?: string | null;
   /** Whether the person viewing may approve, reject or request changes on this version (decided by the server). */
   canDecide?: boolean;
+  /** May change an approval that was already given: reopen for review, request changes or reject. Decided by the server. */
+  canChangeDecision?: boolean;
+  /** May create a revision subtask for this rejected or changes-requested version. Decided by the server. */
+  canCreateRevision?: boolean;
   uploadedBy: number;
   uploader: DeliverableUser | null;
   submittedBy: number | null;
