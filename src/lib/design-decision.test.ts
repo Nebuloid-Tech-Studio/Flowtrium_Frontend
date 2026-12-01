@@ -89,6 +89,15 @@ describe("task-level review waits for required designs", () => {
     assert.equal(rejected?.title.includes("submitted to you"), false);
   });
 
+  it("names the exact reason when a design is pending outside an active review", () => {
+    const notice = designGateNotice({
+      ...gate(),
+      blockingDesigns: [{ name: "Poster", reason: "PENDING_OUTSIDE_REVIEW" }],
+    });
+    assert.equal(notice?.title, "Designs cannot be decided yet.");
+    assert.match(notice?.body ?? "", /^Poster is still marked/);
+  });
+
   it("gives everyone else a neutral waiting message with no review instruction", () => {
     const other = designGateNotice(gate());
     assert.equal(other?.title, "Waiting for design review.");

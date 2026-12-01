@@ -300,6 +300,8 @@ export interface DesignGateSummary {
   satisfied: boolean;
   /** Every required design was withdrawn by the assignee and none is active. Shown to reviewers; decides nothing. */
   allRequiredWithdrawn?: boolean;
+  /** Each design that blocks approval, with the exact reason from the server. */
+  blockingDesigns?: Array<{ name: string; reason: string }>;
 }
 
 export interface TaskReviewDetail {

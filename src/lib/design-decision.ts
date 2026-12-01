@@ -51,6 +51,8 @@ function countOf(count: number, singular: string, plural: string): string {
  */
 export function designGateNotice(gate: DesignGateSummary | null | undefined): DesignGateNotice | null {
   if (!gate || gate.satisfied || gate.blockingCount === 0) return null;
+  const blocking = gate.blockingDesigns ?? [];
+  const named = (reason: string) => blocking.filter((b) => b.reason === reason).map((b) => b.name).join(", ");
   if (gate.awaitingMyReviewCount > 0) {
     return {
       title: "Designs have been submitted to you for review.",
@@ -61,6 +63,27 @@ export function designGateNotice(gate: DesignGateSummary | null | undefined): De
     return {
       title: "Designs need revision.",
       body: `${countOf(gate.revisionRequiredCount, "design was", "designs were")} rejected or sent back for changes. Task review waits until the designs are approved.`,
+    };
+  }
+  const outside = named("PENDING_OUTSIDE_REVIEW");
+  if (outside) {
+    return {
+      title: "Designs cannot be decided yet.",
+      body: `${outside} is still marked as awaiting a decision, but the task is not under review. Submit the task for review so it can be decided.`,
+    };
+  }
+  const unsent = blocking.filter((b) => b.reason === "NOT_SUBMITTED").length;
+  if (unsent > 0) {
+    return {
+      title: "Designs not submitted yet.",
+      body: `${countOf(unsent, "required design has", "required designs have")} not been submitted. Task review waits until ${unsent === 1 ? "it is" : "they are"} submitted and approved.`,
+    };
+  }
+  const other = named("AWAITING_OTHER_DECISION");
+  if (other) {
+    return {
+      title: "Waiting for a decision on a design.",
+      body: `${other} is awaiting a decision by another reviewer.`,
     };
   }
   return {
