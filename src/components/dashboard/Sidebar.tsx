@@ -42,6 +42,7 @@ import { cn, decodeAccessToken } from "@/lib/utils";
 import { useUnreadMessages } from "@/hooks/use-unread-messages";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import { APPROVAL_OBLIGATIONS_KEY } from "@/hooks/use-approval-obligations";
+import { DASHBOARD_KEY } from "@/hooks/use-dashboard";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApprovalObligations } from "@/hooks/use-approval-obligations";
 import RequestWorkZenAccessModal from "@/components/licensing/RequestWorkZenAccessModal";
@@ -259,10 +260,16 @@ export default function Sidebar({
     }));
 
   const unreadNotifications = useUnreadNotifications();
+  const lastUnread = useRef<number | undefined>(undefined);
   // A new notification (a submission, a resubmission) can change what is waiting: ask again at once, rather than waiting
   // for the fallback. The count only moves when a notification arrives, so this is not a steady stream of requests.
   useEffect(() => {
     void queryClient.invalidateQueries({ queryKey: APPROVAL_OBLIGATIONS_KEY });
+    // The dashboard refreshes when the count moves, not on the first render, where its own query has only just started.
+    if (lastUnread.current !== undefined && lastUnread.current !== unreadNotifications) {
+      void queryClient.invalidateQueries({ queryKey: DASHBOARD_KEY });
+    }
+    lastUnread.current = unreadNotifications;
   }, [unreadNotifications, queryClient]);
   const workspaceNav = workspaceNavItems
     .filter((item) => !hidden.includes(item.label))

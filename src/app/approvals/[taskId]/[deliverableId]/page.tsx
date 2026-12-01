@@ -57,6 +57,7 @@ import { reviewPageTools } from "@/lib/draft-review";
 import { expiredFileNotice } from "@/lib/design-sections";
 import { authenticatedDownload, errorText } from "@/components/files-assets/file-utils";
 import { decisionWords } from "@/lib/approvals-view";
+import { DASHBOARD_KEY } from "@/hooks/use-dashboard";
 
 function getInitials(name: string): string {
   return name
@@ -406,6 +407,7 @@ export default function ApprovalReviewPage() {
     void queryClient.invalidateQueries({ queryKey: ["approvals"] });
     void queryClient.invalidateQueries({ queryKey: ["approval-obligations"] });
     void queryClient.invalidateQueries({ queryKey: ["task-reviews"] });
+    void queryClient.invalidateQueries({ queryKey: DASHBOARD_KEY });
     await fetchData();
   }
 

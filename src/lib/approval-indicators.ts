@@ -40,6 +40,27 @@ export function reviewHref(row: { taskId?: string; id?: string; taskType?: strin
   return `/tasks/${id}`;
 }
 
+/**
+ * Where a dashboard approval item opens: a design approval on its own page, or a task or subtask review through reviewHref
+ * (a subtask under its parent). Built from ids only; these are the routes that already exist.
+ */
+export function approvalHref(item: {
+  kind?: "TASK" | "DESIGN";
+  taskId: string;
+  parentTaskId?: string | null;
+  deliverableId?: string | null;
+}): string {
+  if (item.kind === "DESIGN" && item.deliverableId) return `/approvals/${item.taskId}/${item.deliverableId}`;
+  return reviewHref({ taskId: item.taskId, parentTaskId: item.parentTaskId ?? null });
+}
+
+/** "Overdue" or "Due today" in words, or null for a later or undated deadline. */
+export function timingWord(timing: ReviewTiming | null | undefined): string | null {
+  if (timing === "OVERDUE") return "Overdue";
+  if (timing === "DUE_TODAY") return "Due today";
+  return null;
+}
+
 /** The deadline's part of the approval label. The deadline is the task's, never an approval deadline. */
 export function timingLabel(timing: ReviewTiming | null | undefined): string {
   if (timing === "OVERDUE") return " · Overdue";

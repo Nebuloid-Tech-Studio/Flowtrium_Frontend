@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   anyProjectWaiting,
+  approvalHref,
   parentWaitingLabel,
   projectApprovalsHref,
   projectReviewCount,
@@ -10,6 +11,7 @@ import {
   sidebarApprovalCount,
   tabFromSearch,
   timingLabel,
+  timingWord,
 } from "./approval-indicators";
 
 describe("the sidebar number", () => {
@@ -78,5 +80,33 @@ describe("task and subtask indicators", () => {
     assert.equal(parentWaitingLabel(undefined), null);
     assert.equal(parentWaitingLabel(1), "1 subtask awaiting review");
     assert.equal(parentWaitingLabel(3), "3 subtasks awaiting review");
+  });
+});
+
+describe("dashboard approval items", () => {
+  it("opens a top-level task review on the task page", () => {
+    assert.equal(approvalHref({ kind: "TASK", taskId: "t1", parentTaskId: null }), "/tasks/t1");
+  });
+
+  it("opens a subtask review under its parent, never on a guessed route", () => {
+    assert.equal(
+      approvalHref({ kind: "TASK", taskId: "s1", parentTaskId: "p1" }),
+      "/tasks/p1/subtasks/s1",
+    );
+  });
+
+  it("opens a design approval on its own review page", () => {
+    assert.equal(
+      approvalHref({ kind: "DESIGN", taskId: "t1", parentTaskId: null, deliverableId: "d1" }),
+      "/approvals/t1/d1",
+    );
+  });
+
+  it("says Overdue or Due today, and nothing for a later or undated deadline", () => {
+    assert.equal(timingWord("OVERDUE"), "Overdue");
+    assert.equal(timingWord("DUE_TODAY"), "Due today");
+    assert.equal(timingWord("LATER"), null);
+    assert.equal(timingWord("NONE"), null);
+    assert.equal(timingWord(null), null);
   });
 });

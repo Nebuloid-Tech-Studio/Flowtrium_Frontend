@@ -12,6 +12,7 @@ import type {
   UpcomingDeadlineItem,
 } from "@/types/dashboard";
 import { describeActivity } from "@/lib/activity-labels";
+import { approvalHref, timingWord } from "@/lib/approval-indicators";
 
 /** "Approved a design" as "approved a design", to read after the person's name. */
 function activityPhrase(action: string, details: unknown): string {
@@ -93,38 +94,60 @@ export default function RightSidebar({
       <RailCard
         title="Pending Approvals"
         isEmpty={pendingApprovals.length === 0}
-        emptyText="No pending approvals."
+        emptyText="Nothing is waiting for your review."
+        footer={
+          <button
+            type="button"
+            onClick={() => router.push("/approvals")}
+            className="mt-2.5 flex w-full items-center justify-center gap-1 text-[10px] text-[#5F6799] hover:text-[#080D69] transition-colors"
+          >
+            View All Approvals <ChevronRight className="h-3 w-3" />
+          </button>
+        }
       >
           <div className="space-y-2">
-            {pendingApprovals.map((approval) => (
-              <div
-                key={approval.id}
-                className="flex items-center gap-2.5 rounded-lg border border-[#D9DBEA] p-2.5"
-              >
-                <div className="flex-1 min-w-0">
-                  <p className="truncate text-[11px] font-medium text-[#080D69]">
-                    {approval.projectName || approval.taskTitle || approval.name}
-                  </p>
-                  <p className="text-[10px] text-[#5F6799]">
-                    {approval.kind === "DESIGN" ? "Design: " : approval.kind === "TASK" ? "Task review: " : ""}
-                    {approval.name}
-                  </p>
-                  <p className="truncate text-[10px] text-[#5F6799]">
-                    {approval.requester
-                      ? `${approval.requester} \u00b7 ${approval.submittedAt ? formatDistanceToNow(approval.submittedAt) : "submitted"}`
-                      : "Awaiting review"}
-                  </p>
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="shrink-0"
-                  onClick={() => router.push(approval.href)}
+            {pendingApprovals.map((approval) => {
+              const timing = timingWord(approval.timing);
+              const kindLabel =
+                approval.kind === "DESIGN"
+                  ? `Design approval: ${approval.designName ?? "design"}`
+                  : approval.parentTaskId
+                    ? "Subtask review"
+                    : "Task review";
+              return (
+                <div
+                  key={approval.id}
+                  className="flex items-center gap-2.5 rounded-lg border border-[#D9DBEA] p-2.5"
                 >
-                  Review
-                </Button>
-              </div>
-            ))}
+                  <div className="flex-1 min-w-0">
+                    <p className="flex items-center gap-1.5 text-[11px] font-medium text-[#080D69]">
+                      <span
+                        role="img"
+                        aria-label="Waiting for your review"
+                        title="Waiting for your review"
+                        className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#DC2626]"
+                      />
+                      <span className="truncate">{approval.taskTitle || approval.designName || "Untitled"}</span>
+                    </p>
+                    <p className="truncate text-[10px] text-[#5F6799]">
+                      {approval.projectName || "No project"} · {kindLabel}
+                    </p>
+                    <p className="text-[10px] text-[#5F6799]">
+                      {approval.deadline ? `Deadline ${formatDate(approval.deadline)}` : "No deadline"}
+                      {timing && <span className="ml-1.5 font-medium text-[#DC2626]">{timing}</span>}
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="shrink-0"
+                    onClick={() => router.push(approvalHref(approval))}
+                  >
+                    Review
+                  </Button>
+                </div>
+              );
+            })}
           </div>
       </RailCard>
 

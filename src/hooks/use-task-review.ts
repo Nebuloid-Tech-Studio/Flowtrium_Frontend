@@ -26,6 +26,7 @@ import type {
   SubtaskUpdatePayload,
   UpdateTaskPayload,
 } from "@/types/task";
+import { DASHBOARD_KEY } from "@/hooks/use-dashboard";
 
 export function useTaskReview(taskId: string | null) {
   return useQuery({
@@ -142,6 +143,7 @@ function refreshReview(qc: QueryClient, taskId: string) {
   qc.invalidateQueries({ queryKey: ["approval-obligations"] });
   qc.invalidateQueries({ queryKey: ["task-reviews"] });
   qc.invalidateQueries({ queryKey: ["approvals"] });
+  qc.invalidateQueries({ queryKey: DASHBOARD_KEY });
 }
 
 export function useUpdateTask(taskId: string) {

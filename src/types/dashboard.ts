@@ -1,6 +1,5 @@
 import type { TaskPriority } from "./task";
 import type { ProjectPriority } from "./project";
-import type { DeliveryType, DeliverableApprovalState } from "./deliverable";
 
 export type DashboardProjectStatus = "ACTIVE" | "ON_HOLD" | "DELAYED" | "COMPLETED";
 
@@ -16,7 +15,9 @@ export interface DashboardUser {
 export interface DashboardSummary {
   activeProjects: number;
   delayedProjects: number;
-  /** Task and subtask reviews. */
+  /** Everything the viewer must decide now: task reviews and design approvals, each counted once. The sidebar's number. */
+  awaitingMyReview?: number;
+  /** Task and subtask reviews the viewer may decide now. */
   pendingApprovals: number;
   /** Designs the viewer can decide now: the Approvals page's "Awaiting my review". */
   designsAwaitingMyReview?: number;
@@ -102,19 +103,24 @@ export interface UpcomingDeadlineItem {
 }
 
 export interface DashboardPendingApprovalItem {
+  /** "TASK:<id>" or "DESIGN:<id>", stable across refreshes. */
   id: string;
-  kind?: "TASK" | "DESIGN";
-  deliverableId: string | null;
+  kind: "TASK" | "DESIGN";
+  /** The task (or subtask) the obligation belongs to. */
   taskId: string;
-  name: string;
-  deliveryType: DeliveryType | null;
-  approvalStatus: DeliverableApprovalState | null;
+  /** The parent of a subtask, or null for a top-level task. */
+  parentTaskId: string | null;
+  /** The design's id for a design approval, otherwise null. */
+  deliverableId: string | null;
+  /** The task or subtask title. For a design, the title of the task it belongs to. */
+  taskTitle: string | null;
+  /** The design's name for a design approval, otherwise null. */
+  designName: string | null;
   projectId: string | null;
   projectName: string | null;
-  taskTitle: string | null;
-  requester: string | null;
-  submittedAt: string | null;
-  href: string;
+  /** The task's deadline (YYYY-MM-DD), or null. Approvals have no deadline of their own. */
+  deadline: string | null;
+  timing: "OVERDUE" | "DUE_TODAY" | "LATER" | "NONE";
 }
 
 export interface RecentActivityItem {

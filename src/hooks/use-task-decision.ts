@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { authFetch } from "@/lib/utils";
+import { DASHBOARD_KEY } from "@/hooks/use-dashboard";
 
 async function post(path: string, body?: unknown) {
   const res = await authFetch(path, {
@@ -20,6 +21,7 @@ export function useTaskDecision(projectId: string) {
     queryClient.invalidateQueries({ queryKey: ["projects"] });
     queryClient.invalidateQueries({ queryKey: ["approval-obligations"] });
     queryClient.invalidateQueries({ queryKey: ["task-reviews"] });
+    queryClient.invalidateQueries({ queryKey: DASHBOARD_KEY });
     queryClient.invalidateQueries({ queryKey: ["project-tasks", projectId] });
     queryClient.invalidateQueries({
       queryKey: ["project-activity", projectId],

@@ -49,8 +49,10 @@ export function StatCardGrid({ stats }: { stats: StatCardItem[] }) {
   );
 }
 
-function designsDetail(count: number | undefined): string | undefined {
-  return count === undefined ? undefined : `Designs awaiting you: ${count}`;
+/** The split behind the combined number: task reviews and designs, each counted once. */
+function awaitingDetail(summary: DashboardSummary): string {
+  const designs = summary.designsAwaitingMyReview ?? 0;
+  return `${summary.pendingApprovals} task ${summary.pendingApprovals === 1 ? "review" : "reviews"} · ${designs} ${designs === 1 ? "design" : "designs"}`;
 }
 
 export default function StatsCards({
@@ -64,9 +66,9 @@ export default function StatsCards({
         { label: "Active Projects", value: summary.activeProjects, color: "#3B82F6", icon: FolderKanban },
         { label: "Delayed Projects", value: summary.delayedProjects, color: "#EF4444", icon: AlertTriangle },
         {
-          label: "Task Reviews",
-          value: summary.pendingApprovals,
-          detail: designsDetail(summary.designsAwaitingMyReview),
+          label: "Awaiting My Review",
+          value: summary.awaitingMyReview ?? summary.pendingApprovals,
+          detail: awaitingDetail(summary),
           color: "#8B5CF6",
           icon: Clock,
         },
