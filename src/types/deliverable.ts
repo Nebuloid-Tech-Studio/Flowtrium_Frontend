@@ -17,6 +17,10 @@ export interface DeliverableUser {
 export interface DeliverableVersion {
   id: string;
   deliverableId: string;
+  /** The assignee may remove this rejected or changes-requested design from the submission. Server-decided. */
+  canRemove?: boolean;
+  /** The assignee may withdraw this design from review. Server-decided. */
+  canWithdraw?: boolean;
   versionNumber: number;
   deliveryType: DeliveryType;
   originalName: string;
@@ -69,6 +73,8 @@ export interface DeliverableListItem {
   id: string;
   taskId: string;
   name: string;
+  /** Removed from the active submission (no longer a required approval). Its history is kept. */
+  withdrawn?: boolean;
   description: string | null;
   requiresApproval: boolean;
   deliveryType: DeliveryType | null;

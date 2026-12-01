@@ -14,7 +14,8 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { withdrawDeliverable } from "@/services/deliverable.service";
 import DesignRevisionActions from "@/components/approvals/DesignRevisionActions";
 import BlobImage from "@/components/ui/BlobImage";
 import Card from "@/components/ui/Card";
@@ -158,6 +159,14 @@ export default function DesignPreviewCard({
   const uploadMutation = useUploadDesignVersion(taskId);
   const integrateMutation = useIntegrateDesign(taskId, parentTaskId);
   const removeDraftMutation = useRemoveDraft(taskId);
+  const withdrawMutation = useMutation({
+    mutationFn: (deliverableId: string) => withdrawDeliverable(taskId, deliverableId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["design-deliverables", taskId] });
+      void queryClient.invalidateQueries({ queryKey: ["task", taskId] });
+      void queryClient.invalidateQueries({ queryKey: ["approvals"] });
+    },
+  });
   const currentUserId = decodeAccessToken()?.userId;
   const isAssignee = !!currentUserId && currentUserId === assigneeId;
   const canDraft = permissions.canUpload && !underReview;
@@ -169,6 +178,18 @@ export default function DesignPreviewCard({
   }
   const [actionError, setActionError] = useState<string | null>(null);
   const [integratedIds, setIntegratedIds] = useState<Set<string>>(new Set());
+
+  // The assignee controls the submission: remove a rejected design, or withdraw a design awaiting review. The server
+  // decides who may and whether the design is still open to it; the confirmation says what is kept.
+  function withdrawDesign(d: DeliverableListItem, pending: boolean) {
+    const question = pending
+      ? "Withdraw this design from review? It will no longer be waiting for a decision."
+      : "Remove this design from the current submission?";
+    const keeps = " Its previous versions, review feedback and revision history will be preserved. Linked revision subtasks are kept as they are.";
+    if (!window.confirm(question + keeps)) return;
+    setActionError(null);
+    withdrawMutation.mutate(d.id, { onError: (err) => setActionError(getErrorMessage(err)) });
+  }
 
   function download(d: DeliverableListItem) {
     const version = d.latestVersion;
@@ -386,6 +407,9 @@ export default function DesignPreviewCard({
                         <p className="truncate text-[11px] font-medium text-[#374151]">
                           {d.name}
                         </p>
+                        {d.withdrawn && (
+                          <p className="text-[10px] font-medium text-[#B45309]">Removed from the submission</p>
+                        )}
                         <p className="text-[10px] text-[#9CA3AF]">
                           {version
                             ? `v${version.versionNumber} • ${formatDate(version.createdAt)}`
@@ -457,6 +481,27 @@ export default function DesignPreviewCard({
                         >
                           <Trash2 className="h-3 w-3" />
                           Remove draft
+                        </button>
+                      )}
+                      {version?.canRemove && (
+                        <button
+                          type="button"
+                          onClick={() => withdrawDesign(d, false)}
+                          disabled={withdrawMutation.isPending}
+                          className="inline-flex h-7 items-center justify-center gap-1 rounded-md border border-[#FECACA] bg-white px-2 text-[11px] font-medium text-[#DC2626] hover:bg-[#FEF2F2] transition-colors disabled:opacity-50"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          Remove Design
+                        </button>
+                      )}
+                      {version?.canWithdraw && (
+                        <button
+                          type="button"
+                          onClick={() => withdrawDesign(d, true)}
+                          disabled={withdrawMutation.isPending}
+                          className="inline-flex h-7 items-center justify-center gap-1 rounded-md border border-[#D8DCE8] bg-white px-2 text-[11px] font-medium text-[#5F6799] hover:bg-gray-50 transition-colors disabled:opacity-50"
+                        >
+                          Withdraw from Review
                         </button>
                       )}
                       {canDraft && canUploadVersion(version?.approvalStatus || d.approvalStatus) && (

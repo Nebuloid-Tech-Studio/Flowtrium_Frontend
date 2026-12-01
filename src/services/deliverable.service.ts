@@ -233,3 +233,13 @@ export async function createRevisionSubtask(
   return json;
 }
 
+/** The assignee removes a rejected or changes-requested design from the submission, or withdraws it from review. */
+export async function withdrawDeliverable(
+  taskId: string,
+  deliverableId: string,
+): Promise<ApiResponse<DeliverableListItem>> {
+  const res = await authFetch(`/tasks/${taskId}/deliverables/${deliverableId}/withdraw`, { method: "POST" });
+  const json: ApiResponse<DeliverableListItem> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
