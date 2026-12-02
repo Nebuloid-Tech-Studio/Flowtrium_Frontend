@@ -7,6 +7,7 @@ import AttachmentsCard from "@/components/tasks/review/AttachmentsCard";
 import CommentsCard from "@/components/tasks/review/CommentsCard";
 import DeadlineCard from "@/components/tasks/review/DeadlineCard";
 import DesignPreviewCard from "@/components/tasks/review/DesignPreviewCard";
+import SubtaskRevisionsCard from "@/components/tasks/review/SubtaskRevisionsCard";
 import LiveLinksCard from "@/components/tasks/review/LiveLinksCard";
 import ReviewActionsCard from "@/components/tasks/review/ReviewActionsCard";
 import ReviewTimeline from "@/components/tasks/review/ReviewTimeline";
@@ -66,6 +67,7 @@ export default function TaskReviewPage() {
               taskCompleted: task.status?.isCompleted === true,
             }}
           />
+          <SubtaskRevisionsCard taskId={taskId} />
           <LiveLinksCard
             attachments={links}
             taskId={taskId}

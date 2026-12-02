@@ -7,6 +7,7 @@ import type {
   DeliverableListItem,
   DeliverableVersion,
   DeliveryType,
+  SubtaskRevisionItem,
 } from "@/types/deliverable";
 
 export async function getDeliverablesByTask(
@@ -251,6 +252,16 @@ export async function returnDeliverableToContributor(
 ): Promise<ApiResponse<{ subtaskId: string; deliverableId: string; contributorId: number }>> {
   const res = await authFetch(`/tasks/${subtaskId}/deliverables/${deliverableId}/return-to-contributor`, { method: "POST" });
   const json: ApiResponse<{ subtaskId: string; deliverableId: string; contributorId: number }> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}
+
+/** The eligible subtask designs under this task, for its assignee (empty for everyone else). */
+export async function listSubtaskRevisions(
+  taskId: string,
+): Promise<ApiResponse<SubtaskRevisionItem[]>> {
+  const res = await authFetch(`/tasks/${taskId}/subtask-revisions`);
+  const json: ApiResponse<SubtaskRevisionItem[]> = await res.json();
   if (!res.ok) throw json;
   return json;
 }

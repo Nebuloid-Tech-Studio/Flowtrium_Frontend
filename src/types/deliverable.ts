@@ -163,3 +163,10 @@ export interface ApprovalsListResponse {
   projects: Array<{ id: string; name: string }>;
   statusCounts: Record<string, number>;
 }
+
+/** A rejected or sent-back design of one of this task's subtasks, for its assignee to revise from this task's page. */
+export interface SubtaskRevisionItem {
+  subtaskId: string;
+  subtaskTitle: string;
+  design: DeliverableListItem;
+}
