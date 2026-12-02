@@ -265,3 +265,11 @@ export async function listSubtaskRevisions(
   if (!res.ok) throw json;
   return json;
 }
+
+/** The assignee removes a design that has no versions at all (an empty required design). Nothing else is deleted. */
+export async function deleteEmptyDeliverable(taskId: string, deliverableId: string): Promise<ApiResponse<null>> {
+  const res = await authFetch(`/tasks/${taskId}/deliverables/${deliverableId}`, { method: "DELETE" });
+  const json: ApiResponse<null> = await res.json();
+  if (!res.ok) throw json;
+  return json;
+}

@@ -72,11 +72,11 @@ export function designGateNotice(gate: DesignGateSummary | null | undefined): De
       body: `${outside} is still marked as awaiting a decision, but the task is not under review. Submit the task for review so it can be decided.`,
     };
   }
-  const unsent = blocking.filter((b) => b.reason === "NOT_SUBMITTED").length;
-  if (unsent > 0) {
+  const unsentNames = named("NOT_SUBMITTED");
+  if (unsentNames) {
     return {
-      title: "Designs not submitted yet.",
-      body: `${countOf(unsent, "required design has", "required designs have")} not been submitted. Task review waits until ${unsent === 1 ? "it is" : "they are"} submitted and approved.`,
+      title: "A required design has not been submitted.",
+      body: `${unsentNames}: upload it and submit it for review, or remove it if it is not needed. The task cannot be approved until it is resolved.`,
     };
   }
   const other = named("AWAITING_OTHER_DECISION");

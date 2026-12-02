@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { designFeedback, designSectionOf, expiredFileNotice, groupDesignsBySection } from "./design-sections";
+import { designFeedback, designSectionOf, expiredFileNotice, groupDesignsBySection, showsReviewAction } from "./design-sections";
 import type { DeliverableApprovalState } from "@/types/deliverable";
 
 type Status = DeliverableApprovalState | null;
@@ -123,5 +123,35 @@ describe("design feedback", () => {
     assert.equal(designFeedback({ approvalStatus: "PENDING_APPROVAL", decisionComment: "x" }), null);
     assert.equal(designFeedback({ approvalStatus: "REJECTED", decisionComment: "   " }), null);
     assert.equal(designFeedback(null), null);
+  });
+});
+
+// A removed design is never an active item: it sits in its own collapsed section, last, whatever its last status was.
+describe("removed designs", () => {
+  it("groups a removed design as removed, even when its last decision was an approval", () => {
+    const removed = { ...design("r", "APPROVED"), withdrawn: true };
+    assert.equal(designSectionOf(removed), "removed");
+  });
+
+  it("keeps removed designs out of pending and approved, and lists the section last", () => {
+    const groups = groupDesignsBySection([
+      { ...design("p", "PENDING_APPROVAL"), withdrawn: false },
+      { ...design("r", "PENDING_APPROVAL"), withdrawn: true },
+      design("a", "APPROVED"),
+    ]);
+    assert.deepEqual(groups.map((g) => g.key), ["pending", "approved", "removed"]);
+    assert.deepEqual(groups.find((g) => g.key === "pending")?.items.map((d) => d.id), ["p"]);
+  });
+});
+
+describe("the Review action", () => {
+  it("is never offered for a removed design, whatever its last status was", () => {
+    assert.equal(showsReviewAction({ requiresApproval: true, withdrawn: true }, false, true), false);
+    assert.equal(showsReviewAction({ requiresApproval: true, withdrawn: true }, false, false), false);
+  });
+
+  it("is offered for an active submitted design that needs a decision", () => {
+    assert.equal(showsReviewAction({ requiresApproval: true, withdrawn: false }, false, false), true);
+    assert.equal(showsReviewAction({ requiresApproval: false }, false, false), false);
   });
 });

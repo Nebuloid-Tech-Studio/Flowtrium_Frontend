@@ -79,7 +79,11 @@ export default function ReviewActionsCard({
   const rejectLabel = isReopen ? "Reopen Task" : "Request Revision";
   const rejectPendingLabel = isReopen ? "Reopening..." : "Sending back...";
 
-  const hasContent = showSubmit || showWaiting || showApprove || showReject || !!designNotice || withdrawnNotice;
+  // Under review, the assignee submits the required designs that were never submitted: the review is waiting for them.
+  const showSubmitBlocking =
+    isAssignee && isUnderReview && !isCompleted && (designs ?? []).some((d) => d.canSubmitUnsubmitted === true);
+  const hasContent =
+    showSubmit || showWaiting || showApprove || showReject || !!designNotice || withdrawnNotice || showSubmitBlocking;
   if (!hasContent) return null;
 
   function openReject() {
@@ -121,24 +125,40 @@ export default function ReviewActionsCard({
         </h3>
         <div className="space-y-2">
           {withdrawnNotice && (
-            <div role="status" className="rounded-lg border border-[#D8DCE8] bg-[#F9FAFB] px-3 py-2.5 text-[12px] text-[#374151]">
+            <output className="block rounded-lg border border-[#D8DCE8] bg-[#F9FAFB] px-3 py-2.5 text-[12px] text-[#374151]">
               All previously submitted designs have been withdrawn by the assignee.
-            </div>
+            </output>
           )}
           {designNotice && (
-            <div
-              role="status"
-              className="rounded-lg border border-[#F59E0B]/30 bg-[#FEF3C7] px-3 py-2.5 text-[12px] text-[#92400E]"
-            >
+            <output className="block rounded-lg border border-[#F59E0B]/30 bg-[#FEF3C7] px-3 py-2.5 text-[12px] text-[#92400E]">
               <p className="font-semibold">{designNotice.title}</p>
               <p className="mt-1">{designNotice.body}</p>
-            </div>
+            </output>
           )}
           {showWaiting && (
             <div className="flex items-center gap-2 rounded-lg border border-[#F59E0B]/30 bg-[#FEF3C7] px-3 py-2.5 text-[12px] font-medium text-[#B45309]">
               <Clock className="h-4 w-4 shrink-0" />
               Waiting for {waitingFor ?? "Project Manager"} Review
             </div>
+          )}
+          {showSubmitBlocking && (
+            <p className="text-[12px] text-[#6B7280]">
+              A required design was never submitted. Submit it so the review can approve the task.
+            </p>
+          )}
+          {showSubmitBlocking && (
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                submitMutation.mutate(undefined, { onError: (err) => setError(getErrorMessage(err)) });
+              }}
+              disabled={submitMutation.isPending}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#030526] px-3 py-2 text-[12px] font-medium text-white hover:bg-[#0a0f3a] transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {submitMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              {submitMutation.isPending ? "Submitting..." : "Submit required design"}
+            </button>
           )}
           {showSubmit && draftCount > 0 && (
             <p className="text-[12px] text-[#6B7280]">
