@@ -125,18 +125,15 @@ export default function ReviewActionsCard({
         </h3>
         <div className="space-y-2">
           {withdrawnNotice && (
-            <div role="status" className="rounded-lg border border-[#D8DCE8] bg-[#F9FAFB] px-3 py-2.5 text-[12px] text-[#374151]">
+            <output className="block rounded-lg border border-[#D8DCE8] bg-[#F9FAFB] px-3 py-2.5 text-[12px] text-[#374151]">
               All previously submitted designs have been withdrawn by the assignee.
-            </div>
+            </output>
           )}
           {designNotice && (
-            <div
-              role="status"
-              className="rounded-lg border border-[#F59E0B]/30 bg-[#FEF3C7] px-3 py-2.5 text-[12px] text-[#92400E]"
-            >
+            <output className="block rounded-lg border border-[#F59E0B]/30 bg-[#FEF3C7] px-3 py-2.5 text-[12px] text-[#92400E]">
               <p className="font-semibold">{designNotice.title}</p>
               <p className="mt-1">{designNotice.body}</p>
-            </div>
+            </output>
           )}
           {showWaiting && (
             <div className="flex items-center gap-2 rounded-lg border border-[#F59E0B]/30 bg-[#FEF3C7] px-3 py-2.5 text-[12px] font-medium text-[#B45309]">

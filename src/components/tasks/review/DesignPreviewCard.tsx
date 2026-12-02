@@ -15,11 +15,13 @@ import {
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { withdrawDeliverable } from "@/services/deliverable.service";
 import { refreshReview } from "@/hooks/use-task-review";
 import { submitTaskForReview } from "@/services/task.service";
-import { returnDeliverableToContributor } from "@/services/deliverable.service";
-import { deleteEmptyDeliverable } from "@/services/deliverable.service";
+import {
+  deleteEmptyDeliverable,
+  returnDeliverableToContributor,
+  withdrawDeliverable,
+} from "@/services/deliverable.service";
 import DesignRevisionActions from "@/components/approvals/DesignRevisionActions";
 import BlobImage from "@/components/ui/BlobImage";
 import Card from "@/components/ui/Card";
@@ -539,7 +541,7 @@ export default function DesignPreviewCard({
                           Remove empty design
                         </button>
                       )}
-                      {showsReviewAction(d, isDraftVersion, submitted) && (
+                      {showsReviewAction(d, isDraftVersion, submitted !== null) && (
                         <button
                           type="button"
                           onClick={() =>
