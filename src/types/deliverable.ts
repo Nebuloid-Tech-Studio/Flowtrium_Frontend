@@ -79,6 +79,12 @@ export interface DeliverableListItem {
   name: string;
   /** Removed from the active submission (no longer a required approval). Its history is kept. */
   withdrawn?: boolean;
+  /** The assignee may remove this design: it has no versions at all. */
+  canDeleteEmpty?: boolean;
+  /** The assignee may upload the required design that was never submitted (the review waits for it). */
+  canUploadUnsubmitted?: boolean;
+  /** The assignee may submit this never-submitted required design, with their draft, while the task is in review. */
+  canSubmitUnsubmitted?: boolean;
   /** Who contributed, from the persisted submission records (never from the current assignee). */
   attribution?: { originalContributor: string | null; latestSubmittedBy: string | null };
   description: string | null;

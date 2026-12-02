@@ -125,3 +125,21 @@ describe("design feedback", () => {
     assert.equal(designFeedback(null), null);
   });
 });
+
+// A removed design is never an active item: it sits in its own collapsed section, last, whatever its last status was.
+describe("removed designs", () => {
+  it("groups a removed design as removed, even when its last decision was an approval", () => {
+    const removed = { ...design("r", "APPROVED"), withdrawn: true };
+    assert.equal(designSectionOf(removed), "removed");
+  });
+
+  it("keeps removed designs out of pending and approved, and lists the section last", () => {
+    const groups = groupDesignsBySection([
+      { ...design("p", "PENDING_APPROVAL"), withdrawn: false },
+      { ...design("r", "PENDING_APPROVAL"), withdrawn: true },
+      design("a", "APPROVED"),
+    ]);
+    assert.deepEqual(groups.map((g) => g.key), ["pending", "approved", "removed"]);
+    assert.deepEqual(groups.find((g) => g.key === "pending")?.items.map((d) => d.id), ["p"]);
+  });
+});

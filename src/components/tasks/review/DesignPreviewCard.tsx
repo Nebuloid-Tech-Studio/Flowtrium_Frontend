@@ -19,6 +19,8 @@ import { withdrawDeliverable } from "@/services/deliverable.service";
 import { refreshReview } from "@/hooks/use-task-review";
 import { submitTaskForReview } from "@/services/task.service";
 import { returnDeliverableToContributor } from "@/services/deliverable.service";
+import { deleteEmptyDeliverable } from "@/services/deliverable.service";
+import { submitTaskForReview } from "@/services/task.service";
 import DesignRevisionActions from "@/components/approvals/DesignRevisionActions";
 import BlobImage from "@/components/ui/BlobImage";
 import Card from "@/components/ui/Card";
@@ -76,6 +78,7 @@ const SECTION_STYLE: Record<DesignSectionKey, { box: string; dot: string }> = {
   rejected: { box: "border-[#F8C4C4] bg-[#FFF7F7]", dot: "bg-[#EF4444]" },
   drafts: { box: "border-dashed border-[#C9CDD8] bg-[#FAFBFC]", dot: "bg-[#9CA3AF]" },
   other: { box: "border-[#E5E7EB] bg-[#FAFBFC]", dot: "bg-[#6B7280]" },
+  removed: { box: "border-[#E5E7EB] bg-[#F9FAFB]", dot: "bg-[#D1D5DB]" },
 };
 
 function isApiUrl(url: string): boolean {
@@ -166,6 +169,16 @@ export default function DesignPreviewCard({
   const uploadMutation = useUploadDesignVersion(taskId);
   const integrateMutation = useIntegrateDesign(taskId, parentTaskId);
   const removeDraftMutation = useRemoveDraft(taskId);
+  // Resolve a required design that was never submitted: remove an empty one, or submit the assignee's draft in review.
+  const deleteEmptyMutation = useMutation({
+    mutationFn: (deliverableId: string) => deleteEmptyDeliverable(taskId, deliverableId),
+    onSuccess: () => refreshReview(queryClient, taskId),
+  });
+  const submitUnsubmittedMutation = useMutation({
+    mutationFn: () => submitTaskForReview(taskId),
+    onSuccess: () => refreshReview(queryClient, taskId),
+  });
+  const [showRemoved, setShowRemoved] = useState(false);
   const returnMutation = useMutation({
     mutationFn: (deliverableId: string) => returnDeliverableToContributor(taskId, deliverableId),
     onSuccess: () => refreshReview(queryClient, taskId),
@@ -381,6 +394,15 @@ export default function DesignPreviewCard({
                     Reviewers can&apos;t see drafts. Submit for Review sends your drafts to them.
                   </p>
                 )}
+                {section.key === "removed" && !showRemoved ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowRemoved(true)}
+                    className="text-[12px] font-medium text-[#5F6799] hover:underline"
+                  >
+                    Show {section.items.length} removed {section.items.length === 1 ? "design" : "designs"}
+                  </button>
+                ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {section.items.map((d) => {
               const version = d.latestVersion;
@@ -448,7 +470,11 @@ export default function DesignPreviewCard({
                             : "No version yet"}
                         </p>
                       </div>
-                      <StatusChip status={version?.approvalStatus || d.approvalStatus} />
+                      {d.withdrawn ? (
+                        <span className="rounded-full bg-[#E5E7EB] px-2 py-0.5 text-[10px] font-medium text-[#374151]">Removed</span>
+                      ) : (
+                        <StatusChip status={version?.approvalStatus || d.approvalStatus} />
+                      )}
                     </div>
                     {submitted && (
                       <p className="mt-1.5 text-[11px] text-[#6B7280]">
@@ -469,7 +495,51 @@ export default function DesignPreviewCard({
                       </p>
                     )}
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                      {d.requiresApproval && (!isDraftVersion || submitted) && (
+                      {d.withdrawn && (
+                        <button
+                          type="button"
+                          onClick={() => router.push(`/approvals/${taskId}/${d.id}`)}
+                          className="inline-flex h-7 items-center justify-center gap-1 rounded-md border border-[#D8DCE8] bg-white px-2 text-[11px] font-medium text-[#5F6799] hover:bg-gray-50 transition-colors"
+                        >
+                          View history
+                        </button>
+                      )}
+                      {d.canUploadUnsubmitted && (
+                        <button
+                          type="button"
+                          onClick={() => openModal({ mode: "version", deliverable: d })}
+                          className="inline-flex h-7 items-center justify-center gap-1 rounded-md border border-[#5665F8] bg-white px-2 text-[11px] font-medium text-[#3B45C9] hover:bg-[#F5F6FF] transition-colors"
+                        >
+                          <Upload className="h-3 w-3" />
+                          Upload design
+                        </button>
+                      )}
+                      {d.canSubmitUnsubmitted && (
+                        <button
+                          type="button"
+                          onClick={() => submitUnsubmittedMutation.mutate(undefined, { onError: (err) => setActionError(getErrorMessage(err)) })}
+                          disabled={submitUnsubmittedMutation.isPending}
+                          className="inline-flex h-7 items-center justify-center gap-1 rounded-md bg-[#030526] px-2 text-[11px] font-medium text-white hover:bg-[#0a0f3a] transition-colors disabled:opacity-50"
+                        >
+                          Submit design for review
+                        </button>
+                      )}
+                      {d.canDeleteEmpty && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!window.confirm(`Remove "${d.name}"? It has no files, so nothing is lost.`)) return;
+                            setActionError(null);
+                            deleteEmptyMutation.mutate(d.id, { onError: (err) => setActionError(getErrorMessage(err)) });
+                          }}
+                          disabled={deleteEmptyMutation.isPending}
+                          className="inline-flex h-7 items-center justify-center gap-1 rounded-md border border-[#FECACA] bg-white px-2 text-[11px] font-medium text-[#DC2626] hover:bg-[#FEF2F2] transition-colors disabled:opacity-50"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          Remove empty design
+                        </button>
+                      )}
+                      {d.requiresApproval && !d.withdrawn && (!isDraftVersion || submitted) && (
                         <button
                           type="button"
                           onClick={() =>
@@ -595,6 +665,7 @@ export default function DesignPreviewCard({
               );
             })}
                 </div>
+                )}
               </section>
             ))}
           </div>

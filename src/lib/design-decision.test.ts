@@ -105,3 +105,18 @@ describe("task-level review waits for required designs", () => {
   });
 });
 
+describe("an unsubmitted required design is named and resolvable", () => {
+  it("names the design and says what resolves it", () => {
+    const notice = designGateNotice({
+      requiredCount: 1,
+      approvedCount: 0,
+      blockingCount: 1,
+      awaitingMyReviewCount: 0,
+      revisionRequiredCount: 0,
+      satisfied: false,
+      blockingDesigns: [{ name: "Empty design", reason: "NOT_SUBMITTED" }],
+    });
+    assert.equal(notice?.title, "A required design has not been submitted.");
+    assert.match(notice?.body ?? "", /^Empty design: upload it and submit it for review, or remove it/);
+  });
+});
