@@ -89,3 +89,14 @@ export function designFeedback(
   if (version.approvalStatus === "CHANGES_REQUESTED") return { label: "Feedback", text };
   return null;
 }
+
+/**
+ * Whether the card offers Review (or History, once submitted). A removed design never offers it: its history is read-only.
+ */
+export function showsReviewAction(
+  design: { requiresApproval: boolean; withdrawn?: boolean },
+  isDraftVersion: boolean,
+  submitted: boolean,
+): boolean {
+  return design.requiresApproval && !design.withdrawn && (!isDraftVersion || submitted);
+}

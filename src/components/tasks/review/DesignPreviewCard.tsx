@@ -20,7 +20,6 @@ import { refreshReview } from "@/hooks/use-task-review";
 import { submitTaskForReview } from "@/services/task.service";
 import { returnDeliverableToContributor } from "@/services/deliverable.service";
 import { deleteEmptyDeliverable } from "@/services/deliverable.service";
-import { submitTaskForReview } from "@/services/task.service";
 import DesignRevisionActions from "@/components/approvals/DesignRevisionActions";
 import BlobImage from "@/components/ui/BlobImage";
 import Card from "@/components/ui/Card";
@@ -28,6 +27,7 @@ import {
   designFeedback,
   expiredFileNotice,
   groupDesignsBySection,
+  showsReviewAction,
   type DesignSectionKey,
 } from "@/lib/design-sections";
 import { BASE_URL, decodeAccessToken, getAccessToken } from "@/lib/utils";
@@ -539,7 +539,7 @@ export default function DesignPreviewCard({
                           Remove empty design
                         </button>
                       )}
-                      {d.requiresApproval && !d.withdrawn && (!isDraftVersion || submitted) && (
+                      {showsReviewAction(d, isDraftVersion, submitted) && (
                         <button
                           type="button"
                           onClick={() =>

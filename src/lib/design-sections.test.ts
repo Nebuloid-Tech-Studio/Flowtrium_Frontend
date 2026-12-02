@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { designFeedback, designSectionOf, expiredFileNotice, groupDesignsBySection } from "./design-sections";
+import { designFeedback, designSectionOf, expiredFileNotice, groupDesignsBySection, showsReviewAction } from "./design-sections";
 import type { DeliverableApprovalState } from "@/types/deliverable";
 
 type Status = DeliverableApprovalState | null;
@@ -141,5 +141,17 @@ describe("removed designs", () => {
     ]);
     assert.deepEqual(groups.map((g) => g.key), ["pending", "approved", "removed"]);
     assert.deepEqual(groups.find((g) => g.key === "pending")?.items.map((d) => d.id), ["p"]);
+  });
+});
+
+describe("the Review action", () => {
+  it("is never offered for a removed design, whatever its last status was", () => {
+    assert.equal(showsReviewAction({ requiresApproval: true, withdrawn: true }, false, true), false);
+    assert.equal(showsReviewAction({ requiresApproval: true, withdrawn: true }, false, false), false);
+  });
+
+  it("is offered for an active submitted design that needs a decision", () => {
+    assert.equal(showsReviewAction({ requiresApproval: true, withdrawn: false }, false, false), true);
+    assert.equal(showsReviewAction({ requiresApproval: false }, false, false), false);
   });
 });

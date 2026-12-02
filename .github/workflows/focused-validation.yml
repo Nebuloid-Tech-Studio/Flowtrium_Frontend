@@ -1,7 +1,8 @@
 name: Focused validation (temporary)
 
-# Temporary, narrow validation of the design workflow. It runs only on validate/* branches and deploys nothing. It reuses
-# the typecheck, lint and unit-test commands of live-screens-frontend-ci.yml; the full build runs in the full CI cycle.
+# Temporary, narrow validation of the design workflow. It runs only on validate/* branches and deploys nothing. Each check
+# is its own step and runs even when an earlier check failed, so every result is reported. The final step fails if any
+# check failed; nothing is suppressed.
 on:
   push:
     branches:
@@ -12,9 +13,9 @@ permissions:
 
 jobs:
   focused:
-    name: Focused validation (typecheck, lint and design workflow tests)
+    name: Focused validation (typecheck, lint, design workflow tests, production build)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     env:
       NEXT_PUBLIC_API_URL: https://api.flowtrium.example.test
     steps:
@@ -25,12 +26,16 @@ jobs:
           cache: npm
       - run: npm ci
 
-      - name: Typecheck
+      - id: typecheck
+        name: Typecheck
+        if: always()
         run: |
           npx next typegen
           npx tsc --noEmit
 
-      - name: Lint the changed design files
+      - id: lint
+        name: Lint the changed design files
+        if: always()
         run: |
           npx biome lint --diagnostic-level=error \
             src/components/tasks/review/DesignPreviewCard.tsx \
@@ -40,5 +45,25 @@ jobs:
             src/services/deliverable.service.ts \
             src/types/deliverable.ts
 
-      - name: Design workflow unit tests
+      - id: unit
+        name: Design workflow unit tests
+        if: always()
         run: npx --yes tsx@4 --test src/lib/design-sections.test.ts src/lib/design-decision.test.ts
+
+      - id: build
+        name: Production build
+        if: always()
+        run: npx next build
+
+      - name: Report the independent results
+        if: always()
+        run: |
+          echo "typecheck: ${{ steps.typecheck.outcome }}"
+          echo "lint: ${{ steps.lint.outcome }}"
+          echo "unit: ${{ steps.unit.outcome }}"
+          echo "build: ${{ steps.build.outcome }}"
+          if [ "${{ steps.typecheck.outcome }}" != "success" ] || [ "${{ steps.lint.outcome }}" != "success" ] || [ "${{ steps.unit.outcome }}" != "success" ] || [ "${{ steps.build.outcome }}" != "success" ]; then
+            echo "One or more checks failed."
+            exit 1
+          fi
+          echo "All checks passed."
