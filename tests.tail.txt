@@ -1,0 +1,120 @@
+    1..3
+ok 47 - navigation from hierarchy rows
+  ---
+  duration_ms: 0.804562
+  type: 'suite'
+  ...
+# Subtest: returned work in lists, subtask rows and detail views
+    # Subtest: shows 40% and Revision Required in a list or subtask row
+    ok 1 - shows 40% and Revision Required in a list or subtask row
+      ---
+      duration_ms: 0.652877
+      ...
+    # Subtest: agrees with the detail page, which reads the same return from the review timeline
+    ok 2 - agrees with the detail page, which reads the same return from the review timeline
+      ---
+      duration_ms: 0.338832
+      ...
+    # Subtest: leaves a newly assigned task at 20% with its own status
+    ok 3 - leaves a newly assigned task at 20% with its own status
+      ---
+      duration_ms: 0.171244
+      ...
+    # Subtest: never relabels or lowers completed work
+    ok 4 - never relabels or lowers completed work
+      ---
+      duration_ms: 0.165345
+      ...
+    1..4
+ok 48 - returned work in lists, subtask rows and detail views
+  ---
+  duration_ms: 2.116746
+  type: 'suite'
+  ...
+# Subtest: task tabs
+    # Subtest: has Ongoing first
+    ok 1 - has Ongoing first
+      ---
+      duration_ms: 0.901997
+      ...
+    # Subtest: keeps Under Review and Revision Required within Ongoing
+    ok 2 - keeps Under Review and Revision Required within Ongoing
+      ---
+      duration_ms: 0.171233
+      ...
+    # Subtest: asks for returned work by workflow, and any other status by its id
+    ok 3 - asks for returned work by workflow, and any other status by its id
+      ---
+      duration_ms: 0.172385
+      ...
+    1..3
+ok 49 - task tabs
+  ---
+  duration_ms: 2.027995
+  type: 'suite'
+  ...
+# Subtest: an overdue deadline
+    # Subtest: is never shown for completed work
+    ok 1 - is never shown for completed work
+      ---
+      duration_ms: 0.159086
+      ...
+    # Subtest: starts the day after the deadline
+    ok 2 - starts the day after the deadline
+      ---
+      duration_ms: 0.097454
+      ...
+    1..2
+ok 50 - an overdue deadline
+  ---
+  duration_ms: 0.402687
+  type: 'suite'
+  ...
+# Subtest: Activity Tracking: who is working now
+    # Subtest: counts an open session with a fresh heartbeat as working
+    ok 1 - counts an open session with a fresh heartbeat as working
+      ---
+      duration_ms: 0.575562
+      ...
+    # Subtest: does not count an open session whose heartbeat is stale, even though it has no end time
+    ok 2 - does not count an open session whose heartbeat is stale, even though it has no end time
+      ---
+      duration_ms: 0.167157
+      ...
+    # Subtest: does not count a session WorkZen did not confirm as fresh
+    ok 3 - does not count a session WorkZen did not confirm as fresh
+      ---
+      duration_ms: 0.106958
+      ...
+    # Subtest: does not count a session that has ended
+    ok 4 - does not count a session that has ended
+      ---
+      duration_ms: 0.159486
+      ...
+    1..4
+ok 51 - Activity Tracking: who is working now
+  ---
+  duration_ms: 1.74187
+  type: 'suite'
+  ...
+# Subtest: Activity Tracking: the date window
+    # Subtest: moves a date forward and backward across month and year boundaries
+    ok 1 - moves a date forward and backward across month and year boundaries
+      ---
+      duration_ms: 0.357119
+      ...
+    1..1
+ok 52 - Activity Tracking: the date window
+  ---
+  duration_ms: 0.44538
+  type: 'suite'
+  ...
+1..52
+# tests 192
+# suites 52
+# pass 192
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5452.638543
