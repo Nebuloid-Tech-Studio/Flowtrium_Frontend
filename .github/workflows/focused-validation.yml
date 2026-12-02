@@ -1,0 +1,44 @@
+name: Focused validation (temporary)
+
+# Temporary, narrow validation of the design workflow. It runs only on validate/* branches and deploys nothing. It reuses
+# the typecheck, lint and unit-test commands of live-screens-frontend-ci.yml; the full build runs in the full CI cycle.
+on:
+  push:
+    branches:
+      - validate/**
+
+permissions:
+  contents: read
+
+jobs:
+  focused:
+    name: Focused validation (typecheck, lint and design workflow tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_API_URL: https://api.flowtrium.example.test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+
+      - name: Typecheck
+        run: |
+          npx next typegen
+          npx tsc --noEmit
+
+      - name: Lint the changed design files
+        run: |
+          npx biome lint --diagnostic-level=error \
+            src/components/tasks/review/DesignPreviewCard.tsx \
+            src/components/tasks/review/ReviewActionsCard.tsx \
+            src/lib/design-decision.ts \
+            src/lib/design-sections.ts \
+            src/services/deliverable.service.ts \
+            src/types/deliverable.ts
+
+      - name: Design workflow unit tests
+        run: npx --yes tsx@4 --test src/lib/design-sections.test.ts src/lib/design-decision.test.ts
