@@ -1,0 +1,2 @@
+148:    # Subtest: shows an error for a failed request, and never a count or a zero for it
+149:    ok 4 - shows an error for a failed request, and never a count or a zero for it
