@@ -24,9 +24,15 @@ export function reopenReasonIsValid(reason: string): boolean {
   return reason.trim().length >= REOPEN_REASON_MIN_LENGTH;
 }
 
-/** Whether the page shows "Create Revision Subtask" for this version: the server flags it for this viewer. */
-export function showsCreateRevision(version: { canCreateRevision?: boolean } | null | undefined): boolean {
-  return version?.canCreateRevision === true;
+/**
+ * Whether the page shows "Request Revision": the server flags the design for this viewer, and the version looked at is the
+ * one that was sent back. An older version is never revised.
+ */
+export function showsRequestRevision(
+  design: { canRequestRevision?: boolean; latestVersionNumber: number | null },
+  version: { versionNumber: number } | null | undefined,
+): boolean {
+  return design.canRequestRevision === true && !!version && version.versionNumber === design.latestVersionNumber;
 }
 
 /** Whether the page shows "Change decision" for this version: the server flags it for this viewer. */

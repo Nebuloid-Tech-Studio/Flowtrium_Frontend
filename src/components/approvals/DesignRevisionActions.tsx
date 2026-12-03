@@ -1,21 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, Loader2, Plus, RotateCcw } from "lucide-react";
-import TaskFormModal, { type TaskFormData } from "@/components/tasks/TaskFormModal";
-import { authFetch } from "@/lib/utils";
-import { reopenReasonIsValid, showsChangeDecision, showsCreateRevision } from "@/lib/design-decision";
+import { ChevronDown, Loader2, RotateCcw } from "lucide-react";
+import AssignWorkDialog from "@/components/tasks/review/AssignWorkDialog";
+import { reopenReasonIsValid, showsChangeDecision, showsRequestRevision } from "@/lib/design-decision";
 import {
-  createRevisionSubtask,
   listRevisionSubtasks,
   reopenDeliverableVersion,
   type RevisionSubtaskSummary,
 } from "@/services/deliverable.service";
-import type { DeliverableVersion } from "@/types/deliverable";
-import type { TaskFilterOption } from "@/hooks/use-task-filter-options";
-
-const NO_STATUSES: TaskFilterOption[] = [];
+import { requestRevision } from "@/services/work-history.service";
+import type { DeliverableListItem, DeliverableVersion } from "@/types/deliverable";
 
 type ReopenTarget = "PENDING_APPROVAL" | "CHANGES_REQUESTED" | "REJECTED";
 
@@ -27,12 +23,7 @@ const REOPEN_OPTIONS: Array<{ target: ReopenTarget; label: string; hint: string 
 
 export interface DesignRevisionActionsProps {
   taskId: string;
-  deliverableId: string;
-  deliverableName: string;
-  projectId: string;
-  projectName: string;
-  parentDeadline: string | null;
-  parentPriority: string | null;
+  design: DeliverableListItem;
   /** The parent task is completed. A decision change then also reopens the task (the server allows that to the Owner only). */
   taskCompleted?: boolean;
   /** The version being looked at. Its server flags decide which actions show. */
@@ -41,41 +32,30 @@ export interface DesignRevisionActionsProps {
   onChanged: () => void;
 }
 
-/** A key for one creation request. Made when the form opens and resent unchanged on retry. */
-function newRequestKey(): string {
-  return globalThis.crypto.randomUUID();
-}
-
 /**
- * The actions on a design's decision: create a revision subtask for a rejected or changes-requested version, and change
- * an approved decision (reopen, request changes, reject). Each action appears only when the server flags it for this
- * viewer; the server checks again on every request. Linked revision subtasks are listed for the people who may open them.
+ * The actions on a design's decision: request a revision of a rejected or changes-requested design, and change an approved
+ * decision (reopen, request changes, reject). A revision reopens the work the design belongs to, with its current assignee
+ * or another one. Each action appears only when the server flags it for this viewer; the server checks again on every
+ * request. Revision subtasks made in the past stay listed for the people who may open them.
  */
 export default function DesignRevisionActions({
   taskId,
-  deliverableId,
-  deliverableName,
-  projectId,
-  projectName,
-  parentDeadline,
-  parentPriority,
+  design,
   taskCompleted = false,
   version,
   onChanged,
 }: DesignRevisionActionsProps) {
+  const deliverableId = design.id;
+  const deliverableName = design.name;
   const [linked, setLinked] = useState<RevisionSubtaskSummary[] | null>(null);
   const [linkedError, setLinkedError] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [reopenTarget, setReopenTarget] = useState<ReopenTarget | null>(null);
   const [revisionOpen, setRevisionOpen] = useState(false);
-  const [revisionKey, setRevisionKey] = useState(newRequestKey);
-  const [assignees, setAssignees] = useState<TaskFilterOption[]>([]);
-  const [notice, setNotice] = useState<{ text: string; subtaskId?: string } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const versionId = version?.id ?? null;
-  const noticeSubtaskId = notice?.subtaskId ?? null;
 
-  // The list is read when the design or version changes, and after a revision subtask is created.
   useEffect(() => {
     let cancelled = false;
     listRevisionSubtasks(taskId, deliverableId)
@@ -91,56 +71,24 @@ export default function DesignRevisionActions({
     return () => {
       cancelled = true;
     };
-  }, [taskId, deliverableId, versionId, noticeSubtaskId]);
-
-  // The form's defaults and lists are kept stable, so a re-render never wipes what the reviewer is typing.
-  const projectOptions = useMemo<TaskFilterOption[]>(() => [{ id: projectId, name: projectName }], [projectId, projectName]);
-  const revisionDefaults = useMemo(
-    () => ({
-      title: `Revision — ${deliverableName}`,
-      description: version?.decisionComment ?? "",
-      assigneeId: String(version?.submittedBy ?? version?.uploadedBy ?? ""),
-      priority: parentPriority ?? "MEDIUM",
-      deadline: parentDeadline ?? "",
-    }),
-    [deliverableName, version?.decisionComment, version?.submittedBy, version?.uploadedBy, parentPriority, parentDeadline],
-  );
-
-  // People who may be given a revision subtask: the same list the subtask form uses.
-  useEffect(() => {
-    if (!revisionOpen) return;
-    let cancelled = false;
-    authFetch(`/tasks/${taskId}/subtask-assignees`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (cancelled || !json?.data) return;
-        setAssignees(
-          (json.data as { id: number; name: string }[]).map((p) => ({ id: String(p.id), name: p.name })),
-        );
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [revisionOpen, taskId]);
+  }, [taskId, deliverableId, versionId]);
 
   if (!version) return null;
 
   return (
     <div className="flex w-full flex-col gap-2">
       <div className="flex flex-wrap items-center justify-end gap-2">
-        {showsCreateRevision(version) && (
+        {showsRequestRevision(design, version) && (
           <button
             type="button"
             onClick={() => {
               setNotice(null);
-              setRevisionKey(newRequestKey());
               setRevisionOpen(true);
             }}
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#5665F8] bg-white px-4 text-[13px] font-medium text-[#3B45C9] transition-colors hover:bg-[#F5F6FF] focus-visible:outline-2 focus-visible:outline-[#5665F8]"
           >
-            <Plus className="h-3.5 w-3.5" />
-            Create Revision Subtask
+            <RotateCcw className="h-3.5 w-3.5" />
+            Request Revision
           </button>
         )}
         {showsChangeDecision(version) && (
@@ -182,14 +130,25 @@ export default function DesignRevisionActions({
         )}
       </div>
 
+      {design.revisionRequest && (
+        <p className="text-right text-xs font-medium text-[#B45309]">
+          Revision {design.revisionRequest.round} requested
+          {design.revisionRequest.versionNumber !== null ? ` on v${design.revisionRequest.versionNumber}` : ""}
+          {design.fromSubtask ? ". It is being corrected on the subtask." : ". Waiting for the corrected version."}
+          {design.fromSubtask && design.originSubtaskId && (
+            <>
+              {" "}
+              <Link href={`/tasks/${taskId}/subtasks/${design.originSubtaskId}`} className="underline">
+                Open the subtask
+              </Link>
+            </>
+          )}
+        </p>
+      )}
+
       {notice && (
         <p role="status" className="text-right text-xs font-medium text-[#047857]">
-          {notice.text}{" "}
-          {notice.subtaskId && (
-            <Link href={`/tasks/${taskId}/subtasks/${notice.subtaskId}`} className="underline">
-              Open the revision subtask
-            </Link>
-          )}
+          {notice}
         </p>
       )}
 
@@ -207,38 +166,24 @@ export default function DesignRevisionActions({
         </ul>
       )}
 
-      <TaskFormModal
-        open={revisionOpen}
-        mode="create"
-        type="subtask"
-        onClose={() => setRevisionOpen(false)}
-        selectedProjectId={projectId}
-        projects={projectOptions}
-        statuses={NO_STATUSES}
-        assignees={assignees}
-        parentDeadline={parentDeadline}
-        initialValues={revisionDefaults}
-        onSubmit={async (data: TaskFormData) => {
-          if (!version) return;
-          const res = await createRevisionSubtask(taskId, deliverableId, {
-            versionId: version.id,
-            idempotencyKey: revisionKey,
-            title: data.title,
-            description: data.description || null,
-            assigneeId: data.assigneeId ? Number(data.assigneeId) : null,
-            priority: data.priority || null,
-            deadline: data.deadline || null,
-          });
-          setRevisionOpen(false);
-          setNotice({
-            text: res.data?.created === false
-              ? "This revision subtask was already created."
-              : "Revision subtask created and assigned.",
-            subtaskId: res.data?.subtaskId,
-          });
-          onChanged();
-        }}
-      />
+      {revisionOpen && (
+        <AssignWorkDialog
+          mode="revision"
+          title={`Request a revision of ${deliverableName}`}
+          workTaskId={design.originSubtaskId ?? taskId}
+          onClose={() => setRevisionOpen(false)}
+          onConfirm={async (choice) => {
+            const result = await requestRevision(taskId, { deliverableId, versionId: version.id, ...choice });
+            const where = result.taskId === taskId ? "This work" : "The subtask";
+            setNotice(
+              result.created
+                ? `Revision requested. ${where} is open for the correction.`
+                : "This revision was already requested.",
+            );
+            onChanged();
+          }}
+        />
+      )}
 
       <ReopenDialog
         target={reopenTarget}
@@ -250,14 +195,13 @@ export default function DesignRevisionActions({
         onClose={() => setReopenTarget(null)}
         onDone={(target) => {
           setReopenTarget(null);
-          setNotice({
-            text:
-              target === "PENDING_APPROVAL"
-                ? "Design reopened for review."
-                : target === "CHANGES_REQUESTED"
-                  ? "Changes requested. The earlier approval is no longer the current decision."
-                  : "Design rejected. The earlier approval is no longer the current decision.",
-          });
+          setNotice(
+            target === "PENDING_APPROVAL"
+              ? "Design reopened for review."
+              : target === "CHANGES_REQUESTED"
+                ? "Changes requested. The earlier approval is no longer the current decision."
+                : "Design rejected. The earlier approval is no longer the current decision.",
+          );
           onChanged();
         }}
       />

@@ -32,6 +32,7 @@ import {
   showsReviewAction,
   type DesignSectionKey,
 } from "@/lib/design-sections";
+import { versionLabel } from "@/lib/work-history";
 import { BASE_URL, decodeAccessToken, getAccessToken } from "@/lib/utils";
 import {
   useCreateDesignDeliverable,
@@ -122,9 +123,11 @@ function StatusChip({ status }: { status: DeliverableApprovalState | null }) {
 }
 
 // Outside a review round a new version can be prepared for anything not yet approved. It stays a private draft until
-// the task is submitted. During a round the server refuses uploads, so nothing is offered then.
-function canUploadVersion(status: DeliverableApprovalState | null): boolean {
-  return status !== "APPROVED";
+// the task is submitted. During a round the server refuses uploads, so nothing is offered then. An approved design takes a
+// new version once a later review asked for a revision of it. A design that came from a subtask is corrected there.
+function canUploadVersion(d: DeliverableListItem): boolean {
+  if (d.fromSubtask) return false;
+  return !!d.revisionRequest || (d.latestVersion?.approvalStatus ?? d.approvalStatus) !== "APPROVED";
 }
 
 type ModalTarget =
@@ -137,10 +140,6 @@ export interface DesignDecisionContext {
   isSubtask?: boolean;
   /** The subtask's current assignee (context only; attribution comes from the submission records). */
   assigneeName?: string | null;
-  projectId: string;
-  projectName: string;
-  parentDeadline: string | null;
-  parentPriority: string | null;
   taskCompleted: boolean;
 }
 
@@ -161,7 +160,7 @@ export default function DesignPreviewCard({
   /** Set on a subtask: its approved designs can be copied into this parent task. */
   parentTaskId?: string | null;
   canIntegrate?: boolean;
-  /** When given, each design shows Change Decision / Create Revision Subtask and its linked revision subtasks. */
+  /** When given, each design shows Request Revision and Change Decision, with any earlier revision subtasks. */
   decisionContext?: DesignDecisionContext | null;
 }) {
   const router = useRouter();
@@ -468,7 +467,7 @@ export default function DesignPreviewCard({
                         )}
                         <p className="text-[10px] text-[#9CA3AF]">
                           {version
-                            ? `v${version.versionNumber} • ${formatDate(version.createdAt)}`
+                            ? `${versionLabel(version.versionNumber)} • ${formatDate(version.createdAt)}`
                             : "No version yet"}
                         </p>
                       </div>
@@ -478,6 +477,12 @@ export default function DesignPreviewCard({
                         <StatusChip status={version?.approvalStatus || d.approvalStatus} />
                       )}
                     </div>
+                    {d.revisionRequest?.feedback && !d.fromSubtask && version?.approvalStatus === "APPROVED" && (
+                      <p className="mt-1.5 whitespace-pre-wrap break-words text-[11px] text-[#4B5563]">
+                        <span className="font-medium text-[#B45309]">Revision requested: </span>
+                        {d.revisionRequest.feedback}
+                      </p>
+                    )}
                     {submitted && (
                       <p className="mt-1.5 text-[11px] text-[#6B7280]">
                         Submitted v{submitted.versionNumber}
@@ -631,14 +636,14 @@ export default function DesignPreviewCard({
                           Return to Contributor
                         </button>
                       )}
-                      {((canDraft && canUploadVersion(version?.approvalStatus || d.approvalStatus)) || version?.canRevise) && (
+                      {((canDraft && canUploadVersion(d)) || version?.canRevise) && (
                         <button
                           type="button"
                           onClick={() => openModal({ mode: "version", deliverable: d })}
                           className="inline-flex h-7 items-center justify-center gap-1 rounded-md border border-[#D8DCE8] bg-white px-2 text-[11px] font-medium text-[#5F6799] hover:bg-gray-50 transition-colors"
                         >
                           <Upload className="h-3 w-3" />
-                          {isDraftVersion ? "Replace" : "New Version"}
+                          {isDraftVersion ? "Replace" : "Upload New Version"}
                         </button>
                       )}
                     </div>
@@ -646,19 +651,10 @@ export default function DesignPreviewCard({
                       <div className="mt-2">
                         <DesignRevisionActions
                           taskId={taskId}
-                          deliverableId={d.id}
-                          deliverableName={d.name}
-                          projectId={decisionContext.projectId}
-                          projectName={decisionContext.projectName}
-                          parentDeadline={decisionContext.parentDeadline}
-                          parentPriority={decisionContext.parentPriority}
+                          design={d}
                           taskCompleted={decisionContext.taskCompleted}
                           version={version}
-                          onChanged={() => {
-                            void queryClient.invalidateQueries({ queryKey: ["design-deliverables", taskId] });
-                            void queryClient.invalidateQueries({ queryKey: ["task", taskId] });
-                            void queryClient.invalidateQueries({ queryKey: ["approvals"] });
-                          }}
+                          onChanged={() => refreshReview(queryClient, taskId)}
                         />
                       </div>
                     )}

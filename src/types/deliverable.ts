@@ -40,8 +40,6 @@ export interface DeliverableVersion {
   canDecide?: boolean;
   /** May change an approval that was already given: reopen for review, request changes or reject. Decided by the server. */
   canChangeDecision?: boolean;
-  /** May create a revision subtask for this rejected or changes-requested version. Decided by the server. */
-  canCreateRevision?: boolean;
   uploadedBy: number;
   uploader: DeliverableUser | null;
   submittedBy: number | null;
@@ -86,7 +84,24 @@ export interface DeliverableListItem {
   /** The assignee may submit this never-submitted required design, with their draft, while the task is in review. */
   canSubmitUnsubmitted?: boolean;
   /** Who contributed, from the persisted submission records (never from the current assignee). */
-  attribution?: { originalContributor: string | null; latestSubmittedBy: string | null };
+  attribution?: {
+    originalContributor: string | null;
+    latestSubmittedBy: string | null;
+    latestContributor?: string | null;
+  };
+  /** May ask for a revision of this sent-back design, keeping or changing its assignee. Server-decided. */
+  canRequestRevision?: boolean;
+  /** The design comes from a subtask: it is corrected there and added here again as its next version. */
+  fromSubtask?: boolean;
+  originSubtaskId?: string | null;
+  /** The revision this design waits for, until its corrected version is submitted. */
+  revisionRequest?: {
+    at: string;
+    round: number;
+    versionNumber: number | null;
+    feedback: string | null;
+    instructions: string | null;
+  } | null;
   description: string | null;
   requiresApproval: boolean;
   deliveryType: DeliveryType | null;

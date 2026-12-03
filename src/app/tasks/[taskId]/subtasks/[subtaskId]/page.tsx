@@ -15,6 +15,7 @@ import TaskProgressCard from "@/components/tasks/review/TaskProgressCard";
 import TaskReviewError from "@/components/tasks/review/TaskReviewError";
 import TaskReviewHeader from "@/components/tasks/review/TaskReviewHeader";
 import TaskReviewSkeleton from "@/components/tasks/review/TaskReviewSkeleton";
+import WorkHistoryCard, { ContributionsOrError } from "@/components/tasks/review/WorkHistoryCard";
 import { useSubtaskById, useTaskReview } from "@/hooks/use-task-review";
 import type { TaskAttachmentItem } from "@/types/task";
 
@@ -31,7 +32,12 @@ export default function SubtaskReviewPage() {
   if (error) {
     const errData =
       (error as { data?: unknown } | null)?.data ?? (error as Error);
-    return <TaskReviewError error={errData} />;
+    return (
+      <ContributionsOrError
+        taskId={subtaskId}
+        error={errData as { status?: number; message?: string } | null}
+      />
+    );
   }
 
   const task = data?.data;
@@ -67,15 +73,12 @@ export default function SubtaskReviewPage() {
             parentTaskId={taskId}
             canIntegrate={task.permissions.canIntegrate === true}
             decisionContext={{
-              projectId: task.projectId,
-              projectName: task.project?.name ?? "",
-              parentDeadline: task.deadline ?? null,
-              parentPriority: task.priority ?? null,
               isSubtask: true,
               assigneeName: task.assignee?.name ?? null,
               taskCompleted: task.status?.isCompleted === true,
             }}
           />
+          <WorkHistoryCard taskId={subtaskId} parentTaskId={taskId} />
           <LiveLinksCard
             attachments={links}
             taskId={subtaskId}

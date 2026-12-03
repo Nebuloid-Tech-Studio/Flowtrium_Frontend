@@ -54,6 +54,7 @@ import type {
 import type { TaskActivityLog, TaskReviewDetail } from "@/types/task";
 import { canTakeDesignAction } from "@/lib/design-decision";
 import DesignRevisionActions from "@/components/approvals/DesignRevisionActions";
+import { versionLabel } from "@/lib/work-history";
 import { reviewPageTools } from "@/lib/draft-review";
 import { expiredFileNotice } from "@/lib/design-sections";
 import { authenticatedDownload, errorText } from "@/components/files-assets/file-utils";
@@ -653,12 +654,7 @@ export default function ApprovalReviewPage() {
               {deliverable && taskDetail && (
                 <DesignRevisionActions
                   taskId={taskId}
-                  deliverableId={deliverableId}
-                  deliverableName={deliverable.name}
-                  projectId={taskDetail.projectId}
-                  projectName={taskDetail.project?.name ?? ""}
-                  parentDeadline={taskDetail.deadline}
-                  parentPriority={taskDetail.priority ?? null}
+                  design={deliverable}
                   taskCompleted={taskDetail.status?.isCompleted === true}
                   version={selectedVersion}
                   onChanged={() => {
@@ -688,7 +684,7 @@ export default function ApprovalReviewPage() {
                 </span>
                 {selectedVersion && (
                   <span className="ml-2 rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-white/50">
-                    v{selectedVersion.versionNumber}
+                    {versionLabel(selectedVersion.versionNumber)}
                   </span>
                 )}
               </div>
@@ -948,7 +944,7 @@ export default function ApprovalReviewPage() {
                       )}
                       <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent px-1 py-0.5">
                         <span className="text-[9px] font-medium text-white">
-                          v{v.versionNumber}
+                          {versionLabel(v.versionNumber)}
                         </span>
                       </div>
                       {v.approvalStatus === "APPROVED" && (
@@ -1060,7 +1056,7 @@ export default function ApprovalReviewPage() {
                   <div className="flex items-start justify-between gap-2">
                     <span className="text-xs text-[#9CA3AF]">Version</span>
                     <span className="text-xs font-medium text-[#374151]">
-                      v{selectedVersion.versionNumber}
+                      {versionLabel(selectedVersion.versionNumber)}
                     </span>
                   </div>
                   <div className="flex items-start justify-between gap-2">

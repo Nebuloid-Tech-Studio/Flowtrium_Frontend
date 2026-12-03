@@ -6,7 +6,7 @@ import {
   designGateNotice,
   reopenReasonIsValid,
   showsChangeDecision,
-  showsCreateRevision,
+  showsRequestRevision,
 } from "./design-decision";
 
 // Regression: reviewers of a subtask design were shown no action, because the page required the task to be under review.
@@ -39,11 +39,12 @@ describe("approved and rejected design actions", () => {
     assert.equal(reopenReasonIsValid("  fix it  "), true);
   });
 
-  it("shows Create Revision Subtask only when the server flags the version", () => {
-    assert.equal(showsCreateRevision({ canCreateRevision: true }), true);
-    assert.equal(showsCreateRevision({ canCreateRevision: false }), false);
-    assert.equal(showsCreateRevision({}), false);
-    assert.equal(showsCreateRevision(null), false);
+  it("shows Request Revision only when the server flags the design, and on its latest version only", () => {
+    const design = { canRequestRevision: true, latestVersionNumber: 2 };
+    assert.equal(showsRequestRevision(design, { versionNumber: 2 }), true);
+    assert.equal(showsRequestRevision(design, { versionNumber: 1 }), false);
+    assert.equal(showsRequestRevision(design, null), false);
+    assert.equal(showsRequestRevision({ latestVersionNumber: 2 }, { versionNumber: 2 }), false);
   });
 
   it("shows Change decision only when the server flags the version, never from the status alone", () => {

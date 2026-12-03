@@ -140,6 +140,8 @@ export function refreshReview(qc: QueryClient, taskId: string) {
   // Keyed by parent and subtask, and the parent is not known here.
   qc.invalidateQueries({ queryKey: ["subtask"] });
   qc.invalidateQueries({ queryKey: ["design-deliverables", taskId] });
+  // A subtask's design has one history, read from its own page and from the parent's.
+  qc.invalidateQueries({ queryKey: ["work-history"] });
   // The sidebar, the Approvals page and the task indicators all count the same obligations.
   qc.invalidateQueries({ queryKey: ["approval-obligations"] });
   qc.invalidateQueries({ queryKey: ["task-reviews"] });

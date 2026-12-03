@@ -17,6 +17,7 @@ import TaskProgressCard from "@/components/tasks/review/TaskProgressCard";
 import TaskReviewError from "@/components/tasks/review/TaskReviewError";
 import TaskReviewHeader from "@/components/tasks/review/TaskReviewHeader";
 import TaskReviewSkeleton from "@/components/tasks/review/TaskReviewSkeleton";
+import WorkHistoryCard, { ContributionsOrError } from "@/components/tasks/review/WorkHistoryCard";
 import { useTaskReview } from "@/hooks/use-task-review";
 import type { TaskAttachmentItem } from "@/types/task";
 
@@ -29,7 +30,12 @@ export default function TaskReviewPage() {
   if (error) {
     const errData =
       (error as { data?: unknown } | null)?.data ?? (error as Error);
-    return <TaskReviewError error={errData} />;
+    return (
+      <ContributionsOrError
+        taskId={taskId}
+        error={errData as { status?: number; message?: string } | null}
+      />
+    );
   }
 
   const task = data?.data;
@@ -59,15 +65,12 @@ export default function TaskReviewPage() {
             assigneeId={task.assigneeId}
             underReview={(task.status?.name ?? "").toLowerCase() === "under review"}
             decisionContext={{
-              projectId: task.projectId,
-              projectName: task.project?.name ?? "",
-              parentDeadline: task.deadline ?? null,
-              parentPriority: task.priority ?? null,
               isSubtask: false,
               taskCompleted: task.status?.isCompleted === true,
             }}
           />
           <SubtaskRevisionsCard taskId={taskId} />
+          <WorkHistoryCard taskId={taskId} />
           <LiveLinksCard
             attachments={links}
             taskId={taskId}
