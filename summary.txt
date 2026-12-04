@@ -1,0 +1,2 @@
+job=test status=success sha=beb960560c66adef5cd13aff7e3db0f68006c3c0 run=47298414808.1
+=== tests.log
