@@ -1,0 +1,3 @@
+job=build status=failure sha=bd9c3a08e935297f5d8465d29da96d56ff3b5252 run=47336147120.1
+=== build.log
+=== design-card-visual.log
