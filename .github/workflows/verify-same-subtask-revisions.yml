@@ -34,62 +34,62 @@ jobs:
           added=$(comm -13 "$RUNNER_TEMP/before.txt" "$RUNNER_TEMP/after.txt")
           [ -z "$added" ] || { echo "added by the feature:"; echo "$added"; exit 1; }
           echo "no finding added"
-  browser:
-    name: Browser check of the task and subtask screens
+  deploy-and-browser:
+    name: Deployment rehearsal, then the browser check on what it deployed
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    services:
-      postgres:
-        image: postgres:18.6
-        env: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres, POSTGRES_DB: flowtrium_e2e }
-        ports: ['5432:5432']
-        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
-    env:
-      DB_HOST: localhost
-      DB_PORT: '5432'
-      DB_USER: postgres
-      DB_PASSWORD: postgres
-      DB_NAME: flowtrium_e2e
-      JWT_ACCESS_SECRET: ci-test-access-secret-not-a-real-secret
-      JWT_REFRESH_SECRET: ci-test-refresh-secret-not-a-real-secret
-      E2E_STATE: ${{ github.workspace }}/seed.json
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with: { path: tools }
-      - uses: actions/checkout@v4
-        with: { ref: '${{ env.FRONTEND_SHA }}', path: frontend }
-      - uses: actions/checkout@v4
-        with: { repository: Nebuloid-Tech-Studio/Flowtrium_Backend, ref: '${{ env.BACKEND_SHA }}', path: backend }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: Build the backend
-        working-directory: backend
-        run: npm ci && npm run build
-      - name: Build the frontend
-        working-directory: frontend
-        env: { NEXT_PUBLIC_API_URL: 'http://localhost:4000/api' }
-        run: npm ci && npx next build
-      - name: Seed
-        working-directory: backend
-        env: { NODE_ENV: test, DB_SCHEMA_MODE: sync }
-        run: node "$GITHUB_WORKSPACE/tools/e2e/seed.cjs"
-      - name: Start both, with the backend in validate mode as in production
+      - name: The production baseline under PM2, with its own PostgreSQL
         run: |
-          (cd backend && NODE_ENV=production DB_SCHEMA_MODE=validate UPLOAD_DIR="$RUNNER_TEMP/uploads" nohup node dist/app.js > "$GITHUB_WORKSPACE/backend.log" 2>&1 &)
-          (cd frontend && nohup npx next start -p 3000 > "$GITHUB_WORKSPACE/frontend.log" 2>&1 &)
-          for i in $(seq 60); do
-            a=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4000/api/auth/me || true); b=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/auth || true)
-            [ "$a" = 401 ] && [ "$b" = 200 ] && exit 0; sleep 1
-          done
-          echo "not ready: $a $b"; cat backend.log frontend.log; exit 1
+          npm i -g pm2 > /dev/null
+          sudo systemctl start postgresql
+          sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'postgres'" -c "CREATE DATABASE flowtrium"
+          cat > setup.sh <<'SETUP'
+          set -euo pipefail
+          mkdir -p /root/floatrium; cd /root/floatrium
+          git clone -q https://github.com/Nebuloid-Tech-Studio/Flowtrium_Backend; git clone -q https://github.com/Nebuloid-Tech-Studio/Flowtrium_Frontend
+          git -C Flowtrium_Backend checkout -q --detach 6e66a68ff31130d1dd406c58388d8450439e1e27
+          git -C Flowtrium_Frontend checkout -q --detach 4900b0f167d27d4de8bd2855b51a58973151d0a3
+          printf '%s\n' DB_HOST=localhost DB_PORT=5432 DB_NAME=flowtrium DB_USER=postgres DB_PASSWORD=postgres PORT=4000 JWT_ACCESS_SECRET=ci-test-access-secret JWT_REFRESH_SECRET=ci-test-refresh-secret > Flowtrium_Backend/.env
+          echo NEXT_PUBLIC_API_URL=http://localhost:4000/api > Flowtrium_Frontend/.env.local
+          (cd Flowtrium_Backend; npm ci --no-audit --no-fund; npm run build; DB_HOST=localhost DB_NAME=flowtrium NODE_ENV=test DB_SCHEMA_MODE=sync E2E_STATE=/tmp/seed.json node "$TOOLS/e2e/seed.cjs") > /tmp/be.log 2>&1 || { tail -40 /tmp/be.log; exit 1; }
+          (cd Flowtrium_Frontend; npm ci --no-audit --no-fund; npm run build) > /tmp/fe.log 2>&1 || { tail -40 /tmp/fe.log; exit 1; }
+          cd Flowtrium_Backend; NODE_ENV=production DB_SCHEMA_MODE=validate pm2 start dist/app.js --name flowtrium-backend > /dev/null
+          cd ../Flowtrium_Frontend; pm2 start npm --name flowtrium-frontend -- start > /dev/null
+          pm2 save > /dev/null; chmod 644 /tmp/seed.json
+          for i in $(seq 40); do [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:4000/api/auth/me)" = 401 ] && [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:3000/tasks)" = 200 ] && break; sleep 1; done
+          pm2 list
+          SETUP
+          sudo -H env "PATH=$PATH" GITHUB_ACTIONS=1 "TOOLS=$GITHUB_WORKSPACE/tools" bash setup.sh
+      - name: A failed deployment puts the previous version back; then the real one
+        run: |
+          # The only changes to the command: the public addresses point at this machine.
+          sed -e 's#https://api.flowtrium.io#http://127.0.0.1:4000#; s#https://flowtrium.io#http://127.0.0.1:3000#' tools/e2e/deploy.sh > real.sh
+          sed -e 's#for page in tasks approvals projects dashboard#for page in tasks no-such-page#' real.sh > failing.sh
+          diff real.sh failing.sh || true
+          schema() { sudo -u postgres pg_dump --schema-only flowtrium | grep -vE '^\\(un)?restrict ' | sha256sum; }
+          root() { sudo -H env "PATH=$PATH" bash "$@"; }
+          heads() { root -c 'for r in Backend Frontend; do git -C /root/floatrium/Flowtrium_$r rev-parse HEAD; done'; }
+          before=$(schema)
+          echo "##### forced failure"; if root failing.sh; then echo "should have failed"; exit 1; fi
+          [ "$(heads)" = "$(printf '%s\n' 6e66a68ff31130d1dd406c58388d8450439e1e27 4900b0f167d27d4de8bd2855b51a58973151d0a3)" ]
+          [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:4000/api/auth/me)" = 401 ]; [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:3000/tasks)" = 200 ]
+          echo "##### real"; root real.sh || { root -c 'tail -30 /root/flowtrium-revisions-*/*.log; pm2 logs --nostream --lines 40'; exit 1; }
+          [ "$(heads)" = "$(printf '%s\n' "$BACKEND_SHA" "$FRONTEND_SHA")" ]
+          [ "$(schema)" = "$before" ]; echo "schema unchanged"
+          root -c 'git -C /root/floatrium/Flowtrium_Backend status --short; git -C /root/floatrium/Flowtrium_Frontend status --short; ls -A /root/floatrium; ls /root/flowtrium-revisions-*'
       - name: Browser
         working-directory: tools/e2e
+        env: { E2E_STATE: /tmp/seed.json }
         run: |
           npm init -y > /dev/null && npm i --no-audit --no-fund playwright@1.56.0
-          google-chrome --version
           node check.mjs
       - if: always()
-        run: tail -60 backend.log frontend.log || true
+        run: sudo -H env "PATH=$PATH" pm2 logs --nostream --lines 40 || true
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: screens, path: tools/e2e/shots, if-no-files-found: ignore }

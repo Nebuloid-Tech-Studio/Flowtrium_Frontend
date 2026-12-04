@@ -74,7 +74,7 @@ async function reviseVia(page, scope, assignee, instructions) {
 const designsOf = (who, id) => api(who, "GET", `/tasks/${id}/deliverables`);
 const decide = async (who, id, what, comment) => {
   const [d] = await designsOf(who, id);
-  await api(who, "POST", `/tasks/${id}/deliverables/${d.id}/versions/${d.latestVersion.id}/${what}`, comment ? { comment, decisionComment: comment } : {});
+  await api(who, "POST", `/tasks/${id}/deliverables/${d.id}/versions/${d.latestVersion.id}/${what}`, comment ? { comment } : {});
 };
 const step = (t) => console.log("ok:", t);
 

@@ -1,7 +1,7 @@
 // Synthetic data for the browser check. Runs in the built backend's folder, against the CI job's own database.
 const fs = require('fs');
 const path = require('path');
-if (process.env.DB_NAME !== 'flowtrium_e2e' || process.env.DB_HOST !== 'localhost') throw new Error('CI database only');
+if (!process.env.GITHUB_ACTIONS || process.env.DB_HOST !== 'localhost') throw new Error('CI database only');
 const dist = (p) => require(path.join(process.cwd(), 'dist', p));
 require(path.join(process.cwd(), 'node_modules/reflect-metadata'));
 const bcrypt = require(path.join(process.cwd(), 'node_modules/bcryptjs'));
