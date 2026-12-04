@@ -373,9 +373,9 @@ export default function DesignPreviewCard({
           </div>
         )}
         {isLoading ? (
-          <div role="status" aria-label="Loading designs" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {["first", "second", "third"].map((key) => <div key={key} aria-hidden="true" className="overflow-hidden rounded-lg border border-[#E5E7EB]">
-              <div className="aspect-video animate-pulse bg-[#F6F7FB]" />
+          <div role="status" aria-label="Loading designs" className="design-grid">
+            {["first", "second", "third"].map((key) => <div key={key} aria-hidden="true" className="min-w-0 max-w-[20rem] overflow-hidden rounded-lg border border-[#E5E7EB]">
+              <div className="aspect-[4/3] animate-pulse bg-[#F6F7FB]" />
               <div className="space-y-3 p-3"><div className="h-4 w-3/4 animate-pulse rounded bg-gray-100" /><div className="h-3 w-1/2 animate-pulse rounded bg-gray-100" /><div className="h-8 animate-pulse rounded bg-gray-100" /></div>
             </div>)}
           </div>
@@ -415,7 +415,7 @@ export default function DesignPreviewCard({
                     Show {section.items.length} removed {section.items.length === 1 ? "design" : "designs"}
                   </button>
                 ) : (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="design-grid">
             {section.items.map((d) => {
               const version = d.latestVersion;
               const isPreviewable =
@@ -427,7 +427,7 @@ export default function DesignPreviewCard({
               return (
                 <div
                   key={d.id}
-                  className="design-card group flex flex-col overflow-hidden rounded-lg border border-[#E5E7EB] bg-white"
+                  className="design-card group flex flex-col rounded-lg border border-[#E5E7EB] bg-white"
                 >
                   {isPreviewable ? (
                     <button
@@ -437,38 +437,38 @@ export default function DesignPreviewCard({
                           previewable.findIndex((p) => p.id === d.id),
                         )
                       }
-                      className="block aspect-video w-full bg-[#F6F7FB]"
+                      className="design-card-preview block bg-[#F6F7FB]"
                     >
                       <BlobImage
                         src={version!.url!}
                         alt={d.name}
-                        className="h-full w-full object-contain p-2"
+                        className="h-full w-full object-contain"
                         fallbackClassName="flex h-full w-full items-center justify-center bg-[#F6F7FB]"
                       />
                     </button>
                   ) : (
-                    <div className="aspect-video flex items-center justify-center bg-[#F6F7FB]">
-                      <span className="px-3 text-center text-xs text-[#9CA3AF]">
+                    <div className="design-card-preview flex items-center justify-center bg-[#F6F7FB]">
+                      <span title={version?.fileExpiredAt ? expiredFileNotice(version.fileExpiredAt) : version?.originalName || d.name} className="block w-full min-w-0 truncate px-3 text-center text-xs text-[#9CA3AF]">
                         {version?.fileExpiredAt
                           ? expiredFileNotice(version.fileExpiredAt)
                           : version?.originalName || d.name}
                       </span>
                     </div>
                   )}
-                  <div className="flex flex-1 flex-col p-3">
-                    <div className="flex min-h-[5.5rem] flex-col items-start justify-between gap-2">
-                      <div className="flex min-w-0 flex-1 flex-col">
-                        <p title={d.name} className="line-clamp-2 min-h-8 text-xs font-medium leading-4 text-[#030526]">
+                  <div className="design-card-body flex min-w-0 flex-col px-3 py-2">
+                    <div className="flex min-w-0 flex-col gap-1.5">
+                      <div className="flex w-full min-w-0 flex-col">
+                        <p title={version?.originalName && version.originalName !== d.name ? `${d.name}\n${version.originalName}` : d.name} className="w-full min-w-0 truncate text-[11px] font-medium text-[#374151]">
                           {d.name}
                         </p>
                         {d.withdrawn && (
                           <p className="text-[10px] font-medium text-[#B45309]">Removed from the submission</p>
                         )}
                         {decisionContext?.isSubtask && decisionContext.assigneeName && (
-                          <p className="text-[10px] text-[#6B7280]">Subtask assigned to {decisionContext.assigneeName}</p>
+                          <p className="max-w-full text-[10px] break-words [overflow-wrap:anywhere] text-[#6B7280]">Subtask assigned to {decisionContext.assigneeName}</p>
                         )}
                         {d.attribution?.latestSubmittedBy && (
-                          <p className="text-[10px] text-[#6B7280]">
+                          <p className="max-w-full text-[10px] break-words [overflow-wrap:anywhere] text-[#6B7280]">
                             Submitted by {d.attribution.latestSubmittedBy}
                             {d.attribution.originalContributor &&
                             d.attribution.originalContributor !== d.attribution.latestSubmittedBy
@@ -476,7 +476,7 @@ export default function DesignPreviewCard({
                               : ""}
                           </p>
                         )}
-                        <p className="mt-auto pt-1 text-[10px] text-[#9CA3AF]">
+                        <p className="text-[10px] text-[#9CA3AF]">
                           {version
                             ? `${versionLabel(version.versionNumber)} • ${formatDate(version.createdAt)}`
                             : "No version yet"}
@@ -485,7 +485,7 @@ export default function DesignPreviewCard({
                       {d.withdrawn ? (
                         <span className="rounded-full bg-[#E5E7EB] px-2 py-0.5 text-[10px] font-medium text-[#374151]">Removed</span>
                       ) : (
-                        d.historicalApproval && version?.approvalStatus !== "DRAFT" ? <span className="text-[10px] font-medium text-[#6B7280]">Previously approved · awaiting resubmission</span> : <StatusChip status={d.effectiveApprovalStatus ?? version?.approvalStatus ?? d.approvalStatus} />
+                        d.historicalApproval && version?.approvalStatus !== "DRAFT" ? <span className="max-w-full text-[10px] font-medium break-words text-[#6B7280]">Previously approved · awaiting resubmission</span> : <StatusChip status={d.effectiveApprovalStatus ?? version?.approvalStatus ?? d.approvalStatus} />
                       )}
                     </div>
                     {d.revisionRequest?.feedback && !d.fromSubtask && version?.approvalStatus === "APPROVED" && (
@@ -513,8 +513,8 @@ export default function DesignPreviewCard({
                       </p>
                     )}
                     </div>
-                    <div className="design-card-footer px-3 pb-3 pt-3">
-                    <div className="design-card-actions flex flex-wrap items-stretch gap-2">
+                    <div className="design-card-footer px-3 pb-2 pt-2">
+                    <div className="design-card-actions items-center">
                       {d.withdrawn && (
                         <button
                           type="button"
@@ -651,7 +651,7 @@ export default function DesignPreviewCard({
                       )}
                     </div>
                     {decisionContext && version && (
-                      <div className="design-decision-actions mt-2 border-t border-[#E5E7EB] pt-2">
+                      <div className="design-card-decisions mt-2">
                         <DesignRevisionActions
                           taskId={taskId}
                           design={d}

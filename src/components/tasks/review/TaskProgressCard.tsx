@@ -57,9 +57,10 @@ export default function TaskProgressCard({
           style={{ width: `${percent}%` }}
         />
       </div>
-      {canStart ? <div className="mt-3"><WorkflowContext title={needsRevision ? "Revision required" : "Ready to start"} tone={needsRevision ? "revision" : "neutral"}>
+      <p className="mt-2 text-xs text-[#5F6799]">{progress.summary}</p>
+      {canStart && <div className="mt-3"><WorkflowContext title={needsRevision ? "Revision required" : "Ready to start"} tone={needsRevision ? "revision" : "neutral"}>
         {needsRevision ? "Resume work when you are ready to prepare the correction." : "Start work when you are ready to begin your assigned task."}
-      </WorkflowContext></div> : <p className="mt-2 text-xs text-[#5F6799]">{progress.summary}</p>}
+      </WorkflowContext></div>}
       {canStart && (
         <Button
           size="sm"

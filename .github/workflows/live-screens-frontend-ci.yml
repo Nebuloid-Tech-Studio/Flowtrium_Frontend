@@ -191,6 +191,19 @@ jobs:
         run: |
           exec > >(tee "$RUNNER_TEMP/build.log") 2>&1
           npx next build
+      - name: Design card browser layout acceptance
+        run: |
+          exec > >(tee "$RUNNER_TEMP/design-card-visual.log") 2>&1
+          npm install --prefix "$RUNNER_TEMP/design-card-tools" --no-package-lock --no-audit --no-fund playwright@1.57.0 esbuild@0.25.0
+          node "$RUNNER_TEMP/design-card-tools/node_modules/playwright/cli.js" install --with-deps chromium
+          VISUAL_DEPS="$RUNNER_TEMP/design-card-tools/node_modules" node scripts/design-card-visual.mjs
+      - name: Upload design card visual acceptance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: design-card-visual-acceptance
+          path: ${{ runner.temp }}/design-card-visual
+          if-no-files-found: warn
       - name: Publish results
         if: always()
         env:

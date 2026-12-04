@@ -129,7 +129,7 @@ export default function ReviewActionsCard({
     <>
       <Card className="border-[#E5E7EB] p-5">
         <h3 className="mb-4 text-[16px] font-semibold text-[#111827]">
-          Review
+          Review Actions
         </h3>
         <div className="space-y-3">
           {showSubmit && <WorkflowContext title={draftCount > 0 ? "Ready to submit" : "Ready for review"}>Submit the task when the required work is ready. Reviewers will receive your current submission.</WorkflowContext>}
@@ -141,7 +141,7 @@ export default function ReviewActionsCard({
             </output>
           )}
           {designNotice && (
-            <WorkflowContext title="Design review required">{designNotice.body}</WorkflowContext>
+            <WorkflowContext title={designNotice.title}>{designNotice.body}</WorkflowContext>
           )}
           {showWaiting && (
             <WorkflowContext title="Awaiting approval" tone="waiting">Your submission is pending {waitingFor ?? "Project Manager"} review. No action is required at this stage.</WorkflowContext>

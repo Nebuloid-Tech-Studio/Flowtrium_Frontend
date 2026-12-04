@@ -55,9 +55,9 @@ export default function TaskReviewPage() {
         assignee={task.assignee}
       />
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {/* Left column */}
-        <div className="space-y-6 xl:col-span-2">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           <TaskDescriptionCard task={task} />
           <DesignPreviewCard
             taskId={taskId}
@@ -86,7 +86,7 @@ export default function TaskReviewPage() {
         </div>
 
         {/* Right column */}
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <ReviewActionsCard
             taskId={taskId}
             taskTitle={task.title}
