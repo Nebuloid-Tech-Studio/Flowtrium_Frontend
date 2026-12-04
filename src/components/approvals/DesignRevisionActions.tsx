@@ -6,6 +6,7 @@ import { ChevronDown, Loader2, RotateCcw } from "lucide-react";
 import AssignWorkDialog from "@/components/tasks/review/AssignWorkDialog";
 import WorkflowContext from "@/components/tasks/review/WorkflowContext";
 import AnchoredMenu from "@/components/ui/AnchoredMenu";
+import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import { reopenReasonIsValid, showsChangeDecision, showsRequestRevision } from "@/lib/design-decision";
 import {
   listRevisionSubtasks,
@@ -235,6 +236,9 @@ function ReopenDialog({
   const [reopenTask, setReopenTask] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useDialogFocus(target !== null, () => {
+    if (!submitting) onClose();
+  });
 
   useEffect(() => {
     if (target) {
@@ -278,7 +282,7 @@ function ReopenDialog({
           if (!submitting) onClose();
         }}
       />
-      <div className="relative flex w-full max-w-[480px] flex-col gap-4 rounded-2xl bg-white p-6 shadow-2xl">
+      <div ref={dialogRef} tabIndex={-1} className="relative flex w-full max-w-[480px] flex-col gap-4 rounded-2xl bg-white p-6 shadow-2xl outline-none">
         <h2 id="reopen-title" className="text-[16px] font-semibold text-[#111827]">
           {option?.label}: {deliverableName}
         </h2>

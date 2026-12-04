@@ -20,6 +20,13 @@ No action handler, approval/revision/delegation permission predicate, history se
 - The Change decision menu was 256px wide and fixed to its button's right edge, so on the leftmost card it left the screen. It now renders in the page body (`AnchoredMenu`), stays inside the viewport on all sides, and supports arrow keys, Escape and outside click.
 - With three actions in a row, View Design shrank to one letter per line. The row now wraps instead. No earlier assertion covered this; one was added.
 
+### Menu dismissal (run 47336997714)
+
+- Five of 30 scenarios failed, one per width, because the menu stayed open. The steps before it had passed and the failure pictures show the full-height window with the pointer away from the button. Only the click outside the menu fits that. Why the single `pointerdown` listener on the document did not close it is not established: the old test recorded no events.
+- Dismissal no longer depends on that one listener. A press or a click outside closes the menu, both caught on the window. It also closes when its button is scrolled or resized out of view; before, it stayed at the screen edge.
+- The decision dialog did not take focus, so focus stayed on the page behind it and was lost on Cancel. It now uses the same focus handling as the other dialogs, including Escape to close.
+- The test ran all dismissals in one sequence with identical waits, so the first failure hid the rest. Each is now a named step on a fresh render, and a failure lists the events the page received.
+
 ## All 24 refinement files
 
 Paths below are relative to the frontend repository.

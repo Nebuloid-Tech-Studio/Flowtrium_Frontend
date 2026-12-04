@@ -65,51 +65,154 @@ async function checkMenuPlacement(page, trigger, label) {
   if (fitsBelow || fitsAbove) check(state.top >= anchor.bottom || state.bottom <= anchor.top, `${label}: menu covers its button ${detail}`);
 }
 
-async function checkDecisionMenus(page, label, width) {
+/** Draws a scenario from scratch, so no state is left over from an earlier check. */
+async function render(page, scenario) {
+  const generation = await page.evaluate((state) => window.renderScenario(state), scenario);
+  await page.waitForFunction(({ count, generation }) => document.querySelector('[data-generation]')?.dataset.generation === String(generation)
+    && document.querySelectorAll('.design-card').length === count
+    && [...document.querySelectorAll('.design-card img')].every((image) => image.complete && image.naturalWidth > 0), { count: scenario.count, generation });
+}
+
+async function checkDecisionMenus(page, label, width, scenario) {
   const triggers = page.getByRole('button', { name: 'Change decision', exact: true });
-  const menu = page.getByRole('menu');
-  for (let card = 0; card < await triggers.count(); card += 1) {
-    const trigger = triggers.nth(card);
-    await trigger.click();
-    check(await menu.isVisible(), `${label}: missing decision menu on card ${card}`);
-    await settle(page);
-    await page.screenshot({ path: resolve(output, `${label}-menu-${card}.png`) });
-    await checkMenuPlacement(page, trigger, `${label}: card ${card}`);
-    await page.keyboard.press('ArrowDown');
-    check(await menu.getByRole('menuitem').nth(1).evaluate((item) => item === document.activeElement), `${label}: arrow keys do not move in the menu`);
-    await page.keyboard.press('Escape');
-    await menu.waitFor({ state: 'hidden' });
-    check(await trigger.evaluate((button) => button === document.activeElement), `${label}: Escape does not return focus`);
-  }
   const trigger = triggers.first();
+  const menu = page.getByRole('menu');
+  const focused = (locator) => locator.evaluate((element) => element === document.activeElement);
+
+  // Each step starts from a fresh render and reports under its own name, so one failure neither hides nor causes another.
+  async function step(name, run) {
+    const title = `${label}: menu ${name}`;
+    try {
+      await page.setViewportSize({ width, height: 1000 });
+      await render(page, scenario);
+      await page.evaluate(() => { window.scrollTo(0, 0); window.menuEvents = []; });
+      await settle(page);
+      check(await menu.count() === 0, `${title}: a menu is open before the step`);
+      await run(title);
+    } catch (error) {
+      const state = await page.evaluate(() => ({
+        events: window.menuEvents.slice(-15), focus: document.activeElement?.outerHTML.slice(0, 90),
+        expanded: [...document.querySelectorAll('[aria-haspopup="menu"]')].map((button) => button.getAttribute('aria-expanded')),
+        menus: document.querySelectorAll('[role="menu"]').length, scroll: window.scrollY, height: window.innerHeight,
+      })).catch(() => null);
+      check(false, `${title}: ${error.message.split('\n')[0]} ${JSON.stringify(state)}`);
+      await page.screenshot({ path: resolve(output, `${label}-menu-${name.replace(/\W+/g, '-')}-failure.png`) }).catch(() => {});
+    }
+  }
+  async function open(button = trigger) {
+    await button.click();
+    await menu.waitFor({ state: 'visible' });
+    await settle(page);
+  }
+  const closed = async (how) => {
+    await menu.waitFor({ state: 'hidden' }).catch(() => { throw new Error(`still open after ${how}`); });
+  };
+
+  for (let card = 0; card < scenario.count; card += 1) await step(`placement on card ${card}`, async (title) => {
+    await open(triggers.nth(card));
+    await page.screenshot({ path: resolve(output, `${label}-menu-${card}.png`) });
+    await checkMenuPlacement(page, triggers.nth(card), title);
+  });
   // The button at the bottom and top edge of a short window, and a window shorter than the menu.
-  for (const [height, block] of [[420, 'end'], [420, 'start'], [150, 'end']]) {
+  for (const [height, block] of [[420, 'end'], [420, 'start'], [150, 'end']]) await step(`placement in ${height}px window at ${block}`, async (title) => {
     await page.setViewportSize({ width, height });
     await trigger.evaluate((button, position) => { button.scrollIntoView({ block: position }); button.click(); }, block);
     await settle(page);
     await page.screenshot({ path: resolve(output, `${label}-menu-${height}-${block}.png`) });
-    await checkMenuPlacement(page, trigger, `${label}: ${height}px window, button at ${block}`);
+    await checkMenuPlacement(page, trigger, title);
+  });
+  await step('arrow keys', async (title) => {
+    await open();
+    const items = menu.getByRole('menuitem');
+    check(await focused(items.nth(0)), `${title}: first option not focused on open`);
+    for (const [key, index] of [['ArrowDown', 1], ['End', 2], ['ArrowDown', 0], ['ArrowUp', 2], ['Home', 0]]) {
+      await page.keyboard.press(key);
+      check(await focused(items.nth(index)), `${title}: ${key} does not move to option ${index}`);
+    }
+  });
+  await step('Escape', async (title) => {
+    await open();
     await page.keyboard.press('Escape');
-    await menu.waitFor({ state: 'hidden' });
-  }
+    await closed('Escape');
+    check(await focused(trigger), `${title}: focus not returned to the button`);
+  });
+  for (const key of ['Tab', 'Shift+Tab']) await step(key, async (title) => {
+    await open();
+    await page.keyboard.press(key);
+    await closed(key);
+    const moved = await trigger.evaluate((button, offset) => {
+      const stops = [...document.querySelectorAll('button:not(:disabled), a[href]')];
+      return document.activeElement === stops[stops.indexOf(button) + offset];
+    }, key === 'Tab' ? 1 : -1);
+    check(moved, `${title}: focus does not continue from the button`);
+  });
+  await step('outside press', async () => {
+    await open();
+    await page.mouse.click(2, 2);
+    await closed('a press outside');
+  });
+  await step('outside click without a press', async () => {
+    await open();
+    await page.evaluate(() => document.body.click());
+    await closed('a click outside');
+  });
+  await step('second button click', async () => {
+    await open();
+    await trigger.click();
+    await closed('a second click on its button');
+    await open();
+  });
+  await step('opening another card', async (title) => {
+    await open();
+    // The first menu can cover the next card's button on narrow screens, so use the keyboard-style click there.
+    await triggers.nth(1).evaluate((button) => button.click());
+    await settle(page);
+    check(await menu.count() === 1, `${title}: expected one open menu, found ${await menu.count()}`);
+    check(await trigger.getAttribute('aria-expanded') === 'false', `${title}: first menu still open`);
+  });
+  await step('scrolling', async (title) => {
+    await page.setViewportSize({ width, height: 420 });
+    await trigger.evaluate((button) => { button.scrollIntoView({ block: 'end' }); button.click(); });
+    await settle(page);
+    await page.evaluate(() => window.scrollBy(0, -20));
+    await checkMenuPlacement(page, trigger, `${title} with the button in view`);
+    await page.setViewportSize({ width, height: 150 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await closed('scrolling its button out of view');
+  });
+  await step('resizing', async (title) => {
+    await open();
+    await page.setViewportSize({ width, height: 600 });
+    await checkMenuPlacement(page, trigger, `${title} with the button in view`);
+    await page.setViewportSize({ width, height: 150 });
+    await closed('resizing its button out of view');
+  });
+  for (const option of ['Reopen for review', 'Request changes', 'Reject design']) await step(`choosing ${option}`, async (title) => {
+    await open();
+    await menu.getByRole('menuitem').filter({ hasText: option }).click();
+    await closed('a choice');
+    const dialog = page.getByRole('dialog');
+    check(await dialog.isVisible(), `${title}: dialog not opened`);
+    check(await focused(dialog.getByRole('textbox')), `${title}: focus not moved into the dialog`);
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    check(await focused(trigger), `${title}: focus not returned after Cancel`);
+  });
   await page.setViewportSize({ width, height: 1000 });
-  await trigger.click();
-  await page.mouse.click(2, 2);
-  await menu.waitFor({ state: 'hidden' });
-  await trigger.click();
-  await trigger.click();
-  await menu.waitFor({ state: 'hidden' });
-  await trigger.click();
-  await menu.getByRole('menuitem').filter({ hasText: 'Reject design' }).click();
-  check(await page.getByRole('dialog').isVisible(), `${label}: choosing a decision does not open its dialog`);
-  check(!(await menu.isVisible()), `${label}: menu stays open after a choice`);
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 }
 
 try {
   for (const width of [1440, 1024, 768, 390, 320]) {
     const page = await browser.newPage({ viewport: { width, height: 1000 }, reducedMotion: 'reduce' });
     page.setDefaultTimeout(10_000);
+    // What the page really received, for the failure messages.
+    await page.addInitScript(() => {
+      window.menuEvents = [];
+      for (const type of ['pointerdown', 'click', 'keydown', 'scroll', 'resize']) window.addEventListener(type, (event) => {
+        const target = event.target;
+        window.menuEvents.push(`${type}${event.key ? `:${event.key}` : ''}@${target?.getAttribute?.('role') ?? target?.nodeName ?? 'window'}`);
+      }, true);
+    });
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(`http://127.0.0.1:${server.address().port}`);
@@ -126,10 +229,7 @@ try {
       const label = `${width}-${index}-${scenario.permission}-${scenario.status}`;
       errors.length = 0;
       try {
-      const generation = await page.evaluate((state) => window.renderScenario(state), scenario);
-      await page.waitForFunction(({ count, generation }) => document.querySelector('[data-generation]')?.dataset.generation === String(generation)
-        && document.querySelectorAll('.design-card').length === count
-        && [...document.querySelectorAll('.design-card img')].every((image) => image.complete && image.naturalWidth > 0), { count: scenario.count, generation });
+      await render(page, scenario);
       const metrics = await page.locator('.design-card').evaluateAll((cards) => cards.map((card) => {
         const box = card.getBoundingClientRect();
         const preview = card.querySelector('.design-card-preview').getBoundingClientRect();
@@ -168,7 +268,7 @@ try {
       if (scenario.permission === 'assignee' && scenario.status === 'CHANGES_REQUESTED') expected.push('Return to Original Contributor', 'Assign to Someone Else');
       if (scenario.permission === 'integrator') expected.push('Integrate into task');
       for (const name of expected) check(await firstCard.getByRole('button', { name, exact: true }).isVisible(), `${label}: missing ${name}`);
-      if (scenario.permission === 'reviewer' && scenario.status === 'APPROVED') await checkDecisionMenus(page, label, width);
+      if (scenario.permission === 'reviewer' && scenario.status === 'APPROVED') await checkDecisionMenus(page, label, width, scenario);
       } catch (error) {
         // A missing element or a timeout: keep the picture and go on with the other scenarios.
         check(false, `${label}: ${error.message}`);

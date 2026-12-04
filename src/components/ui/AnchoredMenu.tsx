@@ -10,7 +10,8 @@ const MIN_HEIGHT = 120;
 /**
  * A menu placed next to its button and kept inside the viewport. It renders in the page body, so no card or scrolling
  * parent can clip it. It lines up with the button's right edge, moves sideways at a screen edge, opens upwards when there
- * is more room above, and scrolls when neither side can hold it.
+ * is more room above, and scrolls when neither side can hold it. It closes on Escape, Tab, a press or click anywhere else,
+ * and when its button is scrolled or resized out of view.
  */
 export default function AnchoredMenu({
   anchorRef,
@@ -51,7 +52,15 @@ export default function AnchoredMenu({
       menu.style.left = `${Math.max(MARGIN, Math.min(left, viewWidth - MARGIN - menu.offsetWidth))}px`;
     }
 
-    function handlePointerDown(event: PointerEvent) {
+    function follow() {
+      const anchor = anchorRef.current?.getBoundingClientRect();
+      const { clientWidth, clientHeight } = document.documentElement;
+      const visible = anchor && anchor.bottom > 0 && anchor.top < clientHeight && anchor.right > 0 && anchor.left < clientWidth;
+      if (visible) place();
+      else close.current();
+    }
+
+    function handleOutside(event: Event) {
       const target = event.target as Node;
       // The button closes the menu with its own click.
       if (!menu?.contains(target) && !anchorRef.current?.contains(target)) close.current();
@@ -59,14 +68,17 @@ export default function AnchoredMenu({
 
     place();
     menu.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
-    window.addEventListener("resize", place);
+    window.addEventListener("resize", follow);
     // Captured, so scrolling any parent of the button moves the menu with it.
-    window.addEventListener("scroll", place, true);
-    document.addEventListener("pointerdown", handlePointerDown, true);
+    window.addEventListener("scroll", follow, true);
+    // On the window, ahead of any page handler that stops the event. Assistive technology can send a click with no press.
+    window.addEventListener("pointerdown", handleOutside, true);
+    window.addEventListener("click", handleOutside, true);
     return () => {
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
-      document.removeEventListener("pointerdown", handlePointerDown, true);
+      window.removeEventListener("resize", follow);
+      window.removeEventListener("scroll", follow, true);
+      window.removeEventListener("pointerdown", handleOutside, true);
+      window.removeEventListener("click", handleOutside, true);
     };
   }, [anchorRef]);
 
