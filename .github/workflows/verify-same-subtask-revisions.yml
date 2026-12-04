@@ -21,16 +21,20 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20, cache: npm }
       - run: npm ci
-      - name: Biome lint (errors fail; warnings are shown)
+      - name: Biome lint (any finding these files did not have before the feature fails)
         run: |
           mapfile -t files < <(git diff --name-only --diff-filter=d "$BASE_SHA" "$FRONTEND_SHA" -- src)
-          printf '%s\n' "${files[@]}"; echo "files: ${#files[@]}"
-          code=0; npx biome lint --max-diagnostics=200 "${files[@]}" || code=$?
-          echo "=== the same files before this feature"
+          echo "files: ${#files[@]}"; printf '%s
+' "${files[@]}"
+          findings() { npx biome lint --max-diagnostics=500 --colors=off "$@" 2>&1 | tee "$RUNNER_TEMP/raw.log" | grep -oE '^src/[^ ]+:[0-9]+:[0-9]+ lint/[A-Za-z0-9/]+' | sed -E 's/:[0-9]+:[0-9]+ / /' | sort || true; grep -q 'Checked ' "$RUNNER_TEMP/raw.log"; }
+          findings "${files[@]}" > "$RUNNER_TEMP/after.txt"
           git checkout -q "$BASE_SHA"
           before=(); for f in "${files[@]}"; do [ -f "$f" ] && before+=("$f"); done
-          npx biome lint --max-diagnostics=200 "${before[@]}" || true
-          exit $code
+          findings "${before[@]}" > "$RUNNER_TEMP/before.txt"
+          echo "before: $(wc -l < "$RUNNER_TEMP/before.txt"), after: $(wc -l < "$RUNNER_TEMP/after.txt")"
+          added=$(comm -13 "$RUNNER_TEMP/before.txt" "$RUNNER_TEMP/after.txt")
+          [ -z "$added" ] || { echo "added by the feature:"; echo "$added"; exit 1; }
+          echo "no finding added"
   browser:
     name: Browser check of the task and subtask screens
     runs-on: ubuntu-latest
@@ -83,7 +87,7 @@ jobs:
         working-directory: tools/e2e
         run: |
           npm init -y > /dev/null && npm i --no-audit --no-fund playwright@1.56.0
-          npx playwright install --with-deps chromium > /dev/null
+          google-chrome --version
           node check.mjs
       - if: always()
         run: tail -60 backend.log frontend.log || true

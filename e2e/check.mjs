@@ -5,7 +5,7 @@ import { chromium } from "playwright";
 const s = JSON.parse(fs.readFileSync(process.env.E2E_STATE, "utf8"));
 const WEB = "http://localhost:3000", API = "http://localhost:4000/api";
 fs.mkdirSync("shots", { recursive: true });
-const browser = await chromium.launch();
+const browser = await chromium.launch({ channel: "chrome" });
 const problems = [];
 const tokens = {}, pages = {};
 let shot = 0;
