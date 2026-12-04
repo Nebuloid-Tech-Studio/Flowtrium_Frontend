@@ -1,0 +1,6 @@
+208:AssertionError: 1440-7-assignee-removed: locator.evaluateAll: TypeError: Failed to execute 'getComputedStyle' on 'Window': parameter 1 is not of type 'Element'.
+214:AssertionError: 1024-7-assignee-removed: locator.evaluateAll: TypeError: Failed to execute 'getComputedStyle' on 'Window': parameter 1 is not of type 'Element'.
+220:AssertionError: 768-7-assignee-removed: locator.evaluateAll: TypeError: Failed to execute 'getComputedStyle' on 'Window': parameter 1 is not of type 'Element'.
+226:AssertionError: 390-7-assignee-removed: locator.evaluateAll: TypeError: Failed to execute 'getComputedStyle' on 'Window': parameter 1 is not of type 'Element'.
+232:AssertionError: 320-7-assignee-removed: locator.evaluateAll: TypeError: Failed to execute 'getComputedStyle' on 'Window': parameter 1 is not of type 'Element'.
+238:Browser layout checks failed: 5 problem(s) in 40 scenarios; screenshots in /home/runner/work/_temp/design-card-visual
