@@ -9,7 +9,7 @@ env:
   NEXT_TELEMETRY_DISABLED: '1'
   BASE_SHA: 4900b0f167d27d4de8bd2855b51a58973151d0a3
   FRONTEND_SHA: c1f007d3cf4612bd51bb24fa6b8c5a5f7a70c84a
-  BACKEND_SHA: ba92cd03dc17b005a66c260a1cd2c5068f08d994
+  BACKEND_SHA: a03bee0e2ce342eae8271f2eca289ac3cd8fdb8a
 jobs:
   lint:
     name: Lint every changed frontend file
@@ -24,8 +24,7 @@ jobs:
       - name: Biome lint (any finding these files did not have before the feature fails)
         run: |
           mapfile -t files < <(git diff --name-only --diff-filter=d "$BASE_SHA" "$FRONTEND_SHA" -- src)
-          echo "files: ${#files[@]}"; printf '%s
-' "${files[@]}"
+          echo "files: ${#files[@]}"; printf '%s\n' "${files[@]}"
           findings() { npx biome lint --max-diagnostics=500 --colors=off "$@" 2>&1 | tee "$RUNNER_TEMP/raw.log" | grep -oE '^src/[^ ]+:[0-9]+:[0-9]+ lint/[A-Za-z0-9/]+' | sed -E 's/:[0-9]+:[0-9]+ / /' | sort || true; grep -q 'Checked ' "$RUNNER_TEMP/raw.log"; }
           findings "${files[@]}" > "$RUNNER_TEMP/after.txt"
           git checkout -q "$BASE_SHA"
