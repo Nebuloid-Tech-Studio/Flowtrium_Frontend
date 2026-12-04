@@ -1,0 +1,6 @@
+208:AssertionError: 1440-1-reviewer-APPROVED: locator.waitFor: Timeout 10000ms exceeded.
+213:AssertionError: 1024-1-reviewer-APPROVED: locator.waitFor: Timeout 10000ms exceeded.
+218:AssertionError: 768-1-reviewer-APPROVED: locator.waitFor: Timeout 10000ms exceeded.
+223:AssertionError: 390-1-reviewer-APPROVED: locator.waitFor: Timeout 10000ms exceeded.
+228:AssertionError: 320-1-reviewer-APPROVED: locator.waitFor: Timeout 10000ms exceeded.
+233:Browser layout checks failed: 5 problem(s) in 30 scenarios; screenshots in /home/runner/work/_temp/design-card-visual
