@@ -1,0 +1,3 @@
+7:Error: Turbopack build failed with 2 errors:
+18:Parsing ecmascript source code failed
+42:Parsing ecmascript source code failed

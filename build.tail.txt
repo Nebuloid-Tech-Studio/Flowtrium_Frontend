@@ -1,0 +1,68 @@
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+▲ Next.js 16.2.9 (Turbopack)
+
+  Creating an optimized production build ...
+
+> Build error occurred
+Error: Turbopack build failed with 2 errors:
+./src/components/tasks/review/DesignPreviewCard.tsx:478:27
+Expected a semicolon
+  476 |                         <span className="rounded-full bg-[#E5E7EB] px-2 py-0.5 text-[10px...
+  477 |                       ) : (
+> 478 |                         {d.historicalApproval && version?.approvalStatus !== "DRAFT" ? <s...
+      |                           ^
+  479 |                       )}
+  480 |                     </div>
+  481 |                     {d.revisionRequest?.feedback && !d.fromSubtask && version?.approvalSt...
+
+Parsing ecmascript source code failed
+
+Import traces:
+  Client Component Browser:
+    ./src/components/tasks/review/DesignPreviewCard.tsx [Client Component Browser]
+    ./src/app/tasks/[taskId]/subtasks/[subtaskId]/page.tsx [Client Component Browser]
+    ./src/app/tasks/[taskId]/subtasks/[subtaskId]/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/tasks/review/DesignPreviewCard.tsx [Client Component SSR]
+    ./src/app/tasks/[taskId]/subtasks/[subtaskId]/page.tsx [Client Component SSR]
+    ./src/app/tasks/[taskId]/subtasks/[subtaskId]/page.tsx [Server Component]
+
+
+./src/components/tasks/review/DesignPreviewCard.tsx:478:27
+Expected a semicolon
+  476 |                         <span className="rounded-full bg-[#E5E7EB] px-2 py-0.5 text-[10px...
+  477 |                       ) : (
+> 478 |                         {d.historicalApproval && version?.approvalStatus !== "DRAFT" ? <s...
+      |                           ^
+  479 |                       )}
+  480 |                     </div>
+  481 |                     {d.revisionRequest?.feedback && !d.fromSubtask && version?.approvalSt...
+
+Parsing ecmascript source code failed
+
+Generated code of loaders [next/dist/build/babel/loader] transform of file content of src/components/tasks/review/DesignPreviewCard.tsx:
+./src/components/tasks/review/DesignPreviewCard.tsx:478:27
+  476 |                         <span className="rounded-full bg-[#E5E7EB] px-2 py-0.5 text-[10px...
+  477 |                       ) : (
+> 478 |                         {d.historicalApproval && version?.approvalStatus !== "DRAFT" ? <s...
+      |                           ^
+  479 |                       )}
+  480 |                     </div>
+  481 |                     {d.revisionRequest?.feedback && !d.fromSubtask && version?.approvalSt...
+
+Import traces:
+  Client Component Browser:
+    ./src/components/tasks/review/DesignPreviewCard.tsx [Client Component Browser]
+    ./src/app/tasks/[taskId]/subtasks/[subtaskId]/page.tsx [Client Component Browser]
+    ./src/app/tasks/[taskId]/subtasks/[subtaskId]/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/tasks/review/DesignPreviewCard.tsx [Client Component SSR]
+    ./src/app/tasks/[taskId]/subtasks/[subtaskId]/page.tsx [Client Component SSR]
+    ./src/app/tasks/[taskId]/subtasks/[subtaskId]/page.tsx [Server Component]
+
+
+    at <unknown> (./src/components/tasks/review/DesignPreviewCard.tsx:478:27)
+    at <unknown> (./src/components/tasks/review/DesignPreviewCard.tsx:478:27)
+    at <unknown> (./src/components/tasks/review/DesignPreviewCard.tsx:478:27)
