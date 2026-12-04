@@ -7,12 +7,13 @@ import {
   createSpace,
   getColleagues,
   getConversationMessages,
+  getConversationMembers,
   getConversations,
   openDirectMessage,
   sendConversationFile,
   sendConversationMessage,
 } from "@/services/google-chat-conversations.service";
-import type { GoogleChatMessagesResponse } from "@/types/google-chat";
+import type { GoogleChatDraft, GoogleChatMessagesResponse } from "@/types/google-chat";
 
 const CONVERSATIONS_KEY = ["google-chat-conversations"];
 const messagesKey = (spaceId: string | null) => [
@@ -90,12 +91,22 @@ export function useConversationMessages(spaceId: string | null) {
   });
 }
 
+export function useConversationMembers(spaceId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["google-chat-conversation-members", spaceId],
+    queryFn: () => getConversationMembers(spaceId),
+    enabled,
+    staleTime: 30_000,
+    retry: false,
+  });
+}
+
 /** Sends a file (and optional text); the conversation reloads once Google has it. */
 export function useSendConversationFile(spaceId: string | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ text, file }: { text: string; file: File }) =>
-      sendConversationFile(spaceId as string, text, file),
+    mutationFn: ({ text, file, mentions }: GoogleChatDraft & { file: File }) =>
+      sendConversationFile(spaceId as string, text, file, mentions),
     onSuccess: () => qc.invalidateQueries({ queryKey: messagesKey(spaceId) }),
   });
 }
@@ -108,10 +119,10 @@ export function useSendConversationMessage(
   const key = messagesKey(spaceId);
 
   return useMutation({
-    mutationFn: (text: string) =>
-      sendConversationMessage(spaceId as string, text),
+    mutationFn: (draft: GoogleChatDraft) =>
+      sendConversationMessage(spaceId as string, draft),
     // The message is shown immediately and replaced by Google's copy once it is saved.
-    onMutate: async (text: string) => {
+    onMutate: async ({ text, mentions }: GoogleChatDraft) => {
       await qc.cancelQueries({ queryKey: key });
       const previous = qc.getQueryData<GoogleChatMessagesResponse>(key);
       const pendingName = `${PENDING_PREFIX}${Date.now()}`;
@@ -123,6 +134,7 @@ export function useSendConversationMessage(
             name: pendingName,
             sender: { name: selfId ?? "", displayName: "You" },
             text,
+            mentions,
             createTime: new Date().toISOString(),
           },
         ],

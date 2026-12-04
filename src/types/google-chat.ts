@@ -35,6 +35,24 @@ export interface GoogleChatMessage {
     name: string;
   };
   attachments?: GoogleChatAttachment[];
+  mentions?: GoogleChatMention[];
+}
+
+export interface GoogleChatMember {
+  memberName: string;
+  displayName: string;
+}
+
+export interface GoogleChatMention {
+  startIndex: number;
+  length: number;
+  memberName: string;
+  displayName?: string;
+}
+
+export interface GoogleChatDraft {
+  text: string;
+  mentions?: GoogleChatMention[];
 }
 
 export interface GoogleChatMessagesResponse {

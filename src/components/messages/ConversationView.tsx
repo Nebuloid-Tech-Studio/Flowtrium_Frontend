@@ -1,11 +1,12 @@
 "use client";
 
 import { Download, ExternalLink, Hash, Loader2, Paperclip, Send, User, Users, X } from "lucide-react";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
 import {
   PENDING_PREFIX,
   useConversationMessages,
+  useConversationMembers,
   useSendConversationFile,
   useSendConversationMessage,
 } from "@/hooks/use-google-chat-conversations";
@@ -17,7 +18,8 @@ import {
   fetchConversationAttachment,
   saveBlob,
 } from "@/services/google-chat-conversations.service";
-import type { GoogleChatAttachment, GoogleChatMessage } from "@/types/google-chat";
+import type { GoogleChatAttachment, GoogleChatMember, GoogleChatMention, GoogleChatMessage } from "@/types/google-chat";
+import { activeChatMention, chatEditRange, chatMentionKey, chatMessageParts, insertChatMention, searchChatMembers, updateChatMentions } from "@/lib/google-chat-mentions";
 
 // Messages from the same person within this gap are shown as one block.
 const GROUP_GAP_MS = 5 * 60 * 1000;
@@ -148,6 +150,16 @@ export default function ConversationView({
   const [file, setFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [input, setInput] = useState("");
+  const [mentions, setMentions] = useState<GoogleChatMention[]>([]);
+  const [caret, setCaret] = useState(0);
+  const [activeMember, setActiveMember] = useState(0);
+  const [dismissed, setDismissed] = useState(false);
+  const pickerId = useId();
+  const mention = activeChatMention(input, caret, mentions);
+  const pickerOpen = !!mention && !dismissed;
+  const members = useConversationMembers(conversation.spaceId, pickerOpen);
+  const suggestions = mention ? searchChatMembers(members.data ?? [], mention.query) : [];
+  const selectedMember = Math.min(activeMember, Math.max(0, suggestions.length - 1));
   const [sendError, setSendError] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -196,6 +208,20 @@ export default function ConversationView({
     el.style.height = `${Math.min(el.scrollHeight, MAX_INPUT_HEIGHT_PX)}px`;
   }
 
+  function pickMember(member: GoogleChatMember) {
+    if (!mention) return;
+    const next = insertChatMention(input, mentions, mention.start, caret, member);
+    setInput(next.text);
+    setMentions(next.mentions);
+    setCaret(next.caret);
+    setDismissed(true);
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+      inputRef.current?.setSelectionRange(next.caret, next.caret);
+      resizeInput();
+    });
+  }
+
   function pickFile(e: React.ChangeEvent<HTMLInputElement>) {
     const picked = e.target.files?.[0] ?? null;
     e.target.value = "";
@@ -228,16 +254,21 @@ export default function ConversationView({
   }
 
   function handleSend() {
-    const text = input.trim();
+    if (sendFile.isPending) return;
+    // Keep offsets against the original text; the server trims after serializing mentions.
+    const text = input;
+    const draft = { text, mentions };
     if (file) {
       setSendError(null);
       stickToBottom.current = true;
       sendFile.mutate(
-        { text, file },
+        { ...draft, file },
         {
           onSuccess: () => {
             setFile(null);
             setInput("");
+            setMentions([]);
+            setDismissed(true);
             requestAnimationFrame(resizeInput);
           },
           onError: (err) =>
@@ -249,14 +280,21 @@ export default function ConversationView({
       );
       return;
     }
-    if (!text) return;
+    if (!text.trim()) return;
     setInput("");
+    setMentions([]);
+    setDismissed(true);
     setSendError(null);
     stickToBottom.current = true;
     requestAnimationFrame(resizeInput);
-    send.mutate(text, {
+    send.mutate(draft, {
       onError: (err) => {
-        setInput((current) => current || text);
+        // Don't replace a new draft typed while the request was in flight.
+        if (!inputRef.current?.value) {
+          setInput(text);
+          setMentions(draft.mentions);
+          requestAnimationFrame(resizeInput);
+        }
         setSendError(
           (err as { message?: string })?.message || "Failed to send message.",
         );
@@ -370,7 +408,15 @@ export default function ConversationView({
                               : "border border-[#D9DBEA] bg-white text-[#030526]"
                           } ${isPending ? "opacity-60" : ""}`}
                         >
-                          {msg.text}
+                          {chatMessageParts(msg.text, msg.mentions).map((part, partIndex) => (
+                            <Fragment key={`${msg.name}-${partIndex}`}>
+                              {part.memberName ? (
+                                <span className={`rounded px-0.5 font-semibold ${isOwn ? "bg-white/20" : "bg-[#F0F1FF] text-[#5665F8]"}`}>
+                                  {part.text}
+                                </span>
+                              ) : part.text}
+                            </Fragment>
+                          ))}
                         </div>
                       )}
                       {msg.attachments?.map((a) =>
@@ -453,14 +499,69 @@ export default function ConversationView({
           >
             <Paperclip className="h-4 w-4" />
           </button>
+          <div className="relative min-w-0 flex-1">
+          {pickerOpen && (
+            <div className="absolute bottom-full left-0 z-20 mb-2 w-72 max-w-full rounded-lg border border-[#D9DBEA] bg-white py-1 shadow-lg">
+              <p className="px-3 py-1 text-xs font-medium text-[#5F6799]">Mention a space member</p>
+              {members.isLoading ? (
+                <p role="status" className="px-3 py-2 text-xs text-[#5F6799]">Loading members…</p>
+              ) : members.error ? (
+                <p role="status" className="px-3 py-2 text-xs text-[#DC2626]">
+                  {(members.error as { message?: string }).message || "Members could not be loaded."}
+                </p>
+              ) : suggestions.length === 0 ? (
+                <p role="status" className="px-3 py-2 text-xs text-[#5F6799]">No matching members</p>
+              ) : null}
+              <ul id={pickerId} role="listbox" aria-label="Space members" className="max-h-52 overflow-y-auto">
+                {suggestions.map((member, index) => (
+                  <li key={member.memberName} role="option" id={`${pickerId}-${index}`} aria-selected={index === selectedMember}>
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => pickMember(member)}
+                      ref={(el) => { if (index === selectedMember) el?.scrollIntoView({ block: "nearest" }); }}
+                      className={`block w-full px-3 py-2 text-left text-xs ${index === selectedMember ? "bg-[#F0F1FF] text-[#030526]" : "text-[#374151] hover:bg-[#F7F8FC]"}`}
+                    >
+                      <span className="block font-medium">@{member.displayName}</span>
+                      {suggestions.some((other) => other.memberName !== member.memberName && other.displayName === member.displayName) && (
+                        <span className="block text-[10px] text-[#9CA3AF]">Google ID: {member.memberName.slice(6)}</span>
+                      )}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <textarea
             ref={inputRef}
             value={input}
             onChange={(e) => {
+              setMentions(updateChatMentions(input, e.target.value, mentions,
+                chatEditRange(input, e.target.value, e.target.selectionStart)));
               setInput(e.target.value);
+              setCaret(e.target.selectionStart);
+              setActiveMember(0);
+              setDismissed(false);
               resizeInput();
             }}
+            onSelect={(e) => {
+              setCaret(e.currentTarget.selectionStart);
+              setActiveMember(0);
+            }}
+            onBlur={() => setDismissed(true)}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
+              if (pickerOpen) {
+                const action = chatMentionKey(e.key, suggestions.length, selectedMember, e.shiftKey);
+                if (action.action !== "default") {
+                  e.preventDefault();
+                  if (action.action === "dismiss") setDismissed(true);
+                  if (action.action === "move") setActiveMember(action.index);
+                  if (action.action === "pick") pickMember(suggestions[selectedMember]);
+                  return;
+                }
+              }
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
                 handleSend();
@@ -468,8 +569,16 @@ export default function ConversationView({
             }}
             placeholder={`Message ${conversation.displayName}`}
             rows={1}
-            className="flex-1 resize-none rounded-xl border border-[#D9DBEA] bg-white px-4 py-2.5 text-sm text-[#030526] outline-none placeholder:text-[#9CA3AF] focus:border-[#5665F8]"
+            disabled={sendFile.isPending}
+            aria-label={`Message ${conversation.displayName}`}
+            aria-autocomplete="list"
+            aria-haspopup="listbox"
+            aria-expanded={pickerOpen}
+            aria-controls={pickerOpen ? pickerId : undefined}
+            aria-activedescendant={pickerOpen && suggestions.length ? `${pickerId}-${selectedMember}` : undefined}
+            className="block w-full resize-none rounded-xl border border-[#D9DBEA] bg-white px-4 py-2.5 text-sm text-[#030526] outline-none placeholder:text-[#9CA3AF] focus:border-[#5665F8]"
           />
+          </div>
           <button
             type="button"
             onClick={handleSend}
@@ -485,7 +594,7 @@ export default function ConversationView({
           </button>
         </div>
         <p className="mt-1 text-[10px] text-[#9CA3AF]">
-          Enter to send, Shift + Enter for a new line
+          Enter to send, Shift + Enter for a new line. Type @ to mention; ↑/↓ to choose, Enter or Tab to select, Esc to close.
         </p>
       </div>
       {viewing && (

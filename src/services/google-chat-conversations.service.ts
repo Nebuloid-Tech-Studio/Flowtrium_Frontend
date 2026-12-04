@@ -2,6 +2,9 @@ import type { ApiResponse } from "@/lib/api";
 import { authFetch, BASE_URL, getAuthHeaders } from "@/lib/utils";
 import type {
   GoogleChatAttachment,
+  GoogleChatDraft,
+  GoogleChatMember,
+  GoogleChatMention,
   GoogleChatMessage,
   GoogleChatMessagesResponse,
 } from "@/types/google-chat";
@@ -73,6 +76,11 @@ export function getConversationMessages(
   );
 }
 
+export async function getConversationMembers(spaceId: string): Promise<GoogleChatMember[]> {
+  const data = await send<{ members: GoogleChatMember[] }>(`/conversations/${spaceId}/members`);
+  return data.members;
+}
+
 /** Largest file Google Chat accepts through Flowtrium (the server's upload limit). */
 export const CHAT_FILE_MAX_BYTES = 25 * 1024 * 1024;
 
@@ -81,9 +89,11 @@ export async function sendConversationFile(
   spaceId: string,
   text: string,
   file: File,
+  mentions: GoogleChatMention[] = [],
 ): Promise<GoogleChatMessage> {
   const form = new FormData();
   form.append("text", text);
+  form.append("mentions", JSON.stringify(mentions));
   form.append("file", file);
   const res = await authFetch(
     `/organization/google-chat/conversations/${spaceId}/messages`,
@@ -138,10 +148,10 @@ export async function downloadConversationAttachment(
 
 export function sendConversationMessage(
   spaceId: string,
-  text: string,
+  draft: string | GoogleChatDraft,
 ): Promise<GoogleChatMessage> {
   return send<GoogleChatMessage>(`/conversations/${spaceId}/messages`, {
     method: "POST",
-    body: JSON.stringify({ text }),
+    body: JSON.stringify(typeof draft === "string" ? { text: draft } : draft),
   });
 }
