@@ -48,7 +48,7 @@ describe("design sections", () => {
         ["drafts", "Drafts", 1],
         ["pending", "Pending Approval", 2],
         ["approved", "Approved Designs", 1],
-        ["changes", "Changes Requested", 1],
+        ["changes", "Revision Required", 1],
         ["rejected", "Rejected Designs", 1],
       ],
     );
@@ -187,3 +187,9 @@ describe("the Review action", () => {
     assert.equal(reviewActionLabel(true, false), "History");
   });
 });
+
+ it("separates historical approval from current revision readiness", () => {
+  const approved = design("historical", "APPROVED");
+  assert.equal(designSectionOf({ ...approved, historicalApproval: true }), "historical");
+  assert.equal(designSectionOf({ ...approved, effectiveApprovalStatus: "CHANGES_REQUESTED" }), "changes");
+ });

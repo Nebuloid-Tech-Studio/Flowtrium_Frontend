@@ -70,15 +70,16 @@ const STATUS_CONFIG: Record<
 > = {
   DRAFT: { label: "Draft · Not submitted", color: "#4B5563", bg: "#6B72801A" },
   PENDING_APPROVAL: { label: "Pending Review", color: "#F59E0B", bg: "#F59E0B1A" },
-  CHANGES_REQUESTED: { label: "Changes Requested", color: "#F97316", bg: "#F973161A" },
+  CHANGES_REQUESTED: { label: "Revision Required", color: "#DC2626", bg: "#DC26261A" },
   APPROVED: { label: "Approved", color: "#22C55E", bg: "#22C55E1A" },
   REJECTED: { label: "Rejected", color: "#EF4444", bg: "#EF44441A" },
 };
 
 const SECTION_STYLE: Record<DesignSectionKey, { box: string; dot: string }> = {
+  historical: { box: "border-[#D9DBEA] bg-[#F7F8FC]", dot: "bg-[#6B7280]" },
   pending: { box: "border-[#C7CCFB] bg-[#F7F8FF]", dot: "bg-[#5665F8]" },
   approved: { box: "border-[#BBE8CB] bg-[#F5FCF7]", dot: "bg-[#22C55E]" },
-  changes: { box: "border-[#F8D9A0] bg-[#FFFBF2]", dot: "bg-[#F59E0B]" },
+  changes: { box: "border-[#F8C4C4] bg-[#FFF7F7]", dot: "bg-[#DC2626]" },
   rejected: { box: "border-[#F8C4C4] bg-[#FFF7F7]", dot: "bg-[#EF4444]" },
   drafts: { box: "border-dashed border-[#C9CDD8] bg-[#FAFBFC]", dot: "bg-[#9CA3AF]" },
   other: { box: "border-[#E5E7EB] bg-[#FAFBFC]", dot: "bg-[#6B7280]" },
@@ -474,7 +475,7 @@ export default function DesignPreviewCard({
                       {d.withdrawn ? (
                         <span className="rounded-full bg-[#E5E7EB] px-2 py-0.5 text-[10px] font-medium text-[#374151]">Removed</span>
                       ) : (
-                        <StatusChip status={d.effectiveApprovalStatus ?? version?.approvalStatus ?? d.approvalStatus} />
+                        {d.historicalApproval && version?.approvalStatus !== "DRAFT" ? <span className="text-[10px] font-medium text-[#6B7280]">Previously approved · awaiting resubmission</span> : <StatusChip status={d.effectiveApprovalStatus ?? version?.approvalStatus ?? d.approvalStatus} />}
                       )}
                     </div>
                     {d.revisionRequest?.feedback && !d.fromSubtask && version?.approvalStatus === "APPROVED" && (
@@ -616,14 +617,14 @@ export default function DesignPreviewCard({
                           Submit Correction
                         </button>
                       )}
-                      {version?.canReturn && (
+                      {(version?.canReturn || (d.fromSubtask && d.canRequestRevision)) && (
                         <button
                           type="button"
                           onClick={() => returnToContributor(d)}
                           disabled={returnMutation.isPending}
                           className="inline-flex h-7 items-center justify-center gap-1 rounded-md border border-[#D8DCE8] bg-white px-2 text-[11px] font-medium text-[#5F6799] hover:bg-gray-50 transition-colors disabled:opacity-50"
                         >
-                          Return to Contributor
+                          Return to Original Contributor
                         </button>
                       )}
                       {((canDraft && canUploadVersion(d, isAssignee)) || version?.canRevise) && (

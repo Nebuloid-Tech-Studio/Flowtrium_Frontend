@@ -5,12 +5,13 @@ import type { DeliverableApprovalState } from "@/types/deliverable";
  * A new version moves the design: once the revised version is pending again, it returns to Pending Approval.
  */
 
-export type DesignSectionKey = "pending" | "approved" | "changes" | "rejected" | "drafts" | "other" | "removed";
+export type DesignSectionKey = "pending" | "approved" | "changes" | "rejected" | "drafts" | "other" | "removed" | "historical";
 
 export const DESIGN_SECTION_TITLES: Record<DesignSectionKey, string> = {
   pending: "Pending Approval",
   approved: "Approved Designs",
-  changes: "Changes Requested",
+  historical: "Previously Approved · Awaiting Resubmission",
+  changes: "Revision Required",
   rejected: "Rejected Designs",
   drafts: "Drafts",
   other: "No Approval Needed",
@@ -18,9 +19,10 @@ export const DESIGN_SECTION_TITLES: Record<DesignSectionKey, string> = {
 };
 
 /** Display order of the sections. */
-const SECTION_ORDER: DesignSectionKey[] = ["drafts", "pending", "approved", "changes", "rejected", "other", "removed"];
+const SECTION_ORDER: DesignSectionKey[] = ["drafts", "pending", "historical", "approved", "changes", "rejected", "other", "removed"];
 
 export interface SectionableDesign {
+  historicalApproval?: boolean;
   id: string;
   /** Removed from the active submission: kept in history, never an active approval item. */
   withdrawn?: boolean;
@@ -38,6 +40,7 @@ export interface SectionableDesign {
 
 export function designSectionOf(design: SectionableDesign): DesignSectionKey {
   if (design.withdrawn) return "removed";
+  if (design.historicalApproval && design.latestVersion?.approvalStatus !== "DRAFT") return "historical";
   const status = design.effectiveApprovalStatus ?? design.latestVersion?.approvalStatus ?? design.approvalStatus ?? null;
   switch (status) {
     case "PENDING_APPROVAL":

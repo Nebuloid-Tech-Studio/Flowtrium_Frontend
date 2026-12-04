@@ -114,6 +114,7 @@ export interface DeliverableListItem {
    * parent task). Badges, grouping and counts should read this; a version's own historical decision should not.
    */
   effectiveApprovalStatus?: DeliverableApprovalState | null;
+  historicalApproval?: boolean;
   latestVersionNumber: number | null;
   latestVersion: DeliverableVersion | null;
   /** While the latest version you can see is your draft: what was submitted before it, with its feedback. */

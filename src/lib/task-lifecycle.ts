@@ -13,7 +13,7 @@ const COMPLETED_STATUS_NAMES = ["completed", "done", "complete"];
  * Review          -> 80%   (status "Under Review")
  * Completed       -> 100%  (status.isCompleted)
  *
- * "Revision Required" returns the task to an active/in-progress stage (40%). A rejected task is stored as "Assigned",
+ * "Revision Required" starts a fresh cycle at 0%. A rejected task is stored as "Assigned",
  * so the server flags it with needsRevision.
  *
  * These are workflow-stage percentages, not measured effort. Lists, subtask rows, the progress card and the review
@@ -45,7 +45,7 @@ export function lifecycleProgress(task: LifecycleTask): number {
     return 80;
   }
   if (task.needsRevision || name === "revision required") {
-    return 40;
+    return 0;
   }
   if (name === "in progress") {
     return 40;

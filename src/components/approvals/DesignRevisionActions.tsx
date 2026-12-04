@@ -88,7 +88,7 @@ export default function DesignRevisionActions({
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#5665F8] bg-white px-4 text-[13px] font-medium text-[#3B45C9] transition-colors hover:bg-[#F5F6FF] focus-visible:outline-2 focus-visible:outline-[#5665F8]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            Request Revision
+            {design.fromSubtask ? "Assign to Someone Else" : "Request Revision"}
           </button>
         )}
         {showsChangeDecision(version) && (
@@ -168,7 +168,7 @@ export default function DesignRevisionActions({
 
       {revisionOpen && (
         <AssignWorkDialog
-          mode="revision"
+          mode={design.fromSubtask ? "reassign" : "revision"}
           title={`Request a revision of ${deliverableName}`}
           workTaskId={design.originSubtaskId ?? taskId}
           onClose={() => setRevisionOpen(false)}

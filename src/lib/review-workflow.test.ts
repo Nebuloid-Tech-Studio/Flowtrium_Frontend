@@ -108,7 +108,7 @@ describe("revision required", () => {
     });
     assert.equal(progress.stages[2].label, "Revision Required");
     assert.equal(progress.stages[2].state, "revision");
-    assert.equal(progress.percent, 40);
+    assert.equal(progress.percent, 0);
     assert.equal(progress.summary, "Revision required: rework and resubmit for review");
   });
 });
@@ -129,7 +129,7 @@ describe("a task the review returned", () => {
     assert.equal(progress.stages[2].label, "Revision Required");
     assert.equal(progress.stages[2].state, "revision");
     assert.equal(progress.sentBackAt, "2026-11-06T09:00:00Z");
-    assert.equal(progress.percent, 40);
+    assert.equal(progress.percent, 0);
     assert.equal(progress.summary, "Revision required: rework and resubmit for review");
   });
 

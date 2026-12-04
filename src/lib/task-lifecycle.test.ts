@@ -3,15 +3,15 @@ import { describe, it } from "node:test";
 import { buildWorkflowProgress } from "./review-workflow";
 import { displayStatus, lifecycleProgress } from "./task-lifecycle";
 
-// A rejected task is stored as "Assigned". Every view must still say Revision Required, at 40%.
+// A rejected task is stored as "Assigned". Every view must still say Revision Required, at 0%.
 const assigned = { id: "s", name: "Assigned", color: "#3B82F6", isCompleted: false };
 const assignee = { id: 7, name: "Asha" };
 
 describe("returned work in lists, subtask rows and detail views", () => {
   const row = { status: assigned, assignee, needsRevision: true };
 
-  it("shows 40% and Revision Required in a list or subtask row", () => {
-    assert.equal(lifecycleProgress(row), 40);
+  it("shows 0% and Revision Required in a list or subtask row", () => {
+    assert.equal(lifecycleProgress(row), 0);
     assert.equal(displayStatus(row)?.name, "Revision Required");
   });
 
