@@ -35,6 +35,7 @@ const output = resolve(process.env.RUNNER_TEMP ?? '.', 'design-card-visual');
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true });
 const results = [];
+let scenarios = 0;
 const failures = [];
 // Every check runs; the failures are listed together at the end and fail the job.
 function check(condition, message) {
@@ -68,9 +69,74 @@ async function checkMenuPlacement(page, trigger, label) {
 /** Draws a scenario from scratch, so no state is left over from an earlier check. */
 async function render(page, scenario) {
   const generation = await page.evaluate((state) => window.renderScenario(state), scenario);
+  if (scenario.withdrawn) {
+    // Removed designs stay collapsed until asked for, as in the app.
+    await page.locator(`[data-generation="${generation}"]`).getByRole('button', { name: `Show ${scenario.count} removed designs`, exact: true }).click();
+  }
   await page.waitForFunction(({ count, generation }) => document.querySelector('[data-generation]')?.dataset.generation === String(generation)
     && document.querySelectorAll('.design-card').length === count
     && [...document.querySelectorAll('.design-card img')].every((image) => image.complete && image.naturalWidth > 0), { count: scenario.count, generation });
+}
+
+/** Card geometry relative to each card, and whether each labelled control can really be reached. */
+const measureSection = (page) => page.locator('.design-card').evaluateAll((cards) => cards.map((card) => {
+  const box = card.getBoundingClientRect();
+  const preview = card.querySelector('.design-card-preview').getBoundingClientRect();
+  const image = card.querySelector('.design-card-preview img').getBoundingClientRect();
+  const title = card.querySelector('p[title]');
+  const titleBox = title.getBoundingClientRect();
+  const buttons = [...card.querySelectorAll('button')].filter((button) => button.textContent.trim());
+  const controls = buttons.map((button) => {
+    const rect = button.getBoundingClientRect();
+    return { text: button.textContent.trim(), left: rect.left - box.left, top: rect.top - box.top, width: rect.width, height: rect.height };
+  });
+  const result = { row: box.top + window.scrollY, width: box.width, height: box.height, previewWidth: preview.width, previewHeight: preview.height,
+    imageInside: image.left >= preview.left - 1 && image.right <= preview.right + 1 && image.top >= preview.top - 1 && image.bottom <= preview.bottom + 1,
+    titleInside: titleBox.left >= box.left && titleBox.right <= box.right, titleHeight: titleBox.height,
+    titleCut: title.scrollWidth > title.clientWidth, name: title.textContent, tooltip: title.title, controls };
+  // Last, because it scrolls the page: every corner of the control must be on screen and on top.
+  buttons.forEach((button, index) => {
+    button.scrollIntoView({ block: 'center' });
+    const rect = button.getBoundingClientRect();
+    controls[index].reachable = [[rect.left + 5, rect.top + 5], [rect.right - 5, rect.top + 5], [rect.left + 5, rect.bottom - 5], [rect.right - 5, rect.bottom - 5]]
+      .every(([x, y]) => button.contains(document.elementFromPoint(x, y)));
+  });
+  return result;
+}));
+
+/** The production regression: an unbroken filename must not change anything about the card that a short name gives. */
+async function checkSectionCards(page, label, scenario) {
+  check(await page.locator(`#design-section-${scenario.section}`).isVisible(), `${label}: missing section ${scenario.section}`);
+  const long = await measureSection(page);
+  await render(page, { ...scenario, longName: false });
+  const short = await measureSection(page);
+  results.push({ label: `${label}-filename-comparison`, long, short });
+  const same = (a, b) => Math.abs(a - b) < 1;
+  for (const [index, card] of long.entries()) {
+    const title = `${label}: card ${index}`;
+    const base = short[index];
+    for (const key of ['width', 'height', 'previewWidth', 'previewHeight', 'titleHeight']) {
+      check(same(card[key], base[key]), `${title}: filename changes ${key} from ${base[key]} to ${card[key]}`);
+    }
+    check(same(card.previewWidth, card.width) || same(card.previewWidth, card.width - 2), `${title}: preview ${card.previewWidth} wide in a ${card.width} card`);
+    check(card.imageInside, `${title}: artwork leaves the preview`);
+    check(card.titleInside && card.titleCut, `${title}: filename not truncated inside the card`);
+    check(card.name.length > 400 && card.tooltip === card.name, `${title}: full filename not kept in the tooltip`);
+    for (const [kind, measured] of [['long', card], ['short', base]]) {
+      const names = measured.controls.map((button) => button.text);
+      check(JSON.stringify(names) === JSON.stringify(scenario.controls), `${title}: ${kind} name controls ${JSON.stringify(names)}`);
+      for (const button of measured.controls) check(button.reachable, `${title}: ${kind} name hides ${button.text}`);
+    }
+    for (const button of card.controls) {
+      const match = base.controls.find(({ text }) => text === button.text);
+      check(match && ['left', 'top', 'width', 'height'].every((key) => same(button[key], match[key])),
+        `${title}: filename moves ${button.text} ${JSON.stringify({ long: button, short: match })}`);
+      for (const other of long) if (same(other.row, card.row)) {
+        const peer = other.controls.find(({ text }) => text === button.text);
+        check(peer && same(peer.top, button.top) && same(peer.left, button.left), `${title}: ${button.text} not aligned across the row`);
+      }
+    }
+  }
 }
 
 async function checkDecisionMenus(page, label, width, scenario) {
@@ -224,10 +290,13 @@ try {
       { count: 3, status: 'CHANGES_REQUESTED', permission: 'assignee', longName: true },
       { count: 3, status: 'APPROVED', permission: 'integrator', longName: false },
       { count: 1, status: 'APPROVED', permission: 'readonly', longName: true, historical: true },
+      { count: 3, status: 'DRAFT', permission: 'assignee', longName: true, section: 'drafts', controls: ['Download', 'Remove draft', 'Replace'] },
+      { count: 3, status: 'REJECTED', permission: 'assignee', longName: true, withdrawn: true, section: 'removed', controls: ['View history', 'Download'] },
     ];
     for (const [index, scenario] of cases.entries()) {
-      const label = `${width}-${index}-${scenario.permission}-${scenario.status}`;
+      const label = `${width}-${index}-${scenario.permission}-${scenario.section ?? scenario.status}`;
       errors.length = 0;
+      scenarios += 1;
       try {
       await render(page, scenario);
       const metrics = await page.locator('.design-card').evaluateAll((cards) => cards.map((card) => {
@@ -263,12 +332,13 @@ try {
         if (Math.abs(left.top - right.top) < 1) check(Math.abs(left.height - right.height) < 1, `${label}: unequal row heights`);
       }
       const firstCard = page.locator('.design-card').first();
-      const expected = ['Download', scenario.permission === 'reviewer' && scenario.status === 'PENDING_APPROVAL' ? 'Review' : 'View Design'];
-      if (scenario.permission === 'assignee') expected.push('Upload New Version', 'Remove Design');
+      const expected = scenario.controls ? [...scenario.controls] : ['Download', scenario.permission === 'reviewer' && scenario.status === 'PENDING_APPROVAL' ? 'Review' : 'View Design'];
+      if (scenario.permission === 'assignee' && !scenario.controls) expected.push('Upload New Version', 'Remove Design');
       if (scenario.permission === 'assignee' && scenario.status === 'CHANGES_REQUESTED') expected.push('Return to Original Contributor', 'Assign to Someone Else');
       if (scenario.permission === 'integrator') expected.push('Integrate into task');
       for (const name of expected) check(await firstCard.getByRole('button', { name, exact: true }).isVisible(), `${label}: missing ${name}`);
       if (scenario.permission === 'reviewer' && scenario.status === 'APPROVED') await checkDecisionMenus(page, label, width, scenario);
+      if (scenario.section) await checkSectionCards(page, label, scenario);
       } catch (error) {
         // A missing element or a timeout: keep the picture and go on with the other scenarios.
         check(false, `${label}: ${error.message}`);
@@ -280,9 +350,9 @@ try {
     await page.close();
   }
   if (failures.length > 0) {
-    console.error(`Browser layout checks failed: ${failures.length} problem(s) in ${results.length} scenarios; screenshots in ${output}`);
+    console.error(`Browser layout checks failed: ${failures.length} problem(s) in ${scenarios} scenarios; screenshots in ${output}`);
     process.exitCode = 1;
-  } else console.log(`Browser layout checks passed: ${results.length} scenarios; screenshots in ${output}`);
+  } else console.log(`Browser layout checks passed: ${scenarios} scenarios; screenshots in ${output}`);
 } finally {
   await writeFile(resolve(output, 'metrics.json'), JSON.stringify(results, null, 2));
   await writeFile(resolve(output, 'failures.json'), JSON.stringify(failures, null, 2));
