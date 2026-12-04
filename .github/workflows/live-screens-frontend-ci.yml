@@ -173,7 +173,8 @@ jobs:
 
   build:
     name: Production build
-    runs-on: ubuntu-latest
+    # Pinned: Playwright 1.57.0 cannot install Chromium on the ubuntu-latest (26.04) runner.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
       run:
