@@ -10,10 +10,10 @@ code() { curl -s -o /dev/null -m 8 -w '%{http_code}' "$1" || true; }
 healthy() { for _ in $(seq 40); do [ "$(code "$1")" = "$2" ] && { echo "ok   $1 -> $2"; return 0; }; sleep 2; done; echo "FAIL $1 (wanted $2)"; return 1; }
 restarts() { pm2 jlist | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const l=JSON.parse(s.slice(s.indexOf("[{")));for(const n of ["flowtrium-backend","flowtrium-frontend"]){const p=l.filter(x=>x.name===n);if(p.length!==1||p[0].pm2_env.status!=="online")process.exit(1);console.log(n,p[0].pid,p[0].pm2_env.restart_time)}})'; }
 validates() { tr '\0' '\n' < "/proc/$(pm2 pid flowtrium-backend)/environ" | grep -qx 'DB_SCHEMA_MODE=validate' || grep -qE "^DB_SCHEMA_MODE=[\"']?validate[\"']?[[:space:]]*$" "$BE/.env"; }
-cleanup() { git -C "$BE" worktree remove --force "$BUILD/be" 2>/dev/null; git -C "$FE" worktree remove --force "$BUILD/fe" 2>/dev/null; rm -rf "$BUILD" "$BE/.dist-new" "$FE/.next-new"; return 0; }
+cleanup() { git -C "$BE" worktree remove --force "$BUILD/be" 2>/dev/null || true; git -C "$FE" worktree remove --force "$BUILD/fe" 2>/dev/null || true; rm -rf "$BUILD" "$BE/.dist-new" "$FE/.next-new"; }
 failed() {
-  [ "$BASHPID" = "$MAIN" ] || exit 1
-  trap - ERR INT TERM HUP; set +e
+  local at=$BASH_COMMAND; [ "$BASHPID" = "$MAIN" ] || exit 1
+  trap - ERR INT TERM HUP; set +e; echo "Failed at: $at"
   if [ "$SWITCHED" = 1 ]; then
     echo "FAILED after the switch: putting the previous version back"
     pm2 stop flowtrium-frontend flowtrium-backend >/dev/null
