@@ -2,6 +2,7 @@
 
 import { ChevronDown, Loader2, X } from "lucide-react";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useActiveUsers } from "@/hooks/use-active-users";
 import { useProjectById } from "@/hooks/use-project-by-id";
 import type { TaskFilterOption } from "@/hooks/use-task-filter-options";
@@ -149,7 +150,7 @@ export default function TaskFormModal({
   if (!open) return null;
 
   if (notice) {
-    return (
+    return createPortal(
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <button
           type="button"
@@ -180,7 +181,8 @@ export default function TaskFormModal({
             </button>
           </div>
         </div>
-      </div>
+      </div>,
+      document.body,
     );
   }
 
@@ -272,7 +274,7 @@ export default function TaskFormModal({
     onClose();
   }
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div
         className="absolute inset-0 bg-black/50 backdrop-blur-sm"
@@ -576,6 +578,7 @@ export default function TaskFormModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

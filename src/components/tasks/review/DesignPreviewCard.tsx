@@ -123,12 +123,15 @@ function StatusChip({ status }: { status: DeliverableApprovalState | null }) {
   );
 }
 
-// Outside a review round a new version can be prepared for anything not yet approved. It stays a private draft until
-// the task is submitted. During a round the server refuses uploads, so nothing is offered then. An approved design takes a
-// new version once a later review asked for a revision of it. A design that came from a subtask is corrected there.
-function canUploadVersion(d: DeliverableListItem): boolean {
-  if (d.fromSubtask) return false;
-  return !!d.revisionRequest || (d.latestVersion?.approvalStatus ?? d.approvalStatus) !== "APPROVED";
+// Outside a review round the current assignee may prepare a new version of any active design on this task, whatever its
+// previous approval outcome: reopened work is not blocked waiting for a rejection or revision request that may never
+// come. It stays a private draft until the task is submitted; during a round the server refuses uploads, so nothing is
+// offered then. A design integrated from a subtask is corrected there, except by the main task's own current assignee,
+// who answers for its final delivery and may correct it directly here instead.
+function canUploadVersion(d: DeliverableListItem, isAssignee: boolean): boolean {
+  if (d.withdrawn) return false;
+  if (d.fromSubtask) return isAssignee;
+  return true;
 }
 
 type ModalTarget =
@@ -623,7 +626,7 @@ export default function DesignPreviewCard({
                           Return to Contributor
                         </button>
                       )}
-                      {((canDraft && canUploadVersion(d)) || version?.canRevise) && (
+                      {((canDraft && canUploadVersion(d, isAssignee)) || version?.canRevise) && (
                         <button
                           type="button"
                           onClick={() => openModal({ mode: "version", deliverable: d })}

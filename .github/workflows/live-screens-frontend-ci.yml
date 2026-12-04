@@ -17,6 +17,7 @@ on:
       - release/2026-11-26-subtasks-tracking
       - feature/same-subtask-revisions
       - hotfix/2026-12-04-design-status
+      - hotfix/2026-12-04-task-upload-authority
   pull_request:
 
 permissions:
