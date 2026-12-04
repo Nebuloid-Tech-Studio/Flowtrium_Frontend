@@ -32,6 +32,8 @@ export interface HistoryRevision {
   requestedBy: HistoryPerson | null;
   at: string;
   assignee: HistoryPerson | null;
+  /** Who had the work just before this round, when it changed hands with the request. Null when it was kept. */
+  previousAssignee: HistoryPerson | null;
   feedback: string | null;
   instructions: string | null;
 }

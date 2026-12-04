@@ -568,8 +568,13 @@ export default function ApprovalReviewPage() {
     );
   }
 
+  // The latest version's badge presents what the design stands for now: an open revision round or an undecided
+  // higher level overriding an approved record. An older version browsed here keeps showing its own true history.
+  const isLatestVersionSelected = selectedVersion?.versionNumber === deliverable.latestVersionNumber;
   const statusConfig = getStatusConfig(
-    selectedVersion?.approvalStatus || deliverable.approvalStatus,
+    (isLatestVersionSelected ? deliverable.effectiveApprovalStatus : null) ||
+      selectedVersion?.approvalStatus ||
+      deliverable.approvalStatus,
   );
 
   return (

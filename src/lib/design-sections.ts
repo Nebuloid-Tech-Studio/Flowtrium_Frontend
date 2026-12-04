@@ -25,6 +25,11 @@ export interface SectionableDesign {
   /** Removed from the active submission: kept in history, never an active approval item. */
   withdrawn?: boolean;
   approvalStatus: DeliverableApprovalState | null;
+  /**
+   * What the design presents now: an open revision round or an undecided higher level overrides an approved record.
+   * Falls back to the plain status below when absent, for any caller that has not loaded it.
+   */
+  effectiveApprovalStatus?: DeliverableApprovalState | null;
   latestVersion: {
     approvalStatus: DeliverableApprovalState | null;
     decisionComment?: string | null;
@@ -33,7 +38,7 @@ export interface SectionableDesign {
 
 export function designSectionOf(design: SectionableDesign): DesignSectionKey {
   if (design.withdrawn) return "removed";
-  const status = design.latestVersion?.approvalStatus ?? design.approvalStatus ?? null;
+  const status = design.effectiveApprovalStatus ?? design.latestVersion?.approvalStatus ?? design.approvalStatus ?? null;
   switch (status) {
     case "PENDING_APPROVAL":
       return "pending";
@@ -99,4 +104,15 @@ export function showsReviewAction(
   submitted: boolean,
 ): boolean {
   return design.requiresApproval && !design.withdrawn && (!isDraftVersion || submitted);
+}
+
+/**
+ * The label for the action `showsReviewAction` offers. "Review" names what an authorized reviewer may do there
+ * (approve, reject or request changes): the server decides that with `canDecide`, so it is never shown to someone who
+ * cannot act. Everyone else, above all the employee looking at their own submitted work, is told plainly that the
+ * page only shows the design. Once a correction is being drafted, the page is read-only history for anyone.
+ */
+export function reviewActionLabel(submitted: boolean, canDecide?: boolean): string {
+  if (submitted) return "History";
+  return canDecide ? "Review" : "View Design";
 }

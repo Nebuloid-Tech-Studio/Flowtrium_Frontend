@@ -29,6 +29,7 @@ import {
   designFeedback,
   expiredFileNotice,
   groupDesignsBySection,
+  reviewActionLabel,
   showsReviewAction,
   type DesignSectionKey,
 } from "@/lib/design-sections";
@@ -173,10 +174,6 @@ export default function DesignPreviewCard({
   // Resolve a required design that was never submitted: remove an empty one, or submit the assignee's draft in review.
   const deleteEmptyMutation = useMutation({
     mutationFn: (deliverableId: string) => deleteEmptyDeliverable(taskId, deliverableId),
-    onSuccess: () => refreshReview(queryClient, taskId),
-  });
-  const submitUnsubmittedMutation = useMutation({
-    mutationFn: () => submitTaskForReview(taskId),
     onSuccess: () => refreshReview(queryClient, taskId),
   });
   const [showRemoved, setShowRemoved] = useState(false);
@@ -474,7 +471,7 @@ export default function DesignPreviewCard({
                       {d.withdrawn ? (
                         <span className="rounded-full bg-[#E5E7EB] px-2 py-0.5 text-[10px] font-medium text-[#374151]">Removed</span>
                       ) : (
-                        <StatusChip status={version?.approvalStatus || d.approvalStatus} />
+                        <StatusChip status={d.effectiveApprovalStatus ?? version?.approvalStatus ?? d.approvalStatus} />
                       )}
                     </div>
                     {d.revisionRequest?.feedback && !d.fromSubtask && version?.approvalStatus === "APPROVED" && (
@@ -521,16 +518,6 @@ export default function DesignPreviewCard({
                           Upload design
                         </button>
                       )}
-                      {d.canSubmitUnsubmitted && (
-                        <button
-                          type="button"
-                          onClick={() => submitUnsubmittedMutation.mutate(undefined, { onError: (err) => setActionError(getErrorMessage(err)) })}
-                          disabled={submitUnsubmittedMutation.isPending}
-                          className="inline-flex h-7 items-center justify-center gap-1 rounded-md bg-[#030526] px-2 text-[11px] font-medium text-white hover:bg-[#0a0f3a] transition-colors disabled:opacity-50"
-                        >
-                          Submit design for review
-                        </button>
-                      )}
                       {d.canDeleteEmpty && (
                         <button
                           type="button"
@@ -554,7 +541,7 @@ export default function DesignPreviewCard({
                           }
                           className="inline-flex h-7 flex-1 items-center justify-center gap-1 rounded-md bg-[#030526] px-2 text-[11px] font-medium text-white hover:bg-[#0a0f3a] transition-colors"
                         >
-                          {submitted ? "History" : "Review"}
+                          {reviewActionLabel(submitted !== null, version?.canDecide)}
                         </button>
                       )}
                       {version && !version.fileExpiredAt && (

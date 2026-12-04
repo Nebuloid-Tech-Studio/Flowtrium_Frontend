@@ -1,15 +1,29 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { designFeedback, designSectionOf, expiredFileNotice, groupDesignsBySection, showsReviewAction } from "./design-sections";
+import {
+  designFeedback,
+  designSectionOf,
+  expiredFileNotice,
+  groupDesignsBySection,
+  reviewActionLabel,
+  showsReviewAction,
+} from "./design-sections";
 import type { DeliverableApprovalState } from "@/types/deliverable";
 
 type Status = DeliverableApprovalState | null;
 
 // A design as the list returns it: its own status plus the latest version's status and reviewer comment.
-function design(id: string, versionStatus: Status, comment: string | null = null, ownStatus: Status = versionStatus) {
+function design(
+  id: string,
+  versionStatus: Status,
+  comment: string | null = null,
+  ownStatus: Status = versionStatus,
+  effectiveApprovalStatus?: Status,
+) {
   return {
     id,
     approvalStatus: ownStatus,
+    effectiveApprovalStatus,
     latestVersion: { approvalStatus: versionStatus, decisionComment: comment },
   };
 }
@@ -38,6 +52,15 @@ describe("design sections", () => {
         ["rejected", "Rejected Designs", 1],
       ],
     );
+  });
+
+  it("follows the effective status, not the preserved approved record, once a higher level or a revision round overrides it", () => {
+    assert.equal(designSectionOf(design("a", "APPROVED", null, "APPROVED", "REJECTED")), "rejected");
+    assert.equal(designSectionOf(design("a", "APPROVED", null, "APPROVED", "CHANGES_REQUESTED")), "changes");
+    assert.equal(designSectionOf(design("a", "APPROVED", null, "APPROVED", "PENDING_APPROVAL")), "pending");
+    assert.equal(designSectionOf(design("a", "APPROVED", null, "APPROVED", "APPROVED")), "approved");
+    // No effective status loaded: falls back to the plain status, unaffected.
+    assert.equal(designSectionOf(design("a", "APPROVED")), "approved");
   });
 
   it("hides sections that have no designs", () => {
@@ -153,5 +176,14 @@ describe("the Review action", () => {
   it("is offered for an active submitted design that needs a decision", () => {
     assert.equal(showsReviewAction({ requiresApproval: true, withdrawn: false }, false, false), true);
     assert.equal(showsReviewAction({ requiresApproval: false }, false, false), false);
+  });
+
+  it("is labelled Review only for someone who may decide it; everyone else is told it only shows the design", () => {
+    assert.equal(reviewActionLabel(false, true), "Review");
+    assert.equal(reviewActionLabel(false, false), "View Design");
+    assert.equal(reviewActionLabel(false, undefined), "View Design");
+    // Once a correction is being drafted, the page is read-only history for anyone, reviewer included.
+    assert.equal(reviewActionLabel(true, true), "History");
+    assert.equal(reviewActionLabel(true, false), "History");
   });
 });

@@ -101,11 +101,19 @@ export interface DeliverableListItem {
     versionNumber: number | null;
     feedback: string | null;
     instructions: string | null;
+    /** The decision that opened this round: the design's own rejection, or a higher level's. */
+    decision: DeliverableApprovalState | null;
   } | null;
   description: string | null;
   requiresApproval: boolean;
   deliveryType: DeliveryType | null;
   approvalStatus: DeliverableApprovalState | null;
+  /**
+   * What this design presents now: `approvalStatus` above stays its own latest decision, preserved as history, even
+   * while this reflects an open revision round or an undecided higher level (a subtask design integrated into its
+   * parent task). Badges, grouping and counts should read this; a version's own historical decision should not.
+   */
+  effectiveApprovalStatus?: DeliverableApprovalState | null;
   latestVersionNumber: number | null;
   latestVersion: DeliverableVersion | null;
   /** While the latest version you can see is your draft: what was submitted before it, with its feedback. */
@@ -145,6 +153,8 @@ export interface ApprovalListItem {
   requiresApproval: boolean;
   deliveryType: DeliveryType | null;
   approvalStatus: DeliverableApprovalState | null;
+  /** What this design presents now. See `DeliverableListItem.effectiveApprovalStatus`. */
+  effectiveApprovalStatus?: DeliverableApprovalState | null;
   latestVersionNumber: number | null;
   latestVersion: DeliverableVersion | null;
   task: ApprovalTask;

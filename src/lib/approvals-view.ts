@@ -132,16 +132,19 @@ const STATUS: Record<DeliverableApprovalState, StatusPresentation> = {
 
 /**
  * A stored "pending" design whose task is not in an active review can be decided by nobody, and says so. The stored
- * status is not changed.
+ * status is not changed. `effectiveApprovalStatus`, when given, is what the design presents now — an open revision
+ * round or an undecided higher level overriding an approved record — and is preferred over the plain status.
  */
 export function statusPresentation(item: {
   approvalStatus: DeliverableApprovalState | null;
+  effectiveApprovalStatus?: DeliverableApprovalState | null;
   inActiveReview: boolean;
 }): StatusPresentation {
-  if (item.approvalStatus === "PENDING_APPROVAL" && !item.inActiveReview) {
+  const status = item.effectiveApprovalStatus ?? item.approvalStatus;
+  if (status === "PENDING_APPROVAL" && !item.inActiveReview) {
     return { label: "Not in active review", color: "#6B7280" };
   }
-  return STATUS[item.approvalStatus ?? "DRAFT"];
+  return STATUS[status ?? "DRAFT"];
 }
 
 /** Names the decision that was made. Null while there is none. */
