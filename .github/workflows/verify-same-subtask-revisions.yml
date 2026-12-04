@@ -1,0 +1,92 @@
+name: Verify same-subtask revisions
+# Targeted lint and browser check on a CI-only branch. Never merged or deployed. Throwaway PostgreSQL, synthetic data.
+on:
+  push:
+    branches: [ci/same-subtask-revisions-verify]
+permissions:
+  contents: read
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  BASE_SHA: 4900b0f167d27d4de8bd2855b51a58973151d0a3
+  FRONTEND_SHA: c1f007d3cf4612bd51bb24fa6b8c5a5f7a70c84a
+  BACKEND_SHA: ba92cd03dc17b005a66c260a1cd2c5068f08d994
+jobs:
+  lint:
+    name: Lint every changed frontend file
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ env.FRONTEND_SHA }}', fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - name: Biome lint (errors fail; warnings are shown)
+        run: |
+          mapfile -t files < <(git diff --name-only --diff-filter=d "$BASE_SHA" "$FRONTEND_SHA" -- src)
+          printf '%s\n' "${files[@]}"; echo "files: ${#files[@]}"
+          code=0; npx biome lint --max-diagnostics=200 "${files[@]}" || code=$?
+          echo "=== the same files before this feature"
+          git checkout -q "$BASE_SHA"
+          before=(); for f in "${files[@]}"; do [ -f "$f" ] && before+=("$f"); done
+          npx biome lint --max-diagnostics=200 "${before[@]}" || true
+          exit $code
+  browser:
+    name: Browser check of the task and subtask screens
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18.6
+        env: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres, POSTGRES_DB: flowtrium_e2e }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DB_HOST: localhost
+      DB_PORT: '5432'
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: flowtrium_e2e
+      JWT_ACCESS_SECRET: ci-test-access-secret-not-a-real-secret
+      JWT_REFRESH_SECRET: ci-test-refresh-secret-not-a-real-secret
+      E2E_STATE: ${{ github.workspace }}/seed.json
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tools }
+      - uses: actions/checkout@v4
+        with: { ref: '${{ env.FRONTEND_SHA }}', path: frontend }
+      - uses: actions/checkout@v4
+        with: { repository: Nebuloid-Tech-Studio/Flowtrium_Backend, ref: '${{ env.BACKEND_SHA }}', path: backend }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build the backend
+        working-directory: backend
+        run: npm ci && npm run build
+      - name: Build the frontend
+        working-directory: frontend
+        env: { NEXT_PUBLIC_API_URL: 'http://localhost:4000/api' }
+        run: npm ci && npx next build
+      - name: Seed
+        working-directory: backend
+        env: { NODE_ENV: test, DB_SCHEMA_MODE: sync }
+        run: node "$GITHUB_WORKSPACE/tools/e2e/seed.cjs"
+      - name: Start both, with the backend in validate mode as in production
+        run: |
+          (cd backend && NODE_ENV=production DB_SCHEMA_MODE=validate UPLOAD_DIR="$RUNNER_TEMP/uploads" nohup node dist/app.js > "$GITHUB_WORKSPACE/backend.log" 2>&1 &)
+          (cd frontend && nohup npx next start -p 3000 > "$GITHUB_WORKSPACE/frontend.log" 2>&1 &)
+          for i in $(seq 60); do
+            a=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4000/api/auth/me || true); b=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/auth || true)
+            [ "$a" = 401 ] && [ "$b" = 200 ] && exit 0; sleep 1
+          done
+          echo "not ready: $a $b"; cat backend.log frontend.log; exit 1
+      - name: Browser
+        working-directory: tools/e2e
+        run: |
+          npm init -y > /dev/null && npm i --no-audit --no-fund playwright@1.56.0
+          npx playwright install --with-deps chromium > /dev/null
+          node check.mjs
+      - if: always()
+        run: tail -60 backend.log frontend.log || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: screens, path: tools/e2e/shots, if-no-files-found: ignore }
