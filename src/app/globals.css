@@ -55,6 +55,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
 .design-card-footer { margin-top: auto; }
 .design-card-actions { display: flex; flex-wrap: wrap; gap: 0.375rem; min-width: 0; max-width: 100%; }
 .design-card-actions > button { box-sizing: border-box; min-width: 0; max-width: 100%; min-height: 1.75rem; height: auto; white-space: normal; overflow-wrap: anywhere; }
+/* The main button starts at its text width, so a full row wraps instead of squeezing it to one letter per line. */
+.design-card-actions > button.flex-1 { flex: 1 1 auto; }
 .design-card-decisions { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .design-card-decisions > div > div:first-child > button,
 .design-card-decisions > div > div:first-child > div { min-width: 0; max-width: 100%; }

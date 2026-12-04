@@ -35,9 +35,81 @@ const output = resolve(process.env.RUNNER_TEMP ?? '.', 'design-card-visual');
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true });
 const results = [];
+const failures = [];
+// Every check runs; the failures are listed together at the end and fail the job.
+function check(condition, message) {
+  if (condition) return;
+  failures.push(message);
+  console.error(`AssertionError: ${message}`);
+}
+const settle = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+/** The open menu is fully inside the viewport and nothing covers or clips it. */
+async function checkMenuPlacement(page, trigger, label) {
+  await settle(page);
+  const state = await page.getByRole('menu').evaluate((menu) => {
+    const box = menu.getBoundingClientRect();
+    const points = [[box.left + 12, box.top + 12], [box.right - 12, box.top + 12], [box.left + 12, box.bottom - 12],
+      [box.right - 12, box.bottom - 12], [(box.left + box.right) / 2, (box.top + box.bottom) / 2]];
+    return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, natural: menu.scrollHeight,
+      viewWidth: document.documentElement.clientWidth, viewHeight: document.documentElement.clientHeight,
+      uncovered: points.every(([x, y]) => menu.contains(document.elementFromPoint(x, y))) };
+  });
+  const anchor = await trigger.evaluate((button) => { const { top, bottom } = button.getBoundingClientRect(); return { top, bottom }; });
+  const detail = JSON.stringify({ ...state, anchor });
+  check(state.left >= 0 && state.right <= state.viewWidth, `${label}: menu outside viewport horizontally ${detail}`);
+  check(state.top >= 0 && state.bottom <= state.viewHeight, `${label}: menu outside viewport vertically ${detail}`);
+  check(state.uncovered, `${label}: menu clipped or covered ${detail}`);
+  const fitsBelow = state.viewHeight - anchor.bottom >= state.natural + 16;
+  const fitsAbove = anchor.top >= state.natural + 16;
+  if (fitsBelow || fitsAbove) check(state.top >= anchor.bottom || state.bottom <= anchor.top, `${label}: menu covers its button ${detail}`);
+}
+
+async function checkDecisionMenus(page, label, width) {
+  const triggers = page.getByRole('button', { name: 'Change decision', exact: true });
+  const menu = page.getByRole('menu');
+  for (let card = 0; card < await triggers.count(); card += 1) {
+    const trigger = triggers.nth(card);
+    await trigger.click();
+    check(await menu.isVisible(), `${label}: missing decision menu on card ${card}`);
+    await settle(page);
+    await page.screenshot({ path: resolve(output, `${label}-menu-${card}.png`) });
+    await checkMenuPlacement(page, trigger, `${label}: card ${card}`);
+    await page.keyboard.press('ArrowDown');
+    check(await menu.getByRole('menuitem').nth(1).evaluate((item) => item === document.activeElement), `${label}: arrow keys do not move in the menu`);
+    await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'hidden' });
+    check(await trigger.evaluate((button) => button === document.activeElement), `${label}: Escape does not return focus`);
+  }
+  const trigger = triggers.first();
+  // The button at the bottom and top edge of a short window, and a window shorter than the menu.
+  for (const [height, block] of [[420, 'end'], [420, 'start'], [150, 'end']]) {
+    await page.setViewportSize({ width, height });
+    await trigger.evaluate((button, position) => { button.scrollIntoView({ block: position }); button.click(); }, block);
+    await settle(page);
+    await page.screenshot({ path: resolve(output, `${label}-menu-${height}-${block}.png`) });
+    await checkMenuPlacement(page, trigger, `${label}: ${height}px window, button at ${block}`);
+    await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'hidden' });
+  }
+  await page.setViewportSize({ width, height: 1000 });
+  await trigger.click();
+  await page.mouse.click(2, 2);
+  await menu.waitFor({ state: 'hidden' });
+  await trigger.click();
+  await trigger.click();
+  await menu.waitFor({ state: 'hidden' });
+  await trigger.click();
+  await menu.getByRole('menuitem').filter({ hasText: 'Reject design' }).click();
+  check(await page.getByRole('dialog').isVisible(), `${label}: choosing a decision does not open its dialog`);
+  check(!(await menu.isVisible()), `${label}: menu stays open after a choice`);
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+}
+
 try {
   for (const width of [1440, 1024, 768, 390, 320]) {
     const page = await browser.newPage({ viewport: { width, height: 1000 }, reducedMotion: 'reduce' });
+    page.setDefaultTimeout(10_000);
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(`http://127.0.0.1:${server.address().port}`);
@@ -51,6 +123,9 @@ try {
       { count: 1, status: 'APPROVED', permission: 'readonly', longName: true, historical: true },
     ];
     for (const [index, scenario] of cases.entries()) {
+      const label = `${width}-${index}-${scenario.permission}-${scenario.status}`;
+      errors.length = 0;
+      try {
       const generation = await page.evaluate((state) => window.renderScenario(state), scenario);
       await page.waitForFunction(({ count, generation }) => document.querySelector('[data-generation]')?.dataset.generation === String(generation)
         && document.querySelectorAll('.design-card').length === count
@@ -68,46 +143,49 @@ try {
           title: title?.getAttribute('title'), ellipsis: title && getComputedStyle(title).textOverflow === 'ellipsis',
           fit: getComputedStyle(card.querySelector('img')).objectFit, text: card.textContent, controls };
       }));
-      const label = `${width}-${index}-${scenario.permission}-${scenario.status}`;
       await page.screenshot({ path: resolve(output, `${label}.png`), fullPage: true });
       results.push({ label, metrics });
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `${label}: page overflow`);
+      check(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), `${label}: page overflow`);
       for (const card of metrics) {
-        assert(!card.overflow, `${label}: card overflow`);
-        assert(card.width <= 321 && card.height < 640, `${label}: excessive card size`);
-        assert(Math.abs(card.ratio - 4 / 3) < 0.02, `${label}: preview ratio`);
-        assert.equal(card.fit, 'contain');
-        if (scenario.longName) assert(card.title?.length > 400 && card.ellipsis, `${label}: filename tooltip/ellipsis`);
-        for (const button of card.controls) assert(button.left >= card.left - 1 && button.right <= card.right + 1
+        check(!card.overflow, `${label}: card overflow`);
+        check(card.width <= 321 && card.height < 640, `${label}: excessive card size`);
+        check(Math.abs(card.ratio - 4 / 3) < 0.02, `${label}: preview ratio`);
+        check(card.fit === 'contain', `${label}: artwork fit`);
+        if (scenario.longName) check(card.title?.length > 400 && card.ellipsis, `${label}: filename tooltip/ellipsis`);
+        for (const button of card.controls) check(button.left >= card.left - 1 && button.right <= card.right + 1
           && button.top >= card.top - 1 && button.bottom <= card.bottom + 1, `${label}: clipped control ${button.text}`);
-        if (scenario.status === 'CHANGES_REQUESTED') assert(card.text.includes('Revision Required'));
-        if (scenario.status === 'PENDING_APPROVAL') assert(card.text.includes('Pending Review'));
-        if (scenario.permission === 'readonly') assert(!card.controls.some((button) => /Upload|Return|Remove|Assign/.test(button.text)));
+        for (const button of card.controls) if (button.text) check(button.bottom - button.top <= 40, `${label}: squeezed control ${button.text}`);
+        if (scenario.status === 'CHANGES_REQUESTED') check(card.text.includes('Revision Required'), `${label}: missing Revision Required`);
+        if (scenario.status === 'PENDING_APPROVAL') check(card.text.includes('Pending Review'), `${label}: missing Pending Review`);
+        if (scenario.permission === 'readonly') check(!card.controls.some((button) => /Upload|Return|Remove|Assign/.test(button.text)), `${label}: read-only card has edit controls`);
       }
       for (const left of metrics) for (const right of metrics) {
-        if (Math.abs(left.top - right.top) < 1) assert(Math.abs(left.height - right.height) < 1, `${label}: unequal row heights`);
+        if (Math.abs(left.top - right.top) < 1) check(Math.abs(left.height - right.height) < 1, `${label}: unequal row heights`);
       }
       const firstCard = page.locator('.design-card').first();
       const expected = ['Download', scenario.permission === 'reviewer' && scenario.status === 'PENDING_APPROVAL' ? 'Review' : 'View Design'];
       if (scenario.permission === 'assignee') expected.push('Upload New Version', 'Remove Design');
       if (scenario.permission === 'assignee' && scenario.status === 'CHANGES_REQUESTED') expected.push('Return to Original Contributor', 'Assign to Someone Else');
       if (scenario.permission === 'integrator') expected.push('Integrate into task');
-      for (const name of expected) assert(await firstCard.getByRole('button', { name, exact: true }).isVisible(), `${label}: missing ${name}`);
-      if (scenario.permission === 'reviewer' && scenario.status === 'APPROVED') {
-        await page.getByRole('button', { name: 'Change decision', exact: true }).first().click();
-        const menu = page.getByRole('menu');
-        assert(await menu.isVisible(), `${label}: missing decision menu`);
-        await page.screenshot({ path: resolve(output, `${label}-menu.png`), fullPage: true });
-        const bounds = await menu.boundingBox();
-        assert(bounds.x >= 0 && bounds.x + bounds.width <= width, `${label}: menu outside viewport`);
+      for (const name of expected) check(await firstCard.getByRole('button', { name, exact: true }).isVisible(), `${label}: missing ${name}`);
+      if (scenario.permission === 'reviewer' && scenario.status === 'APPROVED') await checkDecisionMenus(page, label, width);
+      } catch (error) {
+        // A missing element or a timeout: keep the picture and go on with the other scenarios.
+        check(false, `${label}: ${error.message}`);
+        await page.screenshot({ path: resolve(output, `${label}-failure.png`) }).catch(() => {});
+        await page.setViewportSize({ width, height: 1000 });
       }
-      assert.deepEqual(errors, [], `${label}: browser errors`);
+      check(errors.length === 0, `${label}: browser errors ${errors.join('; ')}`);
     }
     await page.close();
   }
-  console.log(`Browser layout checks passed: ${results.length} scenarios; screenshots in ${output}`);
+  if (failures.length > 0) {
+    console.error(`Browser layout checks failed: ${failures.length} problem(s) in ${results.length} scenarios; screenshots in ${output}`);
+    process.exitCode = 1;
+  } else console.log(`Browser layout checks passed: ${results.length} scenarios; screenshots in ${output}`);
 } finally {
   await writeFile(resolve(output, 'metrics.json'), JSON.stringify(results, null, 2));
+  await writeFile(resolve(output, 'failures.json'), JSON.stringify(failures, null, 2));
   await browser.close();
   await new Promise((done) => server.close(done));
 }

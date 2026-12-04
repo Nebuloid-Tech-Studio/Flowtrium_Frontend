@@ -15,6 +15,11 @@ Compared every file in `587168f..9954b61`. This correction is based on deployed 
 
 No action handler, approval/revision/delegation permission predicate, history section or backend request was deleted in the 24-file comparison. Controls clipped or displaced by layout are distinguished from deleted or unauthorized actions. No claim is made that an unseen production screenshot has been reproduced.
 
+## Found by the browser checks
+
+- The Change decision menu was 256px wide and fixed to its button's right edge, so on the leftmost card it left the screen. It now renders in the page body (`AnchoredMenu`), stays inside the viewport on all sides, and supports arrow keys, Escape and outside click.
+- With three actions in a row, View Design shrank to one letter per line. The row now wraps instead. No earlier assertion covered this; one was added.
+
 ## All 24 refinement files
 
 Paths below are relative to the frontend repository.

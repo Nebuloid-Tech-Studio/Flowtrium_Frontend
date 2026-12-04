@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, Loader2, RotateCcw } from "lucide-react";
 import AssignWorkDialog from "@/components/tasks/review/AssignWorkDialog";
 import WorkflowContext from "@/components/tasks/review/WorkflowContext";
+import AnchoredMenu from "@/components/ui/AnchoredMenu";
 import { reopenReasonIsValid, showsChangeDecision, showsRequestRevision } from "@/lib/design-decision";
 import {
   listRevisionSubtasks,
@@ -51,6 +52,7 @@ export default function DesignRevisionActions({
   const [linked, setLinked] = useState<RevisionSubtaskSummary[] | null>(null);
   const [linkedError, setLinkedError] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [reopenTarget, setReopenTarget] = useState<ReopenTarget | null>(null);
   const [revisionOpen, setRevisionOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -93,8 +95,9 @@ export default function DesignRevisionActions({
           </button>
         )}
         {showsChangeDecision(version) && (
-          <div className="relative">
+          <div>
             <button
+              ref={menuButton}
               type="button"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
@@ -106,26 +109,24 @@ export default function DesignRevisionActions({
               <ChevronDown className="h-3.5 w-3.5" />
             </button>
             {menuOpen && (
-              <div
-                role="menu"
-                className="absolute right-0 z-20 mt-1 w-64 rounded-lg border border-[#E5E7EB] bg-white p-1 shadow-lg"
-              >
+              <AnchoredMenu anchorRef={menuButton} label="Change decision" onClose={() => setMenuOpen(false)}>
                 {REOPEN_OPTIONS.map((option) => (
                   <button
                     key={option.target}
                     type="button"
                     role="menuitem"
                     onClick={() => {
+                      menuButton.current?.focus();
                       setMenuOpen(false);
                       setReopenTarget(option.target);
                     }}
-                    className="flex w-full flex-col rounded-md px-3 py-2 text-left hover:bg-gray-50"
+                    className="flex w-full flex-col rounded-md px-3 py-2 text-left hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#5665F8]"
                   >
                     <span className="text-[13px] font-medium text-[#111827]">{option.label}</span>
                     <span className="text-[11px] text-[#6B7280]">{option.hint}</span>
                   </button>
                 ))}
-              </div>
+              </AnchoredMenu>
             )}
           </div>
         )}
