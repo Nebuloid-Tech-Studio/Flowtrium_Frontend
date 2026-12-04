@@ -475,7 +475,7 @@ export default function DesignPreviewCard({
                       {d.withdrawn ? (
                         <span className="rounded-full bg-[#E5E7EB] px-2 py-0.5 text-[10px] font-medium text-[#374151]">Removed</span>
                       ) : (
-                        {d.historicalApproval && version?.approvalStatus !== "DRAFT" ? <span className="text-[10px] font-medium text-[#6B7280]">Previously approved · awaiting resubmission</span> : <StatusChip status={d.effectiveApprovalStatus ?? version?.approvalStatus ?? d.approvalStatus} />}
+                        d.historicalApproval && version?.approvalStatus !== "DRAFT" ? <span className="text-[10px] font-medium text-[#6B7280]">Previously approved · awaiting resubmission</span> : <StatusChip status={d.effectiveApprovalStatus ?? version?.approvalStatus ?? d.approvalStatus} />
                       )}
                     </div>
                     {d.revisionRequest?.feedback && !d.fromSubtask && version?.approvalStatus === "APPROVED" && (
