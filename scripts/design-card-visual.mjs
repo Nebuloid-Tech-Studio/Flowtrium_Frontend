@@ -73,9 +73,19 @@ async function render(page, scenario) {
     // Removed designs stay collapsed until asked for, as in the app.
     await page.locator(`[data-generation="${generation}"]`).getByRole('button', { name: `Show ${scenario.count} removed designs`, exact: true }).click();
   }
-  await page.waitForFunction(({ count, generation }) => document.querySelector('[data-generation]')?.dataset.generation === String(generation)
-    && document.querySelectorAll('.design-card').length === count
-    && [...document.querySelectorAll('.design-card img')].every((image) => image.complete && image.naturalWidth > 0), { count: scenario.count, generation });
+  // Every fixture design has artwork, and a card shows a spinner before its image exists. So each card must have a loaded
+  // image: checking only the images already on the page also passes when there are none.
+  await page.waitForFunction(({ count, generation }) => {
+    const cards = [...document.querySelectorAll('.design-card')];
+    return document.querySelector('[data-generation]')?.dataset.generation === String(generation) && cards.length === count
+      && cards.every((card) => {
+        const image = card.querySelector('.design-card-preview img');
+        return image?.complete && image.naturalWidth > 0;
+      });
+  }, { count: scenario.count, generation }).catch(async (error) => {
+    const previews = await page.locator('.design-card-preview').evaluateAll((all) => all.map((preview) => preview.innerHTML.slice(0, 120)));
+    throw new Error(`expected ${scenario.count} cards with loaded artwork, found previews ${JSON.stringify(previews)} (${error.message.split('\n')[0]})`);
+  });
 }
 
 /** Card geometry relative to each card, and whether each labelled control can really be reached. */
