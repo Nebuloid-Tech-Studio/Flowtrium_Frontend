@@ -77,8 +77,12 @@ export async function approveDeliverableVersion(
   taskId: string,
   deliverableId: string,
   versionId: string,
+  comment?: string,
 ): Promise<ApiResponse<DeliverableVersion>> {
-  const res = await authFetch(`/tasks/${taskId}/deliverables/${deliverableId}/versions/${versionId}/approve`, { method: "POST" });
+  const res = await authFetch(`/tasks/${taskId}/deliverables/${deliverableId}/versions/${versionId}/approve`, {
+    method: "POST",
+    body: JSON.stringify({ comment: comment?.trim() || undefined }),
+  });
   const json: ApiResponse<DeliverableVersion> = await res.json();
   if (!res.ok) throw json;
   return json;

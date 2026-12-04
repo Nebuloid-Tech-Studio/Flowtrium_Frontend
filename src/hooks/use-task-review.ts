@@ -168,7 +168,7 @@ export function useSubmitForReview(taskId: string) {
 export function useApproveTask(taskId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => approveTask(taskId),
+    mutationFn: (remark?: string) => approveTask(taskId, remark),
     onSuccess: () => refreshReview(qc, taskId),
   });
 }

@@ -60,6 +60,7 @@ import { expiredFileNotice } from "@/lib/design-sections";
 import { authenticatedDownload, errorText } from "@/components/files-assets/file-utils";
 import { decisionWords } from "@/lib/approvals-view";
 import { DASHBOARD_KEY } from "@/hooks/use-dashboard";
+import ApprovalConfirmDialog from "@/components/ui/ApprovalConfirmDialog";
 
 function getInitials(name: string): string {
   return name
@@ -284,6 +285,7 @@ export default function ApprovalReviewPage() {
 
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [changesModalOpen, setChangesModalOpen] = useState(false);
+  const [approveConfirmOpen, setApproveConfirmOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -423,7 +425,7 @@ export default function ApprovalReviewPage() {
     setFullscreen(!fullscreen);
   }
 
-  async function handleApprove() {
+  async function handleApprove(comment?: string) {
     if (!selectedVersion || !deliverable) return;
     setActionLoading(true);
     setActionError(null);
@@ -432,7 +434,9 @@ export default function ApprovalReviewPage() {
         taskId,
         deliverableId,
         selectedVersion.id,
+        comment,
       );
+      setApproveConfirmOpen(false);
       await refreshAfterDecision();
     } catch (err: unknown) {
       const e = err as { message?: string };
@@ -633,7 +637,10 @@ export default function ApprovalReviewPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={handleApprove}
+                    onClick={() => {
+                      setActionError(null);
+                      setApproveConfirmOpen(true);
+                    }}
                     disabled={actionLoading}
                     className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#22C55E] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#16A34A] disabled:opacity-50"
                   >
@@ -1272,6 +1279,21 @@ export default function ApprovalReviewPage() {
           )}
         </div>
       </div>
+
+      {/* Approve Confirmation Dialog */}
+      <ApprovalConfirmDialog
+        open={approveConfirmOpen}
+        workName={deliverable?.name ?? "This design"}
+        contributorName={selectedVersion?.submitter?.name ?? selectedVersion?.uploader?.name ?? null}
+        versionLabel={selectedVersion ? versionLabel(selectedVersion.versionNumber) : null}
+        loading={actionLoading}
+        onCancel={() => {
+          if (!actionLoading) setApproveConfirmOpen(false);
+        }}
+        onConfirm={(remark) => {
+          void handleApprove(remark || undefined);
+        }}
+      />
 
       {/* Reject Modal */}
       <DecisionModal

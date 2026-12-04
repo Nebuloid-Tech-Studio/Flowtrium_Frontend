@@ -89,6 +89,8 @@ export default function TaskReviewPage() {
         <div className="space-y-6">
           <ReviewActionsCard
             taskId={taskId}
+            taskTitle={task.title}
+            assigneeName={task.assignee?.name ?? null}
             permissions={task.permissions}
             assigneeId={task.assigneeId}
             statusName={task.status?.name}

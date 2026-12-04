@@ -90,6 +90,8 @@ export default function SubtaskReviewPage() {
         <div className="space-y-6">
           <ReviewActionsCard
             taskId={subtaskId}
+            taskTitle={task.title}
+            assigneeName={task.assignee?.name ?? null}
             permissions={task.permissions}
             assigneeId={task.assigneeId}
             statusName={task.status?.name}

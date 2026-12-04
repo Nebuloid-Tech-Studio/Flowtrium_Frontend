@@ -250,10 +250,12 @@ export async function submitTaskForReview(
 
 export async function approveTask(
   taskId: string,
+  remark?: string,
 ): Promise<ApiResponse<TaskReviewDetail>> {
   const res = await fetch(`${BASE_URL}/tasks/${taskId}/approve`, {
     method: "POST",
     headers: getAuthHeaders(),
+    body: JSON.stringify({ remark: remark?.trim() || undefined }),
   });
   const json: ApiResponse<TaskReviewDetail> = await res.json();
   if (!res.ok) throw json;

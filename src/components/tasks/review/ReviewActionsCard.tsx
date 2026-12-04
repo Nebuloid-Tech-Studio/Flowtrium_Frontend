@@ -12,6 +12,7 @@ import { useDesignDeliverables } from "@/hooks/use-deliverables";
 import { decodeAccessToken } from "@/lib/utils";
 import type { DesignGateSummary, TaskReviewPermissions } from "@/types/task";
 import { designGateNotice } from "@/lib/design-decision";
+import ApprovalConfirmDialog from "@/components/ui/ApprovalConfirmDialog";
 
 function getErrorMessage(err: unknown): string {
   const e = err as { message?: string; errors?: string[] } | null;
@@ -22,6 +23,8 @@ function getErrorMessage(err: unknown): string {
 
 export default function ReviewActionsCard({
   taskId,
+  taskTitle,
+  assigneeName,
   permissions,
   assigneeId,
   statusName,
@@ -30,6 +33,9 @@ export default function ReviewActionsCard({
   designGate,
 }: {
   taskId: string;
+  /** Shown in the approval confirmation dialog. */
+  taskTitle?: string;
+  assigneeName?: string | null;
   permissions: TaskReviewPermissions;
   assigneeId: number | null;
   statusName: string | null | undefined;
@@ -43,6 +49,7 @@ export default function ReviewActionsCard({
   const rejectMutation = useRejectTask(taskId);
 
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [approveOpen, setApproveOpen] = useState(false);
   const [completedOpen, setCompletedOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -190,12 +197,10 @@ export default function ReviewActionsCard({
               {showApprove && (
                 <button
                   type="button"
-                  onClick={() =>
-                    approveMutation.mutate(undefined, {
-                      onSuccess: () => setCompletedOpen(true),
-                      onError: (err) => setError(getErrorMessage(err)),
-                    })
-                  }
+                  onClick={() => {
+                    setError(null);
+                    setApproveOpen(true);
+                  }}
                   disabled={approveMutation.isPending}
                   className="flex h-[38px] w-[140px] items-center justify-center gap-2 rounded-lg bg-[#030526] text-[13px] font-medium text-white transition-all duration-150 hover:bg-[#0a0f3a] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#030526] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
@@ -233,6 +238,25 @@ export default function ReviewActionsCard({
           </div>
         )}
       </Card>
+
+      <ApprovalConfirmDialog
+        open={approveOpen}
+        workName={taskTitle || "This task"}
+        contributorName={assigneeName ?? null}
+        loading={approveMutation.isPending}
+        onCancel={() => {
+          if (!approveMutation.isPending) setApproveOpen(false);
+        }}
+        onConfirm={(remark) => {
+          approveMutation.mutate(remark || undefined, {
+            onSuccess: () => {
+              setApproveOpen(false);
+              setCompletedOpen(true);
+            },
+            onError: (err) => setError(getErrorMessage(err)),
+          });
+        }}
+      />
 
       {completedOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">

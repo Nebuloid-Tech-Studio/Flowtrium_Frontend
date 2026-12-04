@@ -15,6 +15,7 @@ on:
       - hotfix/subtask-assignment-notifications
       - hotfix/2026-11-27-tracking-status
       - release/2026-11-26-subtasks-tracking
+      - feature/2026-12-04-workflow-notifications
       - feature/same-subtask-revisions
       - hotfix/2026-12-04-design-status
       - hotfix/2026-12-04-task-upload-authority
