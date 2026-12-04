@@ -2,6 +2,7 @@
 
 import { CheckCircle2, Loader2, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useDialogFocus } from "@/hooks/use-dialog-focus";
 
 /**
  * A confirmation step in front of every actual approval (a task, a subtask, a design, or one reached from the
@@ -26,6 +27,7 @@ export default function ApprovalConfirmDialog({
   onConfirm: (remark: string) => void;
 }) {
   const [remark, setRemark] = useState("");
+  const dialogRef = useDialogFocus(open, () => { if (!loading) onCancel(); });
 
   useEffect(() => {
     if (open) setRemark("");
@@ -44,9 +46,12 @@ export default function ApprovalConfirmDialog({
         aria-label="Close"
       />
       <div
+        ref={dialogRef}
+        tabIndex={-1}
+        aria-label="Confirm approval"
         role="dialog"
         aria-modal="true"
-        className="relative flex w-[480px] flex-col rounded-2xl bg-white shadow-2xl animate-in fade-in zoom-in-95 duration-150"
+        className="relative flex max-h-[90vh] w-[calc(100%_-_2rem)] max-w-[480px] overflow-y-auto flex-col rounded-2xl bg-white shadow-2xl animate-in fade-in zoom-in-95 duration-150"
       >
         <div className="flex items-center justify-between px-6 pt-6">
           <h3 className="text-[16px] font-semibold text-[#111827]">Confirm Approval</h3>

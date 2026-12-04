@@ -88,7 +88,7 @@ export default function TasksPage() {
     if (url.searchParams.get("new") !== "1") return;
     setModal({ mode: "create" });
     url.searchParams.delete("new");
-    window.history.replaceState(null, "", url.pathname + url.search);
+    window.history.replaceState(window.history.state, "", url.pathname + url.search);
   }, [canCreate]);
 
   useEffect(() => {

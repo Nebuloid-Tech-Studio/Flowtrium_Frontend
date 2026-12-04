@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, Loader2, RotateCcw } from "lucide-react";
 import AssignWorkDialog from "@/components/tasks/review/AssignWorkDialog";
+import WorkflowContext from "@/components/tasks/review/WorkflowContext";
 import { reopenReasonIsValid, showsChangeDecision, showsRequestRevision } from "@/lib/design-decision";
 import {
   listRevisionSubtasks,
@@ -131,7 +132,7 @@ export default function DesignRevisionActions({
       </div>
 
       {design.revisionRequest && (
-        <p className="text-right text-xs font-medium text-[#B45309]">
+        <WorkflowContext title={design.fromSubtask ? "Awaiting contributor" : "Corrections required"} tone="revision">
           Revision {design.revisionRequest.round} requested
           {design.revisionRequest.versionNumber !== null ? ` on v${design.revisionRequest.versionNumber}` : ""}
           {design.fromSubtask ? ". It is being corrected on the subtask." : ". Waiting for the corrected version."}
@@ -143,7 +144,7 @@ export default function DesignRevisionActions({
               </Link>
             </>
           )}
-        </p>
+        </WorkflowContext>
       )}
 
       {notice && (

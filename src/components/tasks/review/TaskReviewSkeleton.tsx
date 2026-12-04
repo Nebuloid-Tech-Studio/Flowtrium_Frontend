@@ -2,7 +2,7 @@
 
 export default function TaskReviewSkeleton() {
   return (
-    <div className="space-y-6 animate-pulse">
+    <div role="status" aria-label="Loading task details" className="space-y-6 animate-pulse">
       {/* Header skeleton */}
       <div className="space-y-3">
         <div className="h-4 w-32 rounded bg-gray-200" />

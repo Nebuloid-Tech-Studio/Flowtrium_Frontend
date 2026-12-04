@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
+import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import { getWorkHistory } from "@/services/work-history.service";
 
 function messageOf(err: unknown): string {
@@ -41,6 +42,7 @@ export default function AssignWorkDialog({
   const [instructions, setInstructions] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useDialogFocus(true, () => { if (!saving) onClose(); });
 
   const current = data?.currentAssignee ?? null;
   const others = (data?.assignees ?? []).filter((p) => p.id !== current?.id);
@@ -66,6 +68,8 @@ export default function AssignWorkDialog({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby="assign-work-title"
@@ -78,7 +82,7 @@ export default function AssignWorkDialog({
           if (!saving) onClose();
         }}
       />
-      <div className="relative flex w-full max-w-[480px] flex-col gap-4 rounded-2xl bg-white p-6 text-left shadow-2xl">
+      <div className="relative flex max-h-[90vh] w-full max-w-[480px] overflow-y-auto flex-col gap-4 rounded-2xl bg-white p-6 text-left shadow-2xl">
         <h2 id="assign-work-title" className="text-[16px] font-semibold text-[#111827]">
           {title}
         </h2>

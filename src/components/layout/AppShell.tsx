@@ -1,5 +1,6 @@
 import Sidebar, { type NavSection } from "@/components/dashboard/Sidebar";
 import AppHeader from "./AppHeader";
+import ContentViewport from "./ContentViewport";
 import { HeaderActionsProvider } from "./HeaderActionsSlot";
 import OnboardingTour from "@/components/onboarding/OnboardingTour";
 
@@ -39,12 +40,12 @@ export default function AppShell({
     <HeaderActionsProvider>
       <div className="flex h-screen overflow-hidden bg-[#F6F7FB]">
         <Sidebar activePage={activePage} sections={sidebarSections} roleCaption={roleCaption} />
-        <main className="min-w-0 flex-1 overflow-auto">
+        <ContentViewport>
           <div className="mx-auto w-full max-w-[1750px] px-5 pb-5 pt-4">
             <AppHeader />
             {children}
           </div>
-        </main>
+        </ContentViewport>
       </div>
       <OnboardingTour />
     </HeaderActionsProvider>

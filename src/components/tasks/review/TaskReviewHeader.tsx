@@ -50,10 +50,10 @@ export default function TaskReviewHeader({
       <PageHeader
         breadcrumbs={breadcrumbs}
         title={task.title}
-        subtitle="Details, progress, files and review for this task"
+        subtitle={task.assignee ? `Responsible: ${task.assignee.name}` : "No assignee"}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant={displayStatus(task)?.name === REVISION_LABEL ? "medium" : "success"}>
+        <Badge variant={displayStatus(task)?.name === REVISION_LABEL ? "medium" : task.status?.isCompleted ? "success" : "info"}>
           {displayStatus(task)?.name || "Unknown"}
         </Badge>
         <Badge variant={priorityVariant(task.priority)}>

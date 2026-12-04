@@ -1,8 +1,9 @@
 "use client";
 
-import { CheckCircle2, Clock, Loader2, RotateCcw, Send, X } from "lucide-react";
+import { CheckCircle2, Loader2, RotateCcw, Send, X } from "lucide-react";
 import { useState } from "react";
 import Card from "@/components/ui/Card";
+import WorkflowContext from "./WorkflowContext";
 import {
   useApproveTask,
   useRejectTask,
@@ -128,25 +129,22 @@ export default function ReviewActionsCard({
     <>
       <Card className="border-[#E5E7EB] p-5">
         <h3 className="mb-4 text-[16px] font-semibold text-[#111827]">
-          Review Actions
+          Review
         </h3>
-        <div className="space-y-2">
+        <div className="space-y-3">
+          {showSubmit && <WorkflowContext title={draftCount > 0 ? "Ready to submit" : "Ready for review"}>Submit the task when the required work is ready. Reviewers will receive your current submission.</WorkflowContext>}
+          {showApprove && !isCompleted && <WorkflowContext title={designGate?.satisfied && (designGate.requiredCount ?? 0) > 0 ? "Design review complete" : "Review required"}>Review the remaining task requirements before approving or requesting revisions.</WorkflowContext>}
+          {isCompleted && <WorkflowContext title="Review complete" tone="complete">The current task is complete. Reopening starts a new revision cycle and preserves earlier decisions.</WorkflowContext>}
           {withdrawnNotice && (
             <output className="block rounded-lg border border-[#D8DCE8] bg-[#F9FAFB] px-3 py-2.5 text-[12px] text-[#374151]">
               All previously submitted designs have been withdrawn by the assignee.
             </output>
           )}
           {designNotice && (
-            <output className="block rounded-lg border border-[#F59E0B]/30 bg-[#FEF3C7] px-3 py-2.5 text-[12px] text-[#92400E]">
-              <p className="font-semibold">{designNotice.title}</p>
-              <p className="mt-1">{designNotice.body}</p>
-            </output>
+            <WorkflowContext title="Design review required">{designNotice.body}</WorkflowContext>
           )}
           {showWaiting && (
-            <div className="flex items-center gap-2 rounded-lg border border-[#F59E0B]/30 bg-[#FEF3C7] px-3 py-2.5 text-[12px] font-medium text-[#B45309]">
-              <Clock className="h-4 w-4 shrink-0" />
-              Waiting for {waitingFor ?? "Project Manager"} Review
-            </div>
+            <WorkflowContext title="Awaiting approval" tone="waiting">Your submission is pending {waitingFor ?? "Project Manager"} review. No action is required at this stage.</WorkflowContext>
           )}
           {showSubmitBlocking && (
             <p className="text-[12px] text-[#6B7280]">
@@ -217,7 +215,7 @@ export default function ReviewActionsCard({
                   type="button"
                   onClick={openReject}
                   disabled={rejectMutation.isPending}
-                  className="flex h-[38px] w-[140px] items-center justify-center gap-2 rounded-lg bg-[#EF4444] text-[13px] font-medium text-white transition-all duration-150 hover:bg-[#DC2626] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF4444] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex h-[38px] w-[140px] items-center justify-center gap-2 rounded-lg border border-[#FECACA] bg-white text-[13px] font-medium text-[#DC2626] transition-colors duration-150 hover:bg-[#FEF2F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF4444] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {rejectMutation.isPending ? (
                     <Loader2 className="h-4 w-4 animate-spin" />

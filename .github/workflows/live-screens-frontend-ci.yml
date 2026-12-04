@@ -18,6 +18,7 @@ on:
       - feature/2026-12-04-workflow-notifications
       - feature/google-chat-mentions
       - hotfix/2026-12-04-reopened-delegation
+      - feature/ui-ux-refinement
       - feature/same-subtask-revisions
       - hotfix/2026-12-04-design-status
       - hotfix/2026-12-04-task-upload-authority
@@ -43,6 +44,11 @@ env:
     src/lib/live-screens-viewer.test.ts
     src/services/workzen-live-screens.service.ts
     src/types/workzen-live-screens.ts
+    src/components/tasks/review/WorkflowContext.tsx
+    src/components/layout/ContentViewport.tsx
+    src/hooks/use-dialog-focus.ts
+    src/lib/task-list-location.ts
+    src/lib/task-list-location.test.ts
 
 jobs:
   typecheck:
@@ -143,7 +149,7 @@ jobs:
         run: |
           exec > >(tee "$RUNNER_TEMP/tests.log") 2>&1
           # tsx is fetched for this job only and is not a project dependency. It resolves the "@/..." imports from tsconfig.
-          npx --yes tsx@4 --test src/lib/live-screens-viewer.test.ts src/lib/sidebar-scroll.test.ts src/lib/notification-link.test.ts src/lib/tracking-presence.test.ts src/lib/design-decision.test.ts src/lib/row-navigation.test.ts src/lib/review-workflow.test.ts src/lib/design-sections.test.ts src/lib/project-access.test.ts src/lib/task-lifecycle.test.ts src/lib/draft-review.test.ts src/lib/project-lifecycle.test.ts src/lib/task-list.test.ts src/lib/task-hierarchy.test.ts src/lib/notification-text.test.ts src/lib/approval-indicators.test.ts src/lib/subtask-deadline.test.ts src/lib/work-history.test.ts src/lib/google-chat-mentions.test.ts
+          npx --yes tsx@4 --test src/lib/live-screens-viewer.test.ts src/lib/sidebar-scroll.test.ts src/lib/notification-link.test.ts src/lib/tracking-presence.test.ts src/lib/design-decision.test.ts src/lib/row-navigation.test.ts src/lib/review-workflow.test.ts src/lib/design-sections.test.ts src/lib/project-access.test.ts src/lib/task-lifecycle.test.ts src/lib/draft-review.test.ts src/lib/project-lifecycle.test.ts src/lib/task-list.test.ts src/lib/task-hierarchy.test.ts src/lib/notification-text.test.ts src/lib/approval-indicators.test.ts src/lib/subtask-deadline.test.ts src/lib/work-history.test.ts src/lib/google-chat-mentions.test.ts src/lib/task-list-location.test.ts
       - name: Publish results
         if: always()
         env:

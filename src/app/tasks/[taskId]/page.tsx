@@ -46,7 +46,7 @@ export default function TaskReviewPage() {
   const files = attachments.filter((a) => a.attachmentType === "FILE");
 
   return (
-    <div className="space-y-6">
+    <div className="workflow-content space-y-5">
       <TaskReviewHeader task={task} />
 
       <ReviewTimeline
@@ -55,9 +55,9 @@ export default function TaskReviewPage() {
         assignee={task.assignee}
       />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         {/* Left column */}
-        <div className="space-y-6 lg:col-span-2">
+        <div className="space-y-6 xl:col-span-2">
           <TaskDescriptionCard task={task} />
           <DesignPreviewCard
             taskId={taskId}
@@ -86,7 +86,7 @@ export default function TaskReviewPage() {
         </div>
 
         {/* Right column */}
-        <div className="space-y-6">
+        <div className="space-y-5">
           <ReviewActionsCard
             taskId={taskId}
             taskTitle={task.title}

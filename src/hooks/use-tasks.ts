@@ -6,6 +6,7 @@ import { pageWithin } from "@/lib/project-lifecycle";
 import { HIERARCHY_QUERY, subtaskFilterKey } from "@/lib/task-hierarchy";
 import { REVISION_KEY, taskListQuery, type TaskListCounts, type TaskTab } from "@/lib/task-list";
 import { getTasks } from "@/services/task.service";
+import { taskListLocation, taskListSearch } from "@/lib/task-list-location";
 import type {
   TaskListItem,
   TaskStatusInfo,
@@ -44,8 +45,35 @@ export function useTasks(initialLimit = 20) {
   const [totalPages, setTotalPages] = useState(0);
 
   const debouncedSearch = useDebounce(search, 500);
+  const [locationReady, setLocationReady] = useState(false);
+
+  useEffect(() => {
+    const restore = () => {
+      const state = taskListLocation(new URLSearchParams(window.location.search));
+      setTab(state.tab); setPage(state.page); setSearch(state.search);
+      setStatusFilter(state.statusFilter); setPriorityFilter(state.priorityFilter);
+      setProjectFilter(state.projectFilter); setDepartmentFilter(state.departmentFilter);
+      setAssigneeFilter(state.assigneeFilter); setNeedsMyReview(state.needsMyReview);
+      setLocationReady(true);
+    };
+    restore();
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
+
+  useEffect(() => {
+    if (!locationReady) return;
+    const query = taskListSearch(new URLSearchParams(window.location.search), {
+      tab, page, search, statusFilter, priorityFilter, projectFilter, departmentFilter, assigneeFilter, needsMyReview,
+    });
+    const url = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
+    if (url !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+      window.history.replaceState(window.history.state, "", url);
+    }
+  }, [locationReady, tab, page, search, statusFilter, priorityFilter, projectFilter, departmentFilter, assigneeFilter, needsMyReview]);
 
   const fetchData = useCallback(async () => {
+    if (!locationReady || search !== debouncedSearch) return;
     const request = ++latestRequest.current;
     setLoading(true);
     setError(null);
@@ -89,6 +117,8 @@ export function useTasks(initialLimit = 20) {
       if (request === latestRequest.current) setLoading(false);
     }
   }, [
+    locationReady,
+    search,
     page,
     limit,
     debouncedSearch,

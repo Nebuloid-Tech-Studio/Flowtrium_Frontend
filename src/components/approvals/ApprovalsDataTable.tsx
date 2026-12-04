@@ -72,7 +72,7 @@ function Preview({ item }: { item: ApprovalListItem }) {
         key={version?.id}
         src={version?.url}
         alt={`Preview of ${item.name}`}
-        className="h-full w-full object-cover"
+        className="h-full w-full object-contain"
         fallbackClassName="flex h-full w-full items-center justify-center"
         fallback={<TypeTile kind="image" />}
       />

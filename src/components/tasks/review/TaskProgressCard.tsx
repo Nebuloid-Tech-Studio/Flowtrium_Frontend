@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Play } from "lucide-react";
 import Card from "@/components/ui/Card";
+import WorkflowContext from "./WorkflowContext";
 import Button from "@/components/ui/Button";
 import { useTaskStatuses } from "@/hooks/use-task-statuses";
 import { useUpdateTask } from "@/hooks/use-task-review";
@@ -56,9 +57,9 @@ export default function TaskProgressCard({
           style={{ width: `${percent}%` }}
         />
       </div>
-      <p className="mt-2 text-xs text-[#5F6799]">
-        {progress.summary}
-      </p>
+      {canStart ? <div className="mt-3"><WorkflowContext title={needsRevision ? "Revision required" : "Ready to start"} tone={needsRevision ? "revision" : "neutral"}>
+        {needsRevision ? "Resume work when you are ready to prepare the correction." : "Start work when you are ready to begin your assigned task."}
+      </WorkflowContext></div> : <p className="mt-2 text-xs text-[#5F6799]">{progress.summary}</p>}
       {canStart && (
         <Button
           size="sm"

@@ -25,6 +25,8 @@ import {
 import DesignRevisionActions from "@/components/approvals/DesignRevisionActions";
 import BlobImage from "@/components/ui/BlobImage";
 import Card from "@/components/ui/Card";
+import WorkflowContext from "./WorkflowContext";
+import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import {
   designFeedback,
   expiredFileNotice,
@@ -331,6 +333,8 @@ export default function DesignPreviewCard({
     lightboxIndex !== null ? previewable[lightboxIndex] : null;
   const modalTitle =
     modalTarget?.mode === "version" ? "Upload New Version" : "Add Design";
+  const uploadDialog = useDialogFocus(modalTarget !== null, closeModal);
+  const previewDialog = useDialogFocus(lightboxIndex !== null, () => setLightboxIndex(null));
 
   return (
     <>
@@ -355,6 +359,9 @@ export default function DesignPreviewCard({
             Designs are locked while this task is under review.
           </p>
         )}
+        {canIntegrate && items.some((d) => !d.withdrawn && d.latestVersion?.approvalStatus === "APPROVED" && !integratedIds.has(d.latestVersion.id)) && (
+          <div className="mb-3"><WorkflowContext title="Ready for integration">Approved designs can be added to the parent task as drafts. The parent submission still requires its own review.</WorkflowContext></div>
+        )}
         {error && (
           <div className="mb-3 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] font-medium text-[#DC2626]">
             {getErrorMessage(error)}
@@ -366,8 +373,11 @@ export default function DesignPreviewCard({
           </div>
         )}
         {isLoading ? (
-          <div className="flex items-center justify-center py-10">
-            <Loader2 className="h-5 w-5 animate-spin text-[#5665F8]" />
+          <div role="status" aria-label="Loading designs" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {["first", "second", "third"].map((key) => <div key={key} aria-hidden="true" className="overflow-hidden rounded-lg border border-[#E5E7EB]">
+              <div className="aspect-video animate-pulse bg-[#F6F7FB]" />
+              <div className="space-y-3 p-3"><div className="h-4 w-3/4 animate-pulse rounded bg-gray-100" /><div className="h-3 w-1/2 animate-pulse rounded bg-gray-100" /><div className="h-8 animate-pulse rounded bg-gray-100" /></div>
+            </div>)}
           </div>
         ) : items.length === 0 ? (
           <p className="text-xs text-[#9CA3AF]">
@@ -379,7 +389,7 @@ export default function DesignPreviewCard({
               <section
                 key={section.key}
                 aria-labelledby={`design-section-${section.key}`}
-                className={`rounded-xl border p-4 ${SECTION_STYLE[section.key].box}`}
+                className="border-t border-[#E5E7EB] pt-4 first:border-t-0 first:pt-0"
               >
                 <h4
                   id={`design-section-${section.key}`}
@@ -405,7 +415,7 @@ export default function DesignPreviewCard({
                     Show {section.items.length} removed {section.items.length === 1 ? "design" : "designs"}
                   </button>
                 ) : (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {section.items.map((d) => {
               const version = d.latestVersion;
               const isPreviewable =
@@ -417,7 +427,7 @@ export default function DesignPreviewCard({
               return (
                 <div
                   key={d.id}
-                  className="group flex flex-col overflow-hidden rounded-lg border border-[#E5E7EB] bg-white"
+                  className="design-card group flex flex-col overflow-hidden rounded-lg border border-[#E5E7EB] bg-white"
                 >
                   {isPreviewable ? (
                     <button
@@ -432,7 +442,7 @@ export default function DesignPreviewCard({
                       <BlobImage
                         src={version!.url!}
                         alt={d.name}
-                        className="h-full w-full object-cover"
+                        className="h-full w-full object-contain p-2"
                         fallbackClassName="flex h-full w-full items-center justify-center bg-[#F6F7FB]"
                       />
                     </button>
@@ -445,10 +455,10 @@ export default function DesignPreviewCard({
                       </span>
                     </div>
                   )}
-                  <div className="flex flex-1 flex-col px-3 py-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[11px] font-medium text-[#374151]">
+                  <div className="flex flex-1 flex-col p-3">
+                    <div className="flex min-h-[5.5rem] flex-col items-start justify-between gap-2">
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <p title={d.name} className="line-clamp-2 min-h-8 text-xs font-medium leading-4 text-[#030526]">
                           {d.name}
                         </p>
                         {d.withdrawn && (
@@ -466,7 +476,7 @@ export default function DesignPreviewCard({
                               : ""}
                           </p>
                         )}
-                        <p className="text-[10px] text-[#9CA3AF]">
+                        <p className="mt-auto pt-1 text-[10px] text-[#9CA3AF]">
                           {version
                             ? `${versionLabel(version.versionNumber)} • ${formatDate(version.createdAt)}`
                             : "No version yet"}
@@ -502,7 +512,9 @@ export default function DesignPreviewCard({
                         {feedback.text}
                       </p>
                     )}
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    </div>
+                    <div className="design-card-footer px-3 pb-3 pt-3">
+                    <div className="design-card-actions flex flex-wrap items-stretch gap-2">
                       {d.withdrawn && (
                         <button
                           type="button"
@@ -639,7 +651,7 @@ export default function DesignPreviewCard({
                       )}
                     </div>
                     {decisionContext && version && (
-                      <div className="mt-2">
+                      <div className="design-decision-actions mt-2 border-t border-[#E5E7EB] pt-2">
                         <DesignRevisionActions
                           taskId={taskId}
                           design={d}
@@ -649,7 +661,7 @@ export default function DesignPreviewCard({
                         />
                       </div>
                     )}
-                  </div>
+                    </div>
                 </div>
               );
             })}
@@ -670,9 +682,12 @@ export default function DesignPreviewCard({
             aria-label="Close modal"
           />
           <div
+            ref={uploadDialog}
+            tabIndex={-1}
+            aria-label={modalTitle}
             role="dialog"
             aria-modal="true"
-            className="relative flex w-[480px] flex-col rounded-2xl bg-white shadow-2xl animate-in fade-in zoom-in-95 duration-150"
+            className="relative flex max-h-[90vh] w-[calc(100%_-_2rem)] max-w-[480px] overflow-y-auto flex-col rounded-2xl bg-white shadow-2xl animate-in fade-in zoom-in-95 duration-150"
           >
             <div className="flex items-center justify-between px-6 pt-6">
               <h3 className="text-lg font-bold text-[#111827]">{modalTitle}</h3>
@@ -734,7 +749,7 @@ export default function DesignPreviewCard({
       )}
 
       {active && lightboxIndex !== null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div ref={previewDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Design preview: ${active.name}`} className="fixed inset-0 z-50 flex items-center justify-center">
           <button
             type="button"
             className="absolute inset-0 h-full w-full bg-black/80 backdrop-blur-sm"

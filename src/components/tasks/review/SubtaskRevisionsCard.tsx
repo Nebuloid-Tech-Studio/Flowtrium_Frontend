@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Loader2, RotateCcw, Trash2, Upload } from "lucide-react";
 import Card from "@/components/ui/Card";
+import WorkflowContext from "./WorkflowContext";
 import { refreshReview } from "@/hooks/use-task-review";
 import { useUploadDesignVersion } from "@/hooks/use-deliverables";
 import {
@@ -30,6 +31,7 @@ export default function SubtaskRevisionsCard({ taskId }: { taskId: string }) {
   return (
     <Card className="border-[#E5E7EB] p-5">
       <h3 className="mb-4 text-[16px] font-semibold text-[#111827]">Subtask designs to revise</h3>
+      <div className="mb-3"><WorkflowContext title="Corrections required" tone="revision">These designs were sent back for revision. Available actions are shown on each design.</WorkflowContext></div>
       <div className="space-y-4">
         {items.map((item) => (
           <RevisionRow key={item.design.id} taskId={taskId} item={item} />

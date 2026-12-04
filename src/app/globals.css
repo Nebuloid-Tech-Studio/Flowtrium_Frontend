@@ -23,3 +23,44 @@
   --color-warning: #f59e0b;
   --color-purple: #8b5cf6;
 }
+
+/* Shared motion: immediate input feedback, short surface transitions, no artificial delays. */
+:root {
+  --motion-feedback: 140ms;
+  --motion-control: 170ms;
+  --motion-content: 180ms;
+  --motion-dialog: 210ms;
+  --motion-expand: 230ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+@keyframes content-enter { from { opacity: 0.65; } to { opacity: 1; } }
+@keyframes dialog-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+.workflow-content { animation: content-enter var(--motion-content) var(--motion-ease); }
+[role="dialog"] { animation: dialog-enter var(--motion-dialog) var(--motion-ease); }
+button, a, input, textarea, select {
+  transition-duration: var(--motion-feedback);
+  transition-timing-function: var(--motion-ease);
+}
+[role="tab"], [role="menu"], summary { transition-duration: var(--motion-control); }
+button:focus-visible, a:focus-visible, summary:focus-visible {
+  outline: 2px solid #5665f8;
+  outline-offset: 3px;
+}
+.design-card { height: 100%; min-width: 0; }
+.design-card-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.design-card-actions > button { min-height: 2rem; height: auto; padding-block: 0.375rem; width: 100%; }
+.design-card .design-decision-actions button { min-height: 2rem; height: auto; padding: 0.375rem 0.75rem; font-size: 0.6875rem; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.design-card-footer { margin-top: auto; }
+@supports (grid-template-rows: subgrid) {
+  .design-card { display: grid; grid-template-rows: subgrid; grid-row: span 3; gap: 0; }
+  .design-card-footer { margin-top: 0; }
+}
