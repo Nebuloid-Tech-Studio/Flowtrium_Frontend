@@ -18,7 +18,7 @@ async function api(who, method, path, body, expected = [200, 201]) {
   return json.data;
 }
 async function signIn(who) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1100 } });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 2300 } });
   const page = await context.newPage();
   // Production serves the API on the site's own address too; nginx does that there.
   await page.route(`${WEB}/api/**`, (r) => r.continue({ url: r.request().url().replace(WEB, "http://localhost:4000") }));
@@ -50,8 +50,12 @@ async function uploadVia(page, button, file) {
   await dialog.waitFor({ state: "detached" });
 }
 async function submitVia(page) {
-  await page.getByRole("button", { name: "Submit For Review" }).click();
-  await page.getByText(/Waiting for .* Review/).waitFor();
+  const [res] = await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith("/review")),
+    page.getByRole("button", { name: "Submit For Review" }).click(),
+  ]);
+  assert.ok(res.ok(), `submit: ${res.status()}`);
+  await page.getByText("Under Review", { exact: true }).first().waitFor();
 }
 const fact = (page, label, value) => page.locator("dl > div", { hasText: label }).getByText(value, { exact: true }).waitFor();
 async function reviseVia(page, scope, assignee, instructions) {
