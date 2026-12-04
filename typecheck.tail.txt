@@ -1,0 +1,3 @@
+Generating route types...
+✓ Types generated successfully
+src/components/tasks/review/DesignPreviewCard.tsx(478,27): error TS1005: ',' expected.
